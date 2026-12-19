@@ -287,15 +287,15 @@ export function App() {
     // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
     const [tab, setTab] = useState(() => {
         const loc = typeof window !== 'undefined' && window.location ? window.location : null;
-        if (!loc) return '/register';
+        if (!loc) return '/';
         const exact = (path: string) => TABS.find((item) => item.path === path)?.path;
         const fromPath = exact(loc.pathname);
         if (fromPath) return fromPath;
         const fromHash = exact(String(loc.hash || '').replace(/^#/, ''));
         if (fromHash) return fromHash;
-        // الصفحة المستضافة بتفتح على /index.html، ودي مش مسار معروف، فبنبدأ
-        // ببيانات الشخص زي ترتيب الاستخدام.
-        return '/register';
+        // التطبيق بيفتح على الوظايف، عشان اللي يفتحه من الشاشة الرئيسية يشوف
+        // الشغل على طول.
+        return '/';
     });
 
     useEffect(() => {

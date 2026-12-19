@@ -7,3 +7,9 @@ import './kit.css';
 import './site.css';
 
 createRoot(document.getElementById('root')!).render(<FileRouter><App /></FileRouter>);
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+}
