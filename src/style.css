@@ -85,10 +85,12 @@ body { background: var(--ds-page); }
     color: var(--ds-ink-2);
 }
 
-.sj-facts { display: flex; flex-direction: column; gap: 6px; }
-.sj-fact { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; line-height: 22px; }
-.sj-k { color: var(--ds-ink-2); font-size: 13px; line-height: 22px; }
-.sj-v { color: var(--ds-ink); font-size: 15px; line-height: 24px; }
+/* كل بيانة في الكارت على سطرين: اسم البيانة فوق، والقيمة تحتها بعرض الكارت كله.
+   كده مفيش عمودين يتزاحموا على أي عرض من 360 لـ 1280. */
+.sj-facts { display: grid; gap: 10px; margin: 0 0 12px; }
+.sj-fact { display: grid; gap: 2px; font-size: 14px; line-height: 22px; min-width: 0; }
+.sj-k { color: var(--ds-ink-2); font-size: 13px; line-height: 20px; }
+.sj-v { color: var(--ds-ink); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 .sj-salary { font-weight: 600; }
 .sj-salary { font-weight: 600; color: var(--ds-teal); }
 
@@ -128,8 +130,6 @@ body { background: var(--ds-page); }
 @media (min-width: 768px) {
     .sj-card { padding: 20px; }
     .sj-filter { max-width: 760px; }
-    .sj-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; }
-    .sj-fact { display: grid; grid-template-columns: 118px 1fr; gap: 12px; align-items: start; }
     .sj-title { font-size: 18px; }
 }
 
@@ -307,7 +307,7 @@ body { background: var(--ds-page); }
 .sj-title { font-size: 19px; line-height: 27px; margin: 0 0 2px; }
 .sj-company { font-size: 15px; line-height: 22px; margin: 0 0 10px; color: var(--ds-ink-2); }
 .sj-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.sj-facts { display: grid; gap: 8px; margin: 0 0 12px; }
+
 .sj-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 
 /* زرار واحد الشكل في كل الشاشات */
