@@ -1,0 +1,358 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+    ButtonLink,
+    Callout,
+    FileButton,
+    FileCard,
+    Group,
+    Header,
+    Link,
+    Paragraph,
+    Row,
+    Rows,
+    Text,
+    TextField,
+} from './kit';
+import { CHECKED, CHECKED_ISO, checkedOf, jobs, Job } from './jobs';
+import { verificationRef, postToInbox } from './send';
+import { Cv } from './Cv';
+import { JobPage } from './JobPage';
+import { Register } from './Register';
+import { Follow } from './Follow';
+import { Complaint } from './Complaint';
+import { Rating } from './Rating';
+import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
+import { NAV_EVENT, go } from './nav';
+
+const ALL = 'الكل';
+
+const numbered: Job[] = [...jobs].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
+const total = numbered.length;
+
+// المجالات الجديدة بتظهر في الفلتر من الأول، حتى قبل ما تنزل وظايف فيها.
+const EXTRA_FIELDS = [
+    'قيادة وتوصيل',
+    'حرف وصناعة',
+    'خياطة وغزل',
+    'مقاولات',
+    'تعليم',
+    'صحة',
+    'موارد بشرية',
+    'برمجة وشبكات',
+];
+const categories = [ALL, ...Array.from(new Set([...jobs.map((job) => job.category), ...EXTRA_FIELDS]))];
+const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'غير محدد'];
+
+
+// التقديم مجاني في النسخة الأولى. بوابة الدفع (50 جنيه) بتتحط في مكان واحد:
+// في صفحة الوظيفة قبل خطوات التقديم. الكارت والفلترة مش محتاجين أي تغيير وقتها.
+
+function Chips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (next: string) => void }) {
+    return (
+        <div className="sj-field">
+            <span className="sj-label">{label}</span>
+            <div className="sj-chips" role="group" aria-label={label}>
+                {options.map((option) => (
+                    <button
+                        key={option}
+                        type="button"
+                        aria-pressed={value === option}
+                        className={value === option ? 'sj-chip is-on' : 'sj-chip'}
+                        onClick={() => onChange(option)}
+                    >
+                        {option}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: string; onOpen: (id: string) => void; reasons?: string[] }) {
+    const [asked, setAsked] = useState(false);
+    const age = verificationAgeDays(checkedOf(job).iso);
+
+    function askForCheck() {
+        const at = new Date();
+        setAsked(true);
+        void postToInbox(
+            {
+                'المرجع': verificationRef(job.id, at),
+                'رقم الوظيفة': job.id,
+                'الوظيفة': job.title,
+                'الشركة': job.company,
+                'لينك الإعلان': job.sourceUrl,
+                'آخر تحقق': CHECKED_ISO,
+                'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
+            },
+            `تحديث وظيفة رزق السوايسة — ${verificationRef(job.id, at)}`,
+        );
+    }
+
+    return (
+        <article className="sj-card">
+            <div className="sj-card-title">
+                <h3 className="sj-title">{job.title}</h3>
+                <p className="sj-company">{job.company}</p>
+            </div>
+            <div className="sj-tags">
+                <span className="sj-tag sj-place">{job.area}</span>
+                <span className="sj-tag">{job.category}</span>
+                {job.openings && job.openings > 1 ? <span className="sj-tag">العدد المطلوب {job.openings}</span> : null}
+                <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
+                    <span className="sj-dot" aria-hidden="true" />
+                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                </span>
+                {age > 14 ? <span className="sj-tag sj-stale">محتاجة تحقق (آخر تحقق من {age} يوم)</span> : null}
+            </div>
+            {reasons && reasons.length > 0 ? (
+                <div className="sj-tags">
+                    {reasons.map((reason) => <span key={reason} className="sj-tag sj-why">{reason}</span>)}
+                </div>
+            ) : null}
+            <div className="sj-facts">
+                <div className="sj-fact">
+                    <span className="sj-k">الراتب</span>
+                    <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
+                </div>
+                <div className="sj-fact">
+                    <span className="sj-k">المؤهل والخبرة</span>
+                    <span className="sj-v">{job.req}</span>
+                </div>
+                <div className="sj-fact">
+                    <span className="sj-k">طريقة التقديم</span>
+                    <span className="sj-v">{job.apply}</span>
+                </div>
+                <div className="sj-fact">
+                    <span className="sj-k">النشر والتحقق</span>
+                    <span className="sj-v">نُشر {job.postedLabel} · آخر تحقق {checkedOf(job).label}</span>
+                </div>
+            </div>
+            <div className="sj-actions">
+                {job.status === 'closed' ? null : <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>}
+                <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>
+                <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
+                <span className="sj-source">المصدر: {job.sourceName}</span>
+                {asked ? <span className="sj-source">هنراجع الإعلان تاني ونحدّثه. الزر مش معناه إن الوظيفة لسه شغالة.</span> : null}
+            </div>
+        </article>
+    );
+}
+
+function JobsPage() {
+    const [openJob, setOpenJob] = useState<string | null>(null);
+    const [apps, setApps] = useApplications();
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState(ALL);
+    const [edu, setEdu] = useState(ALL);
+    const [salaryOnly, setSalaryOnly] = useState(ALL);
+    const [profile] = useProfile();
+    const suggestions = useMemo(
+        () => (canSuggest(profile) ? rankJobs(profile, apps, { limit: 5 }) : []),
+        [profile, apps],
+    );
+
+    const visible = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return numbered.filter((job) => {
+            if (category !== ALL && job.category !== category) return false;
+            if (edu !== ALL && job.edu !== edu) return false;
+            if (salaryOnly !== ALL && !job.salaryKnown) return false;
+            if (!q) return true;
+            return [job.title, job.company, job.req, job.area, job.category, job.salary]
+                .join(' ')
+                .toLowerCase()
+                .includes(q);
+        });
+    }, [query, category, edu, salaryOnly]);
+
+    const filtering = query.trim() !== '' || category !== ALL || edu !== ALL || salaryOnly !== ALL;
+
+    if (openJob) {
+        return (
+            <JobPage
+                jobId={openJob}
+                onBack={() => setOpenJob(null)}
+                apps={apps}
+                onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
+            />
+        );
+    }
+
+    function reset() {
+        setQuery('');
+        setCategory(ALL);
+        setEdu(ALL);
+        setSalaryOnly(ALL);
+    }
+
+    return (
+        <>
+            <Group label="تقديم من جوه التطبيق">
+                <Callout title="سجّل مرة واحدة، وقدّم على أي وظيفة" tone="note">
+                    بياناتك وسيرتك الذاتية بيتكتبوا مرة واحدة، وكل وظيفة ليها صفحة فيها خطوات التقديم: راجع بياناتك، ابعت الرسالة على إيميل الشركة أو رقمها اللي في الإعلان، وسجّل إنك قدّمت. <button type="button" className="sj-link" onClick={() => go('/register')}>سجّل بياناتك</button>
+                </Callout>
+            </Group>
+
+            {canSuggest(profile) ? (
+                <Group label="مناسب ليك" heading>
+                    {suggestions.length === 0 ? (
+                        <Callout title="مفيش وظيفة مناسبة دلوقتي" tone="note">
+                            كل الوظايف المفتوحة إما قدّمت عليها أو مش مناسبة لبياناتك. القايمة تحت فيها كل الوظايف.
+                        </Callout>
+                    ) : (
+                        <>
+                            <p className="sj-count"><span>مرتّبة على حسب مؤهلك ومجالك وسكنك</span></p>
+                            <div className="sj-list">
+                                {suggestions.map(({ job, reasons }) => (
+                                    <JobCard key={`fit-${job.id}`} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} reasons={reasons} />
+                                ))}
+                            </div>
+                        </>
+                    )}
+                </Group>
+            ) : (
+                <Group label="مناسب ليك" heading>
+                    <Callout title="سجّل بياناتك عشان نرشّح لك" tone="note">
+                        لما تكتب مؤهلك ومجالك وسكنك، التطبيق بيرشّح لك الوظايف المناسبة ويقول لك كل وظيفة مناسبة ليه. <button type="button" className="sj-link" onClick={() => go('/register')}>سجّل بياناتك</button>
+                    </Callout>
+                </Group>
+            )}
+
+            <Group label="الفلترة" heading>
+                <div className="sj-filter">
+                    <TextField label="ابحث بكلمة" value={query} onChange={setQuery} />
+                    <Chips label="المجال" options={categories} value={category} onChange={setCategory} />
+                    <Chips label="المؤهل" options={edus} value={edu} onChange={setEdu} />
+                    <Chips
+                        label="الراتب"
+                        options={[ALL, 'براتب مذكور فقط']}
+                        value={salaryOnly}
+                        onChange={setSalaryOnly}
+                    />
+                </div>
+                <p className="sj-count">
+                    <span>بيظهر {visible.length} من {total} وظيفة · الأحدث الأول</span>
+                    {filtering ? (
+                        <button type="button" className="sj-reset" onClick={reset}>امسح الفلتر</button>
+                    ) : null}
+                </p>
+            </Group>
+
+            <Group label="الوظائف" heading>
+                {visible.length === 0 ? (
+                    <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
+                        جرّب تختار «الكل» في المجال أو المؤهل، أو تمسح كلمة البحث.
+                    </Callout>
+                ) : (
+                    <div className="sj-list">
+                        {visible.map((job) => (
+                            <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                        ))}
+                    </div>
+                )}
+            </Group>
+
+
+            <Group label="قبل ما تقدم">
+                <Callout title="إزاي اتأكدنا" tone="note">
+                    كل إعلان فتحناه على مصدره يوم {CHECKED} وتأكدنا إنه لسه شغال وفيه طريقة تقديم. الإعلانات اللي مش متأكدين منها 100% متحطتش. لو الإعلان اتقفل بعد كده، زر التقديم بيوديك على المصدر الأصلي.
+                </Callout>
+                <Callout title="الراتب" tone="warning">
+                    «غير مذكور» معناها إن الإعلان نفسه مفيهوش رقم. اسأل عن الراتب في المقابلة قبل أي التزام.
+                </Callout>
+            </Group>
+
+            <p className="sj-last-update">آخر تحديث: 20 ديسمبر</p>
+        </>
+    );
+}
+
+// الترتيب زي ما الشخص بيستخدم التطبيق: بياناته الأول، بعدها سيرته، وبعدها الوظايف.
+const TABS = [
+    { path: '/register', label: 'بياناتي' },
+    { path: '/cv', label: 'سيرتي' },
+    { path: '/', label: 'الوظايف' },
+    { path: '/follow', label: 'متابعة' },
+    { path: '/complaint', label: 'شكوى' },
+];
+
+function tabFromPath(path: string) {
+    const found = TABS.find((item) => item.path === path);
+    return found ? found.path : '/';
+}
+
+export function App() {
+    // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
+    // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
+    const [tab, setTab] = useState(() => {
+        const loc = typeof window !== 'undefined' && window.location ? window.location : null;
+        if (!loc) return '/register';
+        const exact = (path: string) => TABS.find((item) => item.path === path)?.path;
+        const fromPath = exact(loc.pathname);
+        if (fromPath) return fromPath;
+        const fromHash = exact(String(loc.hash || '').replace(/^#/, ''));
+        if (fromHash) return fromHash;
+        // الصفحة المستضافة بتفتح على /index.html، ودي مش مسار معروف، فبنبدأ
+        // ببيانات الشخص زي ترتيب الاستخدام.
+        return '/register';
+    });
+
+    useEffect(() => {
+        function onClick(event: MouseEvent) {
+            const target = event.target as HTMLElement | null;
+            const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+            if (!anchor) return;
+            const href = anchor.getAttribute('href') || '';
+            if (!href) return;
+            let url: URL;
+            try {
+                url = new URL(href, window.location.href);
+            } catch {
+                return;
+            }
+            if (url.origin !== window.location.origin) return;
+            const path = tabFromPath(url.pathname);
+            if (path === '/' && url.pathname !== '/') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setTab(path);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        function onNavigate(event: Event) {
+            const path = (event as CustomEvent<string>).detail;
+            if (!path) return;
+            setTab(tabFromPath(path));
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        document.addEventListener('click', onClick, true);
+        window.addEventListener(NAV_EVENT, onNavigate);
+        return () => {
+            document.removeEventListener('click', onClick, true);
+            window.removeEventListener(NAV_EVENT, onNavigate);
+        };
+    }, []);
+
+    return (
+        <FileCard lang="ar" dir="rtl">
+            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" />
+            <nav className="sj-nav" aria-label="صفحات التطبيق">
+                {TABS.map((item) => (
+                    <button
+                        key={item.path}
+                        type="button"
+                        className={tab === item.path ? 'sj-nav-link is-active' : 'sj-nav-link'}
+                        onClick={() => {
+                            setTab(item.path);
+                            window.scrollTo({ top: 0, behavior: 'auto' });
+                        }}
+                    >
+                        {item.label}
+                    </button>
+                ))}
+            </nav>
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            <Rating />
+        </FileCard>
+    );
+}

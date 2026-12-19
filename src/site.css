@@ -1,0 +1,14 @@
+/* إعدادات الصفحة المستقلة: عرض الموبايل، مفيش أي حاجة تتقطع */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #f7f3ea; }
+body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0e2a44; }
+#root { max-width: 430px; margin: 0 auto; padding: 10px 10px 28px; }
+.file-card { background: #f7f3ea; padding: 4px 2px 16px; border-radius: 18px; }
+.file-field input, .file-field textarea, .sj-form input, .sj-form textarea, .sj-textarea { width: 100%; }
+.sj-form .file-field, .sj-form .sj-field { width: 100%; }
+.sj-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sj-chip { border: 1px solid #e3dccd; background: #ffffff; color: #0e2a44; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+.sj-chip.is-on { background: #0e2a44; border-color: #0e2a44; color: #ffffff; }
+.sj-nav { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #e3dccd; margin: 0 0 14px; }
+.sj-nav-link { flex: 0 0 auto; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 10px 8px; font: inherit; font-size: 14px; color: rgba(14,42,68,.6); cursor: pointer; }
+.sj-nav-link.is-active { color: #0e2a44; border-bottom-color: #0e2a44; }

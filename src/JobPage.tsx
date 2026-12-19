@@ -1,0 +1,415 @@
+import { go } from './nav';
+import React, { useMemo, useState } from 'react';
+import {
+    Bullets,
+    ButtonLink,
+    Callout,
+    Caption,
+    ChoiceRow,
+    CopyButton,
+    Facts,
+    FileButton,
+    Group,
+    Link,
+    Paragraph,
+    Row,
+    Rows,
+    Text,
+    TextField,
+} from './kit';
+import { CHECKED, CHECKED_ISO, checkedOf, jobs } from './jobs';
+import { postToInbox, stampRef, verificationRef } from './send';
+import { useCode } from './code';
+import { rankJobs, canSuggest } from './store';
+import type { Applications } from './store';
+import {
+    applyMessage,
+    applySubject,
+    ageNumber,
+    areas,
+    channelFor,
+    clean,
+    cvProblems,
+    cvText,
+    dateText,
+    dateTimeText,
+    verificationAgeDays,
+    toEnglishDigits,
+    experienceLine,
+    phoneDigits,
+    experienceOptions,
+    genders,
+    mailLink,
+    militaryOptions,
+    profileErrors,
+    Profile,
+    qualifications,
+
+    useProfile,
+    waLink,
+} from './store';
+
+const steps = ['بياناتك', 'السيرة الذاتية', 'ابعت التقديم'];
+
+export function JobPage({ jobId, onBack, apps, onApplied }: {
+    jobId: string;
+    onBack: () => void;
+    apps: Applications;
+    onApplied: (id: string) => void;
+}) {
+    const id = jobId;
+    const job = useMemo(() => jobs.find((item) => item.id === id), [id]);
+    const [profile, setProfile, profileSaved] = useProfile();
+    const [code] = useCode();
+
+    const [step, setStep] = useState(0);
+    const [asked, setAsked] = useState(false);
+    const [blocked, setBlocked] = useState(false);
+    const age = verificationAgeDays(checkedOf(job).iso);
+
+    if (!job) {
+        return (
+            <Group label="الوظيفة" heading>
+                <Callout title="الوظيفة مش موجودة" tone="warning">
+                    الوظيفة دي مش في القايمة. ارجع للقايمة واختار وظيفة تانية.
+                </Callout>
+                <div className="sj-actions">
+                    <FileButton variant="secondary" compact onClick={onBack}>رجوع للوظايف</FileButton>
+                </div>
+            </Group>
+        );
+    }
+
+    const channel = channelFor(job);
+    const cvIssues = cvProblems(profile);
+    const cvReady = cvIssues.length === 0;
+    // مفيش رسالة تقديم بسيرة ناقصة: لو السيرة فيها نقص بنقول النقص ومش بنطلع رسالة.
+    const message = cvReady ? applyMessage(profile, job) : '';
+    const subject = applySubject(job);
+    const errors = profileErrors(profile);
+    const appliedOn = apps[job.id];
+    const similar = job && canSuggest(profile) ? rankJobs(profile, apps, { sameAs: job, excludeId: job.id, limit: 3 }) : [];
+
+    function patch(key: keyof Profile, value: string) {
+        const next = key === 'phone' || key === 'years' ? toEnglishDigits(value) : value;
+        setProfile({ ...profile, [key]: next });
+    }
+
+    function askForCheck() {
+        if (!job) return;
+        const at = new Date();
+        setAsked(true);
+        void postToInbox(
+            {
+                'المرجع': verificationRef(job.id, at),
+                'رقم الوظيفة': job.id,
+                'الوظيفة': job.title,
+                'الشركة': job.company,
+                'لينك الإعلان': job.sourceUrl,
+                'آخر تحقق': CHECKED_ISO,
+                'التاريخ': dateTimeText(at),
+            },
+            `تحديث وظيفة رزق السوايسة — ${verificationRef(job.id, at)}`,
+        );
+    }
+
+    function markApplied() {
+        // مفيش تسجيل تقديم من غير رقم موبايل صح. لو الرقم ناقص أو غلط بنوقف
+        // وبنقول الغلط فين، بدل ما نبعت مرجع مقطوع أو تقديم من غير رقم.
+        if (errors.phone) {
+            setBlocked(true);
+            setStep(0);
+            return;
+        }
+        setBlocked(false);
+        const at = new Date();
+        onApplied(job.id);
+        // نسخة من التقديم بتروح لإدارة التطبيق كمان، عشان يبقى عندهم سجل مين قدّم على إيه.
+        const phone = phoneDigits(profile.phone);
+        const ref = stampRef('RZ-APP', phone, at);
+        const how = channel.kind === 'phone' ? `تليفون الشركة ${channel.phone}` : channel.kind === 'email' ? `إيميل ${channel.address}` : `صفحة الإعلان على ${job.sourceName}`;
+        void postToInbox(
+            {
+                'المرجع': ref,
+                'رقم الكود': code,
+                'حالة التقديم': 'تم التقديم',
+                'الوظيفة': job.title,
+                'الشركة': job.company,
+                'مكان العمل': job.area,
+                'الاسم الرباعي': clean(profile.name),
+                'الموبايل': phone,
+                'السن': ageNumber(profile.age),
+                'التخصص': clean(profile.specialty),
+                'الإيميل': clean(profile.email),
+                'المؤهل': profile.qualification,
+                'الموقف من التجنيد': profile.military,
+                'النوع': profile.gender,
+                'الخبرة': experienceLine(profile),
+                'السكن': profile.area,
+                'طريقة التقديم': how,
+                'لينك الإعلان': job.sourceUrl,
+                'التاريخ': dateTimeText(at),
+            },
+            `تقديم رزق السوايسة — ${ref}`,
+            clean(profile.email) || undefined,
+        );
+    }
+
+    return (
+        <>
+            <Group label="الوظيفة" heading>
+                <Text>
+                    <Paragraph>
+                        {job.title} — {job.company}
+                    </Paragraph>
+                </Text>
+                <p>
+                    <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
+                        <span className="sj-dot" aria-hidden="true" />
+                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                    </span>
+                </p>
+                <Facts
+                    items={[
+                        { label: 'مكان العمل', value: job.area },
+                        { label: 'المجال', value: job.category },
+                        { label: 'الراتب', value: job.salary },
+                        { label: 'المؤهل والخبرة', value: job.req },
+                        { label: 'تاريخ النشر', value: `${job.postedLabel} · آخر تحقق ${checkedOf(job).label}` },
+                        { label: 'طريقة التقديم', value: job.apply },
+                    ]}
+                />
+                <Rows>
+                    <Row name={job.sourceName} value={job.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]} />
+                </Rows>
+                <div className="sj-actions">
+                    <ButtonLink href={job.sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>
+                    <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
+                    <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
+                </div>
+                {asked ? (
+                    <Callout title="طلب التحديث اتسجل" tone="note">
+                        هنراجع الإعلان تاني ونحدّث بياناته. الزر ده مش معناه إن الوظيفة لسه شغالة، ولا بيغيّر تاريخ آخر تحقق.
+                    </Callout>
+                ) : null}
+                {age > 14 ? (
+                    <Callout title="التحقق قديم" tone="warning">
+                        آخر تحقق على الوظيفة دي كان من {age} يوم. الإعلان ممكن يكون اتقفل أو اتشغل، فاسأل قبل ما تعتمد عليه.
+                    </Callout>
+                ) : null}
+            </Group>
+
+            {appliedOn ? (
+                <Group label="تقديمك">
+                    <Callout title="قدّمت على الوظيفة دي" tone="note">
+                        سجلنا التقديم يوم {dateText(new Date(appliedOn))}. السجل على جهازك انت بس، ومحدش بيشوفه.
+                    </Callout>
+                </Group>
+            ) : null}
+
+            <Group label="قدّم على الوظيفة" heading>
+                {!cvReady ? (
+                    <>
+                        <Callout title="السيرة ناقصة" tone="warning">
+                            مش هنطلع رسالة تقديم بسيرة ناقصة. صلّح الحاجات دي الأول:
+                        </Callout>
+                        <Bullets items={cvIssues.map((problem) => `${problem.field}: ${problem.message}`)} />
+                        <div className="sj-actions">
+                            <FileButton variant="primary" compact onClick={() => setStep(0)}>كمّل بياناتك</FileButton>
+                        </div>
+                    </>
+                ) : channel.kind === 'phone' ? (
+                    <>
+                        <Callout title="التقديم بالتليفون" tone="note">
+                            الإعلان فيه رقم: {channel.phone}. كلّمهم أو ابعت واتساب بالرسالة الجاهزة، وابعتهوم السيرة الذاتية معاك.
+                        </Callout>
+                        <div className="sj-actions">
+                            <ButtonLink href={`tel:${channel.phone}`} variant="primary" compact>كلّم الرقم</ButtonLink>
+                            <ButtonLink href={waLink(channel.phone, message)} variant="primary" compact>ابعتها واتساب</ButtonLink>
+                            <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
+                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
+                        </div>
+                    </>
+                ) : channel.kind === 'email' ? (
+                    <>
+                        <Callout title="التقديم بالإيميل" tone="note">
+                            الإعلان فيه إيميل: {channel.address}. الزرار بيفتح تطبيق الإيميل والرسالة جاهزة ببياناتك، وتضيف السيرة الذاتية قبل الإرسال.
+                        </Callout>
+                        <div className="sj-actions">
+                            <ButtonLink href={mailLink(channel.address, subject, message)} variant="primary" compact>افتح الإيميل</ButtonLink>
+                            <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
+                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <Callout title="التقديم من صفحة الإعلان" tone="note">
+                            الإعلان مش فيه رقم ولا إيميل، والتقديم عليه من {job.sourceName} نفسه. افتح الإعلان وكمّل التقديم هناك، والرسالة الجاهزة تحت تنسخها معاك.
+                        </Callout>
+                        <div className="sj-actions">
+                            <ButtonLink href={job.sourceUrl} variant="primary" compact>افتح الإعلان الأصلي</ButtonLink>
+                            <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
+                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
+                        </div>
+                    </>
+                )}
+                <div className="sj-actions">
+                    <FileButton variant="secondary" compact onClick={() => setStep(0)}>قدّم من التطبيق خطوة بخطوة</FileButton>
+                </div>
+            </Group>
+
+            <Group label={`خطوة ${step + 1} من 3`} heading={steps[step]}>
+                {step === 0 ? (
+                    <div className="sj-form">
+                        {blocked && errors.phone ? (
+                            <Callout title="التقديم مش هيتسجل من غير رقم موبايل" tone="warning">
+                                {errors.phone} اكتب الرقم هنا الأول، وبعد كده ارجع لخطوة الإرسال ودوس «قدّمت خلاص» تاني.
+                            </Callout>
+                        ) : null}
+                        <TextField label="الاسم الرباعي" value={profile.name} onChange={(value) => patch('name', value)} />
+                        {errors.name ? <Caption>{errors.name}</Caption> : null}
+                        <TextField label="رقم الموبايل" value={profile.phone} onChange={(value) => patch('phone', value)} />
+                        {errors.phone ? <Caption>{errors.phone}</Caption> : null}
+                        <Caption>أرقام إنجليزية فقط</Caption>
+                        <TextField label="الإيميل (اختياري)" value={profile.email} onChange={(value) => patch('email', value)} />
+                        {errors.email ? <Caption>{errors.email}</Caption> : null}
+                        <TextField label="السن (من 18 لـ 50 سنة)" value={profile.age} onChange={(value) => patch('age', value)} />
+                        {errors.age ? <Caption>{errors.age}</Caption> : null}
+                        <TextField label="التخصص (اختياري)" value={profile.specialty} onChange={(value) => patch('specialty', value)} />
+                        <ChoiceRow label="المؤهل" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => patch('qualification', value)} />
+                        {errors.qualification ? <Caption>{errors.qualification}</Caption> : null}
+                        <ChoiceRow label="الموقف من التجنيد" options={militaryOptions.map((value) => ({ value, label: value }))} value={profile.military} onChange={(value) => patch('military', value)} />
+                        {errors.military ? <Caption>{errors.military}</Caption> : null}
+                        <ChoiceRow label="النوع" options={genders.map((value) => ({ value, label: value }))} value={profile.gender} onChange={(value) => patch('gender', value)} />
+                        {errors.gender ? <Caption>{errors.gender}</Caption> : null}
+                        <ChoiceRow label="الخبرة" options={experienceOptions.map((value) => ({ value, label: value }))} value={profile.experience} onChange={(value) => patch('experience', value)} />
+                        {errors.experience ? <Caption>{errors.experience}</Caption> : null}
+                        {profile.experience === 'عندي خبرة' ? <TextField label="سنين الخبرة" value={profile.years} onChange={(value) => patch('years', value)} /> : null}
+                        {errors.years ? <Caption>{errors.years}</Caption> : null}
+                        <ChoiceRow label="ساكن فين" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => patch('area', value)} />
+                        <FileButton variant="primary" onClick={() => setStep(1)}>التالي: السيرة الذاتية</FileButton>
+                        {Object.keys(errors).length > 0 ? <Caption>فيه حقول ناقصة فوق. تقدر تكملها بعدين، بس التقديم محتاجها كلها.</Caption> : null}
+                        {profileSaved.ready && profileSaved.message ? <Caption>{profileSaved.message}</Caption> : null}
+                    </div>
+                ) : null}
+
+                {step === 1 ? (
+                    <div className="sj-form">
+                        <TextField label="الخبرة العملية (كل وظيفة في سطر)" value={profile.roles} onChange={(value) => patch('roles', value)} />
+                        <TextField label="المهارات" value={profile.skills} onChange={(value) => patch('skills', value)} />
+                        <TextField label="الدورات والشهادات (اختياري)" value={profile.courses} onChange={(value) => patch('courses', value)} />
+                        <TextField label="اللغات (اختياري)" value={profile.languages} onChange={(value) => patch('languages', value)} />
+                        <div className="sj-actions">
+                            <FileButton variant="primary" onClick={() => setStep(2)}>التالي: ابعت التقديم</FileButton>
+                            <FileButton variant="ghost" onClick={() => setStep(0)}>رجوع للبيانات</FileButton>
+                            <button type="button" className="sj-link" onClick={() => go('/cv')}>شوف السيرة كاملة</button>
+                        </div>
+                        {cvText(profile) ? <CopyButton text={cvText(profile)} label="انسخ السيرة كنص" /> : null}
+                    </div>
+                ) : null}
+
+                {step === 2 ? (
+                    <div className="sj-form">
+                        {!cvReady ? (
+                            <Callout title="مش هنطلع رسالة بسيرة ناقصة" tone="warning">
+                                {`ناقص: ${cvIssues.map((problem) => problem.field).join('، ')}. كمّلهم من خطوة البيانات أو السيرة، وبعد كده الرسالة بتتكتب كاملة بالسيرة.`}
+                            </Callout>
+                        ) : null}
+                        {Object.keys(errors).length > 0 ? (
+                            <Callout title="البيانات ناقصة" tone="warning">
+                                فيه حقول مطلوبة فاضية ({Object.keys(errors).length}). ارجع للخطوة الأولى وكمّلها قبل ما تبعت.
+                            </Callout>
+                        ) : (
+                            <Callout title="الرسالة جاهزة ببياناتك" tone="note">
+                                دي الرسالة اللي هتبعتها للشركة. راجعها، وبعدين اختار طريقة الإرسال تحت.
+                            </Callout>
+                        )}
+
+                {channel.kind === 'email' ? (
+                            <Callout title="التقديم بالإيميل" tone="note">
+                                ابعت على {channel.address}. زرار «افتح الإيميل» بيفتح تطبيق الإيميل عندك والرسالة جاهزة، وتضيف السيرة الذاتية من هناك قبل الإرسال.
+                            </Callout>
+                        ) : channel.kind === 'phone' ? (
+                            <Callout title="التقديم برقم الشركة" tone="note">
+                                رقم الشركة في الإعلان: {channel.phone}. كلّمهم أو ابعت واتساب بالرسالة الجاهزة، وابعتهوم السيرة الذاتية معاك.
+                            </Callout>
+                        ) : (
+                            <Callout title="التقديم من صفحة الإعلان" tone="note">
+                                الإعلان ده التقديم عليه من {job.sourceName} نفسه. افتح الإعلان وكمّل التقديم هناك، ولو فيه إيميل أو رقم أو «عرض بيانات الاتصال»، ابعت الرسالة اللي تحت زي ما هي ومعاها السيرة الذاتية.
+                            </Callout>
+                        )}
+
+                        <Text>
+                            <Paragraph>{message.split('\n').map((line, index) => <span key={`${index}-${line}`}>{line}<br /></span>)}</Paragraph>
+                        </Text>
+
+                        <div className="sj-actions">
+                            {channel.kind === 'email' ? (
+                                <ButtonLink href={mailLink(channel.address, subject, message)} variant="primary" compact>افتح الإيميل</ButtonLink>
+                            ) : null}
+                            {channel.kind === 'phone' ? (
+                                <>
+                                    <ButtonLink href={waLink(channel.phone, message)} variant="primary" compact>ابعتها واتساب</ButtonLink>
+                                    <ButtonLink href={`tel:${channel.phone}`} variant="secondary" compact>كلّم الرقم</ButtonLink>
+                                </>
+                            ) : null}
+                            <ButtonLink href={job.sourceUrl} variant={channel.kind === 'source' ? 'primary' : 'secondary'} compact>افتح الإعلان الأصلي</ButtonLink>
+                            <CopyButton text={message} label="انسخ الرسالة" />
+                        </div>
+
+                        <div className="sj-actions">
+                            <FileButton variant={errors.phone ? 'secondary' : 'secondary'} compact onClick={markApplied}>قدّمت خلاص</FileButton>
+                            <FileButton variant="ghost" compact onClick={() => setStep(1)}>رجوع للسيرة</FileButton>
+                        </div>
+                    </div>
+                ) : null}
+            </Group>
+
+            {job ? (
+                <Group label="وظايف زيها" heading>
+                    {similar.length === 0 ? (
+                        <Callout title="مفيش وظيفة شبهها دلوقتي" tone="note">
+                            مفيش وظيفة مفتوحة تانية قريبة من دي في المجال أو المكان. القايمة كلها في صفحة الوظايف.
+                        </Callout>
+                    ) : (
+                        <div className="sj-list">
+                            {similar.map(({ job: other, reasons }) => (
+                                <article key={other.id} className="sj-card">
+                                    <div className="sj-card-title">
+                                        <h3 className="sj-title">{other.title}</h3>
+                                        <p className="sj-company">{other.company}</p>
+                                    </div>
+                                    <div className="sj-tags">
+                                        <span className="sj-tag sj-place">{other.area}</span>
+                                        <span className="sj-tag">{other.category}</span>
+                                        <span className={other.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
+                                            <span className="sj-dot" aria-hidden="true" />
+                                            {other.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                                        </span>
+                                    </div>
+                                    {reasons.length > 0 ? (
+                                        <div className="sj-tags">
+                                            {reasons.map((reason) => <span key={reason} className="sj-tag sj-why">{reason}</span>)}
+                                        </div>
+                                    ) : null}
+                                    <div className="sj-actions">
+                                        <ButtonLink href={other.sourceUrl} variant="ghost" compact>{other.cta}</ButtonLink>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    )}
+                </Group>
+            ) : null}
+
+            <Group label="قبل ما تبعت">
+                <Callout title="السيرة الذاتية" tone="warning">
+                    التطبيق مش بيرفع ملف السيرة لوحده: انت اللي بتضيف الملف من تطبيق الإيميل أو الواتساب عندك قبل ما تبعت. الرسالة والبيانات جاهزين هنا.
+                </Callout>
+                <Callout title="الراتب" tone="warning">
+                    «غير مذكور» معناها إن الإعلان نفسه مفيهوش رقم. اسأل عن الراتب في المقابلة قبل أي التزام.
+                </Callout>
+            </Group>
+        </>
+    );
+}

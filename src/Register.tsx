@@ -1,0 +1,242 @@
+import { go } from './nav';
+import { newCode, useCode } from './code';
+import React, { useMemo, useState } from 'react';
+import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
+import { postToInbox, stampRef } from './send';
+import {
+    ageNumber,
+    areas,
+    clean,
+    dateTimeText,
+    toEnglishDigits,
+    experienceOptions,
+    genders,
+    militaryOptions,
+    phoneDigits,
+    profileErrors,
+    Profile,
+    qualifications,
+    useProfile,
+} from './store';
+
+// التسجيل بيتبعت لوحده على إيميل التطبيق (amrsaadmaro@gmail.com) من غير أي خطوة من الزاير.
+const SUBMIT_EMAIL = 'amrsaadmaro@gmail.com';
+const SUBMIT_SUBJECT = 'تسجيل رزق السوايسة';
+
+// ترتيب الحقول زي ما الشخص بيملاها، واسم كل حقل عشان رسالة النقص تسمّيه.
+const FIELD_ORDER: (keyof Profile)[] = ['name', 'phone', 'age', 'email', 'qualification', 'military', 'gender', 'experience', 'years'];
+const FIELD_LABELS: Record<string, string> = {
+    name: 'الاسم الرباعي',
+    phone: 'رقم الموبايل',
+    age: 'السن',
+    email: 'الإيميل',
+    qualification: 'المؤهل',
+    military: 'الموقف من التجنيد',
+    gender: 'النوع',
+    experience: 'الخبرة',
+    years: 'سنين الخبرة',
+};
+
+// مرجع ثابت لكل تسجيل: الوقت + الموبايل. بيستخدم عشان الشيت مايتكررش فيه نفس التسجيل.
+export function registrationRef(phone: string, at: Date) {
+    return stampRef('RZ', phone, at);
+}
+
+export function Register() {
+    const [profile, setProfile, saved] = useProfile();
+    const [code, setCode] = useCode();
+    const [errors, setErrors] = useState<Partial<Record<keyof Profile, string>>>({});
+    const [sent, setSent] = useState(false);
+    const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+    const [note, setNote] = useState('');
+    const [reference, setReference] = useState('');
+    const [attempted, setAttempted] = useState(false);
+
+    function set<K extends keyof Profile>(key: K, value: Profile[K]) {
+        const next = key === 'phone' || key === 'years' ? (toEnglishDigits(String(value)) as Profile[K]) : value;
+        setProfile({ ...profile, [key]: next });
+        setErrors((current) => ({ ...current, [key]: undefined }));
+    }
+
+    const summary = useMemo(() => {
+        const years = clean(profile.years);
+        return [
+            'تسجيل في رزق السوايسة',
+            `الاسم: ${clean(profile.name)}`,
+            `الموبايل: ${phoneDigits(profile.phone)}`,
+            `السن: ${ageNumber(profile.age)}`,
+            ...(clean(profile.email) ? [`الإيميل: ${clean(profile.email)}`] : []),
+            ...(clean(profile.specialty) ? [`التخصص: ${clean(profile.specialty)}`] : []),
+            `المؤهل: ${profile.qualification}`,
+            `التجنيد: ${profile.military}`,
+            `النوع: ${profile.gender}`,
+            `الخبرة: ${profile.experience}${profile.experience === 'عندي خبرة' && years ? ` (${years} سنة)` : ''}`,
+            ...(profile.area ? [`السكن: ${profile.area}`] : []),
+        ].join('\n');
+    }, [profile, reference]);
+
+    async function submit() {
+        const next = profileErrors(profile);
+        setErrors(next);
+        setAttempted(true);
+        const missing = FIELD_ORDER.filter((key) => next[key]);
+        if (missing.length > 0) {
+            // مفيش تسجيل والحقول ناقصة: بنسمّي كل حقل ناقص، وبنوّدي الشخص لأول حقل.
+            setTimeout(() => {
+                const target = document.querySelector(`[data-field="${missing[0]}"]`);
+                if (target && typeof target.scrollIntoView === 'function') {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 50);
+            return;
+        }
+        const at = new Date();
+        const phone = phoneDigits(profile.phone);
+        const ref = registrationRef(phone, at);
+        // رقم الكود بيتولّد مرة واحدة عند أول تسجيل، وبيفضل مع الشخص بعد كده.
+        const activeCode = code || newCode();
+        if (!code) setCode(activeCode);
+        setReference(ref);
+        setSent(true);
+        setStatus('sending');
+        setNote('');
+        const result = await postToInbox({
+            'المرجع': ref,
+            'رقم الكود': activeCode,
+            'الاسم الرباعي': clean(profile.name),
+            'الموبايل': phone,
+            'السن': ageNumber(profile.age),
+            'التخصص': clean(profile.specialty),
+            'الإيميل': clean(profile.email),
+            'المؤهل': profile.qualification,
+            'الموقف من التجنيد': profile.military,
+            'النوع': profile.gender,
+            'الخبرة': profile.experience,
+            'سنين الخبرة': clean(profile.years),
+            'السكن': profile.area,
+            'التاريخ': dateTimeText(at),
+        }, `${SUBMIT_SUBJECT} — ${ref}`, clean(profile.email) || undefined);
+        setStatus(result.ok ? 'sent' : 'failed');
+        setNote(result.message);
+    }
+
+    if (sent) {
+        return (
+            <Group label="تم" heading>
+                <Callout
+                    title={status === 'sent' ? 'تم إرسال تسجيلك' : status === 'sending' ? 'بنبعت تسجيلك' : 'التسجيل مابعتش لوحده'}
+                    tone={status === 'failed' ? 'warning' : 'note'}
+                >
+                    {status === 'sent'
+                        ? 'تسجيلك وصل لإدارة التطبيق، وبيتحفظ في كشف التسجيلات. بياناتك كمان محفوظة على جهازك، وبتدخل لوحدها في أي تقديم.'
+                        : status === 'sending'
+                            ? 'استنى ثانية واحدة.'
+                            : 'الإرسال التلقائي مارجعش تأكيد، فمش بنقول إنه وصل. ابعت السجل من الإيميل أو انسخه وابعته بنفسك — البيانات جاهزة تحت.'}
+                    {status === 'failed' && note ? ` (${note})` : ''}
+                </Callout>
+                <div className="sj-code">
+                    <span className="sj-code-label">رقم الكود بتاعك</span>
+                    <strong className="sj-code-value">{code}</strong>
+                    <p className="sj-code-note">احتفظ بالكود ده. بيه تتابع وظايفك.</p>
+                </div>
+                <Text>
+                    <Paragraph>{summary.split('\n').map((line) => <span key={line}>{line}<br /></span>)}</Paragraph>
+                </Text>
+                <div className="sj-actions">
+                    {status === 'sent' ? null : (
+                        <ButtonLink href={`mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent(`${SUBMIT_SUBJECT} - ${reference}`)}&body=${encodeURIComponent(summary)}`} variant="primary" compact>ابعت على الإيميل</ButtonLink>
+                    )}
+                    <CopyButton text={summary} label="انسخ البيانات" />
+                </div>
+                <div className="sj-actions">
+                    <button type="button" className="sj-link" onClick={() => go('/')}>كمّل للوظايف وقدّم</button>
+                    <button type="button" className="sj-link" onClick={() => go('/follow')}>متابعة تقديماتي</button>
+                </div>
+                <div className="sj-form">
+                    <FileButton variant="secondary" compact onClick={() => { setSent(false); setStatus('idle'); }}>تعديل البيانات</FileButton>
+                    {status === 'failed' ? <FileButton variant="primary" compact onClick={() => { void submit(); }}>جرّب تبعتها تاني</FileButton> : null}
+                </div>
+                <div className="sj-actions">
+                    <button type="button" className="sj-link" onClick={() => go('/cv')}>شوف سيرتي الذاتية</button>
+                </div>
+                {saved.ready && saved.message ? <Caption>{saved.message}</Caption> : null}
+            </Group>
+        );
+    }
+
+    const missingNow = attempted ? FIELD_ORDER.filter((key) => errors[key]) : [];
+
+    return (
+        <Group label="تسجيل" heading>
+            {code ? (
+                <p className="sj-have-code">
+                    كودك: <strong>{code}</strong> · <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
+                </p>
+            ) : (
+                <p className="sj-have-code">
+                    عندك كود من قبل؟ <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
+                </p>
+            )}
+            <div className="sj-form">
+            {missingNow.length > 0 ? (
+                <Callout title="لسه فيه حقول مطلوبة ناقصة" tone="warning">
+                    {`ناقص: ${missingNow.map((key) => FIELD_LABELS[key]).join('، ')}. كمّلهم الأول، وبعد كده التسجيل بيكمل.`}
+                </Callout>
+            ) : null}
+            <div className="sj-field" data-field="name">
+                <TextField label="الاسم الرباعي (مطلوب)" value={profile.name} onChange={(value) => set('name', value)} />
+                {errors.name ? <Caption>{errors.name}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="phone">
+                <TextField label="رقم الموبايل (مطلوب)" value={profile.phone} onChange={(value) => set('phone', value)} />
+                {errors.phone ? <Caption>{errors.phone}</Caption> : null}
+                <Caption>أرقام إنجليزية فقط</Caption>
+            </div>
+            <div className="sj-field" data-field="email">
+                <TextField label="الإيميل (اختياري)" value={profile.email} onChange={(value) => set('email', value)} />
+                {errors.email ? <Caption>{errors.email}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="age">
+                <TextField label="السن (مطلوب، من 18 لـ 50 سنة)" value={profile.age} onChange={(value) => set('age', value)} />
+                {errors.age ? <Caption>{errors.age}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="specialty">
+                <TextField label="التخصص (اختياري، مثال: محاسبة أو كهرباء)" value={profile.specialty} onChange={(value) => set('specialty', value)} />
+            </div>
+            <div className="sj-field" data-field="qualification">
+                <ChoiceRow label="المؤهل (مطلوب)" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} />
+                {errors.qualification ? <Caption>{errors.qualification}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="military">
+                <ChoiceRow label="الموقف من التجنيد (مطلوب)" options={militaryOptions.map((value) => ({ value, label: value }))} value={profile.military} onChange={(value) => set('military', value)} />
+                {errors.military ? <Caption>{errors.military}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="gender">
+                <ChoiceRow label="النوع (مطلوب)" options={genders.map((value) => ({ value, label: value }))} value={profile.gender} onChange={(value) => set('gender', value)} />
+                {errors.gender ? <Caption>{errors.gender}</Caption> : null}
+            </div>
+            <div className="sj-field" data-field="experience">
+                <ChoiceRow label="الخبرة (مطلوب)" options={experienceOptions.map((value) => ({ value, label: value }))} value={profile.experience} onChange={(value) => set('experience', value)} />
+                {errors.experience ? <Caption>{errors.experience}</Caption> : null}
+            </div>
+            {profile.experience === 'عندي خبرة' ? (
+                <div className="sj-field" data-field="years">
+                    <TextField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
+                    {errors.years ? <Caption>{errors.years}</Caption> : null}
+                </div>
+            ) : null}
+            <div className="sj-field" data-field="area">
+                <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} />
+            </div>
+            <div className="sj-field" data-field="roles">
+                <TextField label="الخبرة العملية (مطلوب للسيرة، وظيفة في كل سطر)" value={profile.roles} onChange={(value) => set('roles', value)} />
+            </div>
+            <div className="sj-field" data-field="skills">
+                <TextField label="المهارات (مطلوب للسيرة)" value={profile.skills} onChange={(value) => set('skills', value)} />
+            </div>
+            <FileButton variant="primary" onClick={() => { void submit(); }}>سجّل بياناتي</FileButton>
+            {saved.ready && saved.message ? <Caption>{saved.message}</Caption> : null}
+            </div>
+        </Group>
+    );
+}

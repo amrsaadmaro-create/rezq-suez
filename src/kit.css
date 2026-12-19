@@ -1,0 +1,28 @@
+/* أساسيات المكونات المستقلة، بنفس ألوان التطبيق المسطحة */
+.file-card { padding: 16px; border-radius: 20px; }
+.file-header { margin: 0 0 18px; }
+.file-group { margin: 0 0 22px; }
+.file-group-label { font-size: 15px; font-weight: 600; color: rgba(14,42,68,.6); margin: 0 0 10px; }
+.file-text { margin: 0 0 10px; }
+.file-paragraph { margin: 0 0 8px; font-size: 16px; line-height: 26px; }
+.file-callout { background: #ffffff; border: 1px solid #e3dccd; border-inline-start: 3px solid #c9a227; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+.file-callout.is-warning { border-inline-start-color: #b91c1c; }
+.file-callout-title { margin: 0 0 4px; font-weight: 700; font-size: 15px; }
+.file-callout-body { font-size: 15px; line-height: 24px; }
+.file-caption { margin: 6px 0 0; font-size: 13px; line-height: 20px; color: rgba(14,42,68,.6); }
+.file-field { display: block; margin: 0 0 16px; }
+.file-label { display: block; margin: 0 0 6px; font-size: 13px; line-height: 20px; color: rgba(14,42,68,.72); }
+.file-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid #e3dccd; background: #ffffff; color: #0e2a44; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.file-button.is-compact { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.file-button-primary { background: #0e2a44; border-color: #0e2a44; color: #ffffff; }
+.file-button-ghost { background: transparent; border-color: transparent; }
+.file-button[disabled] { opacity: .55; cursor: default; }
+.file-link { color: #0e2a44; text-decoration: underline; text-underline-offset: 3px; }
+.file-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e6dfd1; font-size: 14px; }
+.file-row-name { color: rgba(14,42,68,.62); }
+.file-row-value { color: #0e2a44; direction: ltr; }
+.file-facts { margin: 0 0 12px; padding: 0; }
+.file-fact-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #e6dfd1; }
+.file-fact-row dt { margin: 0; font-size: 13px; color: rgba(14,42,68,.62); }
+.file-fact-row dd { margin: 0; font-size: 15px; text-align: end; }
+.file-bullets { margin: 0 0 12px; padding-inline-start: 18px; font-size: 15px; line-height: 24px; }
