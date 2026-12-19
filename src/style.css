@@ -589,3 +589,6 @@ body { background: var(--ds-page); }
 .sk-error { font-size: 14px; line-height: 22px; margin: 0; color: #a3231f; }
 .sk-code-line { margin: 0 0 6px; font-size: 15px; line-height: 26px; }
 .sk-code { font-size: 22px; letter-spacing: 2px; direction: ltr; }
+
+/* في الاستمارة زرار أساسي واحد بس: الكحلي هو الأساسي، والتاني أبيض بحد رفيع. */
+.sj-form .file-button-secondary { background: #ffffff; color: #0e2a44; border: 1px solid #e3dccd; }
