@@ -28,6 +28,9 @@ const ALL = 'الكل';
 
 const numbered: Job[] = [...jobs].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
 const total = numbered.length;
+// عدد الوظايف المفتوحة، بيتحسب من البيانات نفسها وقت الرسم. بيتغير لوحده لما
+// الوظايف تزيد أو تنقص، مش رقم مكتوب في الصفحة.
+const liveTotal = jobs.filter((job) => job.status !== 'closed').length;
 
 // المجالات الجديدة بتظهر في الفلتر من الأول، حتى قبل ما تنزل وظايف فيها.
 const EXTRA_FIELDS = [
@@ -335,7 +338,7 @@ export function App() {
 
     return (
         <FileCard lang="ar" dir="rtl">
-            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" />
+            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} />
             <nav className="sj-nav" aria-label="صفحات التطبيق">
                 {TABS.map((item) => (
                     <button

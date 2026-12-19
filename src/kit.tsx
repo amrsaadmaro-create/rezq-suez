@@ -10,11 +10,16 @@ export function FileCard({ children, lang, dir }: { children: React.ReactNode; l
     return <div className="file-card" lang={lang} dir={dir}>{children}</div>;
 }
 
-export function Header({ title, fact }: { title: string; fact?: string }) {
+export function Header({ title, fact, count }: { title: string; fact?: string; count?: number }) {
     return (
         <header className="file-header">
             <h1 className="file-title">{title}</h1>
             {fact ? <p className="file-fact">{fact}</p> : null}
+            {typeof count === 'number' ? (
+                <p className="file-count">
+                    <b>{count}</b> وظيفة متاحة دلوقتي
+                </p>
+            ) : null}
         </header>
     );
 }
