@@ -78,7 +78,7 @@ export function Follow() {
                 </Text>
                 <div className="sj-form">
                     <TextField label="رقم الكود" value={code} onChange={setCode} />
-                    <p className="sj-hint">مثال: RZ-7K4M9XQ2</p>
+                    <p className="sj-hint">مثال: K7M9XQ2T</p>
                     <FileButton variant="primary" onClick={() => { void run(); }}>
                         {busy ? 'بندوّر' : 'متابعة'}
                     </FileButton>
