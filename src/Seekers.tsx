@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Callout, CopyButton, FileButton, Group, Paragraph, TextField } from './kit';
 import { seekers } from './seekers';
-import { newCode, normalizeCode, useCode } from './code';
+import { newCode, normalizeCode } from './code';
+import { useLocalState } from './kit';
 import { postToInbox } from './send';
 import { clean, phoneDigits, toEnglishDigits } from './store';
 
@@ -42,7 +43,8 @@ export function Seekers() {
     const [area, setArea] = useState(AREAS[0]);
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
-    const [storedCode, setStoredCode] = useCode();
+    // كود القسم ده مش كود التقديم: مفتاح لوحده عشان الاتنين مايتلخبطوش.
+    const [storedCode, setStoredCode] = useLocalState<string>('rezq.seekcode.v1', '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [issued, setIssued] = useState('');
