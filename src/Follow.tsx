@@ -97,7 +97,7 @@ export function Follow() {
                         <Paragraph>
                             {result.name ? `${result.name} — ` : ''}
                             {result.applications.length === 0
-                                ? 'مسجل عندنا، ولسه مفيش وظيفة قدّمت عليها.'
+                                ? 'مفيش تقديمات على الكود ده. اتأكد إن الكود مكتوب صح، أو قدّم على وظيفة من «الوظايف» وهتلاقي تقديمك هنا.'
                                 : `قدّمت على ${result.applications.length} وظيفة.`}
                         </Paragraph>
                     </Text>
