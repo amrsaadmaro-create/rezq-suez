@@ -574,3 +574,18 @@ body { background: var(--ds-page); }
 .sj-star.is-on { color: #0e2a44; }
 .sj-rate-note { margin: 6px 0 0; font-size: 14px; line-height: 22px; color: rgba(14, 42, 68, 0.72); }
 .sj-rate-note .sj-link { margin-inline-start: 8px; }
+
+/* قسم «بيدوّر على شغل»: كروت مسطحة زي كروت الوظايف، والتخصص والمكان هما
+   أول حاجة العين تشوفها. الرقم مش ظاهر غير لما حد يضغط عليه. */
+.sk-list { display: grid; gap: 12px; margin-top: 12px; }
+.sk-card { background: #ffffff; border: 1px solid #e6dfd1; border-radius: 18px; padding: 16px; box-shadow: none; }
+.sk-spec { font-size: 19px; line-height: 27px; margin: 0; color: #0e2a44; font-weight: 700; }
+.sk-meta { font-size: 14px; line-height: 22px; margin: 4px 0 0; color: rgba(14, 42, 68, 0.68); }
+.sk-name { font-size: 15px; line-height: 24px; margin: 8px 0 10px; color: #0e2a44; }
+.sk-card .file-button { min-height: 40px; border-radius: 12px; }
+.sk-phone { display: inline-block; margin-top: 8px; font-size: 18px; font-weight: 700; color: #0e2a44; text-decoration: none; direction: ltr; }
+.sk-top { margin: 12px 0 4px; }
+.sk-own { font-size: 14px; line-height: 22px; margin: 0 0 8px; color: rgba(14, 42, 68, 0.68); }
+.sk-error { font-size: 14px; line-height: 22px; margin: 0; color: #a3231f; }
+.sk-code-line { margin: 0 0 6px; font-size: 15px; line-height: 26px; }
+.sk-code { font-size: 22px; letter-spacing: 2px; direction: ltr; }

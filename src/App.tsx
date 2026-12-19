@@ -21,6 +21,7 @@ import { Register } from './Register';
 import { Follow } from './Follow';
 import { Complaint } from './Complaint';
 import { Rating } from './Rating';
+import { Seekers } from './Seekers';
 import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { NAV_EVENT, go } from './nav';
 
@@ -276,6 +277,7 @@ const TABS = [
     { path: '/register', label: 'بياناتي' },
     { path: '/cv', label: 'سيرتي' },
     { path: '/', label: 'الوظايف' },
+    { path: '/seekers', label: 'بيدوّر على شغل' },
     { path: '/follow', label: 'متابعة' },
     { path: '/complaint', label: 'شكوى' },
 ];
@@ -354,7 +356,7 @@ export function App() {
                     </button>
                 ))}
             </nav>
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
             <Rating />
         </FileCard>
     );
