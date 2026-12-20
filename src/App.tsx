@@ -71,6 +71,7 @@ function FilterTable({
     onChange,
     withIcons,
     twoColumns,
+    tiles,
 }: {
     label: string;
     options: string[];
@@ -79,8 +80,52 @@ function FilterTable({
     onChange: (next: string) => void;
     withIcons?: boolean;
     twoColumns?: boolean;
+    tiles?: boolean;
 }) {
-    // الفلتر جدول صفوف: اسم الاختيار في اليمين وعدد وظايفه في الشمال، مش صناديق.
+    // شبكة مربعات متساوية زي التطبيقات الاحترافية: أيقونة في النص، الاسم تحتها،
+    // والعدد في شارة صغيرة. كل مربع بنفس العرض والارتفاع.
+    if (tiles) {
+        return (
+            <div className="sj-field">
+                <span className="sj-label">{label}</span>
+                <div className="sj-tiles" role="group" aria-label={label}>
+                    {options.map((option) => {
+                        const on = value === option;
+                        return (
+                            <button
+                                key={option}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                className={on ? 'sj-tile is-on' : 'sj-tile'}
+                                onClick={() => onChange(option)}
+                            >
+                                <span className="sj-tile-icon">
+                                    {option === ALL ? (
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <rect x="3.4" y="3.4" width="7" height="7" rx="1.6" />
+                                            <rect x="13.6" y="3.4" width="7" height="7" rx="1.6" />
+                                            <rect x="3.4" y="13.6" width="7" height="7" rx="1.6" />
+                                            <rect x="13.6" y="13.6" width="7" height="7" rx="1.6" />
+                                        </svg>
+                                    ) : withIcons ? (
+                                        <FieldIcon category={option} size={22} />
+                                    ) : (
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z" />
+                                            <circle cx="12" cy="10" r="2.6" />
+                                        </svg>
+                                    )}
+                                </span>
+                                <span className="sj-tile-name">{option}</span>
+                                <span className="sj-tile-count">{counts[option] ?? 0}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+    }
     return (
         <div className="sj-field">
             <span className="sj-label">{label}</span>
@@ -344,8 +389,8 @@ function JobsPage() {
                             ))}
                         </div>
                     ) : null}
-                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} twoColumns />
-                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons twoColumns />
+                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} tiles />
+                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons tiles />
                     <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
                     <FilterTable
                         label="الراتب"

@@ -603,3 +603,75 @@ body { padding: 0; }
 /* كروت المهارات */
 .sj-skill-card { border-radius: 12px; border-color: var(--rzq-line); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
 .sj-stepper { background: #ffffff; border-color: var(--rzq-line); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+
+/* شبكة المربعات المتساوية (زي التطبيقات الاحترافية): 4 في السطر على 360. */
+.sj-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+.sj-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: 1 / 1;
+    padding: 8px 4px;
+    background: #ffffff;
+    border: 1px solid var(--rzq-line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    font: inherit;
+    color: var(--rzq-navy);
+    cursor: pointer;
+}
+.sj-tile-icon { display: flex; align-items: center; justify-content: center; color: var(--rzq-navy); }
+.sj-tile-icon svg { width: 24px; height: 24px; }
+.sj-tile-name { font-size: 11px; line-height: 14px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.sj-tile-count {
+    position: absolute;
+    top: 6px;
+    inset-inline-start: 6px;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background: #eef4fd;
+    color: #1d6fd8;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+}
+.sj-tile.is-on {
+    background: var(--rzq-navy);
+    border-color: var(--rzq-navy);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(14, 42, 68, 0.22);
+}
+.sj-tile.is-on .sj-tile-icon { color: var(--rzq-gold); }
+.sj-tile.is-on .sj-tile-count { background: var(--rzq-gold); color: #21180a; }
+
+/* نظام الألوان: أزرق للمعلومات والأرقام والروابط، أحمر للتنبيه والخطأ والمقفول. */
+:root {
+    --rzq-blue: #1d6fd8;
+    --rzq-blue-soft: #eef4fd;
+    --rzq-red: #d92d20;
+    --rzq-red-soft: #fdeceb;
+}
+.sj-link { color: var(--rzq-blue); }
+.sj-status.is-open { color: var(--rzq-blue); background: var(--rzq-blue-soft); border-color: rgba(29, 111, 216, 0.25); }
+.sj-status.is-closed { color: var(--rzq-red); background: var(--rzq-red-soft); border-color: rgba(217, 45, 32, 0.25); }
+.sj-status.is-done { color: #0f7a4a; background: #e9f7ef; border-color: rgba(15, 122, 74, 0.25); }
+.sj-empty-red, .sk-error { color: var(--rzq-red); }
+.sj-salary, .sj-v.sj-salary { color: var(--rzq-blue); }
+
+/* الخط: عناوين كبيرة بولد، التفاصيل أصغر ورمادي هادي، سطور قصيرة. */
+.file-card { font-family: 'Cairo', 'Tajawal', system-ui, sans-serif; }
+.file-group-label { font-size: 20px; line-height: 28px; }
+.file-card p, .file-card .sj-v, .file-card .sj-k { line-height: 1.65; }
+.sj-company, .sj-k, .file-fact { color: #7b8b9c; }
+.file-callout { font-size: 14px; line-height: 1.7; }
