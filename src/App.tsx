@@ -13,7 +13,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, checkedOf, jobs, Job } from './jobs';
+import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { Cv } from './Cv';
 import { JobPage } from './JobPage';
@@ -22,16 +22,17 @@ import { Follow } from './Follow';
 import { Complaint } from './Complaint';
 import { Rating } from './Rating';
 import { Seekers } from './Seekers';
+import { Employer } from './Employer';
 import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { NAV_EVENT, go } from './nav';
 
 const ALL = 'الكل';
 
-const numbered: Job[] = [...jobs].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
-const total = numbered.length;
-// عدد الوظايف المفتوحة، بيتحسب من البيانات نفسها وقت الرسم. بيتغير لوحده لما
-// الوظايف تزيد أو تنقص، مش رقم مكتوب في الصفحة.
-const liveTotal = jobs.filter((job) => job.status !== 'closed').length;
+// القايمة بتيجي من useJobs عشان الوظايف اللي نزلت من ملف approved-jobs.json
+// تظهر من غير بناء جديد، والعدّاد يتحسب منها وقت الرسم.
+function newestFirst(list: Job[]) {
+    return [...list].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
+}
 
 // المجالات الجديدة بتظهر في الفلتر من الأول، حتى قبل ما تنزل وظايف فيها.
 const EXTRA_FIELDS = [
@@ -44,7 +45,9 @@ const EXTRA_FIELDS = [
     'موارد بشرية',
     'برمجة وشبكات',
 ];
-const categories = [ALL, ...Array.from(new Set([...jobs.map((job) => job.category), ...EXTRA_FIELDS]))];
+function categoryList(list: Job[]) {
+    return [ALL, ...Array.from(new Set([...list.map((job) => job.category), ...EXTRA_FIELDS]))];
+}
 const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'غير محدد'];
 
 
@@ -100,7 +103,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 <p className="sj-company">{job.company}</p>
             </div>
             <div className="sj-tags">
-                <span className="sj-tag sj-place">{job.area}</span>
+                <span className="sj-tag sj-place">{areaText(job)}</span>
                 <span className="sj-tag">{job.category}</span>
                 {job.openings && job.openings > 1 ? <span className="sj-tag">العدد المطلوب {job.openings}</span> : null}
                 <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
@@ -147,6 +150,7 @@ function JobsPage() {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
+    const [area, setArea] = useState(ALL);
     const [category, setCategory] = useState(ALL);
     const [edu, setEdu] = useState(ALL);
     const [salaryOnly, setSalaryOnly] = useState(ALL);
@@ -156,21 +160,27 @@ function JobsPage() {
         [profile, apps],
     );
 
+    const allJobs = useJobs();
+    const numbered = useMemo(() => newestFirst(allJobs), [allJobs]);
+    const categories = useMemo(() => categoryList(allJobs), [allJobs]);
+    const total = numbered.length;
+
     const visible = useMemo(() => {
         const q = query.trim().toLowerCase();
         return numbered.filter((job) => {
+            if (area !== ALL && !job.areas.includes(area as any)) return false;
             if (category !== ALL && job.category !== category) return false;
             if (edu !== ALL && job.edu !== edu) return false;
             if (salaryOnly !== ALL && !job.salaryKnown) return false;
             if (!q) return true;
-            return [job.title, job.company, job.req, job.area, job.category, job.salary]
+            return [job.title, job.company, job.req, areaText(job), job.category, job.salary]
                 .join(' ')
                 .toLowerCase()
                 .includes(q);
         });
-    }, [query, category, edu, salaryOnly]);
+    }, [numbered, query, area, category, edu, salaryOnly]);
 
-    const filtering = query.trim() !== '' || category !== ALL || edu !== ALL || salaryOnly !== ALL;
+    const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
 
     if (openJob) {
         return (
@@ -185,6 +195,7 @@ function JobsPage() {
 
     function reset() {
         setQuery('');
+        setArea(ALL);
         setCategory(ALL);
         setEdu(ALL);
         setSalaryOnly(ALL);
@@ -226,6 +237,7 @@ function JobsPage() {
             <Group label="الفلترة" heading>
                 <div className="sj-filter">
                     <TextField label="ابحث بكلمة" value={query} onChange={setQuery} />
+                    <Chips label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} onChange={setArea} />
                     <Chips label="المجال" options={categories} value={category} onChange={setCategory} />
                     <Chips label="المؤهل" options={edus} value={edu} onChange={setEdu} />
                     <Chips
@@ -246,7 +258,7 @@ function JobsPage() {
             <Group label="الوظائف" heading>
                 {visible.length === 0 ? (
                     <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
-                        جرّب تختار «الكل» في المجال أو المؤهل، أو تمسح كلمة البحث.
+                        جرّب تختار «الكل» في المنطقة أو المجال أو المؤهل، أو تمسح كلمة البحث.
                     </Callout>
                 ) : (
                     <div className="sj-list">
@@ -278,6 +290,7 @@ const TABS = [
     { path: '/cv', label: 'سيرتي' },
     { path: '/', label: 'الوظايف' },
     { path: '/seekers', label: 'بيدوّر على شغل' },
+    { path: '/employer', label: 'للشركات' },
     { path: '/follow', label: 'متابعة' },
     { path: '/complaint', label: 'شكوى' },
 ];
@@ -288,6 +301,8 @@ function tabFromPath(path: string) {
 }
 
 export function App() {
+    const allJobs = useJobs();
+    const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
     // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
     const [tab, setTab] = useState(() => {
@@ -356,7 +371,7 @@ export function App() {
                     </button>
                 ))}
             </nav>
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
             <Rating />
         </FileCard>
     );

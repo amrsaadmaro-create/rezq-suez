@@ -1,4 +1,4 @@
-import { jobs } from './jobs';
+import { getJobs } from './jobs';
 import { sameCode } from './code';
 
 // مراحل التقديم بالترتيب. القيمة اللي بتتخزن في الشيت هي نص الحالة،
@@ -83,7 +83,7 @@ export type LocalSnapshot = {
 function fromLocal(local: LocalSnapshot): LookupResult {
     const applications: ApplicationRow[] = Object.entries(local.applied)
         .map(([jobId, iso]) => {
-            const job = jobs.find((item) => item.id === jobId);
+            const job = getJobs().find((item) => item.id === jobId);
             const at = new Date(iso);
             const pad = (value: number) => String(value).padStart(2, '0');
             return {
@@ -109,7 +109,7 @@ export async function lookup(code: string, local: LocalSnapshot): Promise<Lookup
         const rows = Array.isArray(payload.applications) ? payload.applications : [];
         const applications: ApplicationRow[] = rows.map((row) => {
             const jobId = row.job || row.jobId || '';
-            const job = jobId ? jobs.find((item) => item.id === jobId) : undefined;
+            const job = jobId ? getJobs().find((item) => item.id === jobId) : undefined;
             return {
                 jobId,
                 title: job ? job.title : row.title || 'وظيفة',

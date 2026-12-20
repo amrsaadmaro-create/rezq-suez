@@ -1,5 +1,5 @@
 import { useLocalState } from './kit';
-import { jobs, Job } from './jobs';
+import { areaText, AREA_LIST, getJobs, Job } from './jobs';
 
 // بيانات المتقدم بتتحفظ على جهازه هو (مش على النت)، وبتفضل موجودة لما يرجع
 // يفتح التطبيق من نفس المتصفح. عشان كده التقديم على وظيفة تانية بيبقى خطوة واحدة.
@@ -43,7 +43,8 @@ export const qualifications = ['بكالوريوس', 'ماجستير أو دكت
 export const militaryOptions = ['أديت الخدمة', 'معافى', 'لم أؤدِّ الخدمة بعد', 'غير مطلوب'];
 export const genders = ['ذكر', 'أنثى'];
 export const experienceOptions = ['عندي خبرة', 'بدون خبرة'];
-export const areas = ['السويس', 'عتاقة والأدبية', 'السخنة', 'الجناين'];
+// سكن الشخص: نفس مناطق السويس التمانية اللي الوظايف بتتكتب بيها.
+export const areas: string[] = [...AREA_LIST];
 
 // كل الأرقام في التطبيق بالإنجليزي: بنحوّل أي رقم عربي (٠١٢٣) أو فارسي (۰۱۲۳) لوحده
 // بدل ما نرفض اللي بيكتبه.
@@ -212,7 +213,7 @@ export function applyMessage(profile: Profile, job: Job) {
     const lines = [
         `التقديم على وظيفة: ${job.title}`,
         `الشركة: ${job.company}`,
-        `مكان العمل: ${job.area}`,
+        `مكان العمل: ${areaText(job)}`,
         '',
         `الاسم: ${clean(profile.name)}`,
         `الموبايل: ${phoneDigits(profile.phone)}`,
@@ -264,8 +265,13 @@ export function mailLink(address: string, subject: string, body: string) {
 // سجل التقديمات: تاريخ آخر تقديم لكل وظيفة، على جهاز المتقدم.
 export type Applications = Record<string, string>;
 
+// سكن قديم اتسجل قبل ما المناطق تتفصل: «عتاقة والأدبية» بقت عتاقة.
+const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة' };
+
 export function useProfile() {
-    return useLocalState<Profile>('rezq.profile.v2', emptyProfile);
+    const [profile, setProfile, meta] = useLocalState<Profile>('rezq.profile.v2', emptyProfile);
+    const fixed = profile.area && OLD_AREAS[profile.area] ? { ...profile, area: OLD_AREAS[profile.area] } : profile;
+    return [fixed, setProfile, meta] as const;
 }
 
 export function useApplications() {
@@ -318,7 +324,7 @@ export function rankJobs(profile: Profile, apps: Applications, options: { exclud
     const myArea = clean(profile.area);
     const scored: Suggestion[] = [];
 
-    for (const job of jobs) {
+    for (const job of getJobs()) {
         if (job.status === 'closed') continue;
         if (apps[job.id]) continue;
         if (options.excludeId && job.id === options.excludeId) continue;
@@ -355,7 +361,7 @@ export function rankJobs(profile: Profile, apps: Applications, options: { exclud
             reasons.push('نفس مجالك');
         }
 
-        if (myArea && job.area === myArea) {
+        if (myArea && job.areas.includes(myArea as any)) {
             score += 2;
             reasons.push('قريب من سكنك');
         }
@@ -385,9 +391,9 @@ export function rankJobs(profile: Profile, apps: Applications, options: { exclud
             const same = options.sameAs;
             if (job.category === same.category) score += 2;
             if (job.edu === same.edu) score += 1;
-            if (job.area === same.area) score += 1;
+            if (job.areas.some((area) => same.areas.includes(area))) score += 1;
             if (!reasons.length && job.category === same.category) reasons.push('نفس المجال');
-            if (!reasons.length && job.area === same.area) reasons.push('نفس المنطقة');
+            if (!reasons.length && job.areas.some((area) => same.areas.includes(area))) reasons.push('نفس المنطقة');
         }
 
         if (score <= 0) continue;

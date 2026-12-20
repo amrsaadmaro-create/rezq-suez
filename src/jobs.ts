@@ -1,11 +1,15 @@
-export type Area = 'السويس' | 'عتاقة والأدبية' | 'السخنة' | 'الجناين';
+import { useSyncExternalStore } from 'react';
+
+// مناطق السويس اللي التطبيق بيفلتر بيها. الترتيب هنا هو ترتيب ظهورها في الفلتر.
+export const AREA_LIST = ['السويس', 'الأربعين', 'فيصل', 'عتاقة', 'الجناين', 'الأدبية', 'السخنة', 'رأس سدر'] as const;
+export type Area = (typeof AREA_LIST)[number];
 export type Edu = 'مؤهل عالي' | 'مؤهل متوسط' | 'غير محدد';
 
 export type Job = {
     id: string;
     title: string;
     company: string;
-    area: Area;
+    areas: Area[];
     category: string;
     salary: string;
     salaryKnown: boolean;
@@ -41,7 +45,7 @@ export const jobs: Job[] = [
         id: 'dp-sokhna-accountant',
         title: 'محاسب',
         company: 'موانئ دبي العالمية (DP World)',
-        area: 'السخنة',
+        areas: ['السخنة', 'عتاقة'],
         category: 'محاسبة ومالية',
         salary: 'غير مذكور (قابل للتفاوض)',
         salaryKnown: false,
@@ -58,7 +62,7 @@ export const jobs: Job[] = [
         id: 'tg-diesel-sales',
         title: 'موظفة سيلز',
         company: 'Diesel Supplements',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'مبيعات',
         salary: '3,000 جنيه + بونص 2,500 (الإجمالي 5,500)',
         salaryKnown: true,
@@ -76,7 +80,7 @@ export const jobs: Job[] = [
         id: 'tg-om-omar-kitchen',
         title: 'مساعد شيف وشيف سخن واستيور',
         company: 'مطعم أم عمر للأكل البيتي',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'ضيافة ومطاعم',
         salary: 'غير مذكور',
         salaryKnown: false,
@@ -94,7 +98,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-production-eng',
         title: 'مهندس إنتاج',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'إنتاج وتشغيل',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -112,7 +116,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-qc-eng',
         title: 'مهندس مراقبة جودة',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'جودة',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -130,7 +134,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-warehouse-manager',
         title: 'مدير مستودع',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'مشتريات ومخازن',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -148,7 +152,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-purchasing',
         title: 'مسؤول مشتريات',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'مشتريات ومخازن',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -166,7 +170,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-export',
         title: 'مسؤول تصدير',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'لوجستيات وتخليص',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -184,7 +188,7 @@ export const jobs: Job[] = [
         id: 'ml-platinum-hse',
         title: 'مشرف صحة وسلامة مهنية',
         company: 'بلاتنيوم ستابيليزرس مصر',
-        area: 'عتاقة والأدبية',
+        areas: ['عتاقة', 'الأدبية'],
         category: 'سلامة وصحة مهنية',
         salary: '25,000 إلى 35,000 جنيه',
         salaryKnown: true,
@@ -202,7 +206,7 @@ export const jobs: Job[] = [
         id: 'ja-musandah-guard',
         title: 'موظف أمن (للمغتربين)',
         company: 'شركة مساندة للخدمات الأمنية (MUSANDAH)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'أمن',
         salary: '10,000 جنيه',
         salaryKnown: true,
@@ -219,7 +223,7 @@ export const jobs: Job[] = [
         id: 'ja-musandah-medical-complex',
         title: 'أفراد أمن (مجمع طبي)',
         company: 'شركة مساندة للخدمات الأمنية (MUSANDAH)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'أمن',
         salary: '10,000 جنيه',
         salaryKnown: true,
@@ -236,7 +240,7 @@ export const jobs: Job[] = [
         id: 'ja-musandah-health-hospitals',
         title: 'أفراد أمن (مستشفيات الهيئة الصحية)',
         company: 'شركة مساندة للخدمات الأمنية (MUSANDAH)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'أمن',
         salary: '7,500 جنيه، و9,000 للمجمع الطبي',
         salaryKnown: true,
@@ -253,7 +257,7 @@ export const jobs: Job[] = [
         id: 'ja-marasi-waiter',
         title: 'ويتر',
         company: 'مطعم مراسي بورتوفيق (أسماك)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'ضيافة ومطاعم',
         salary: 'غير مذكور (مرتب وتبس)',
         salaryKnown: false,
@@ -270,7 +274,7 @@ export const jobs: Job[] = [
         id: 'ja-marasi-steward',
         title: 'استيوارد',
         company: 'مطعم مراسي بورتوفيق (أسماك)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'ضيافة ومطاعم',
         salary: 'غير مذكور (مرتب وتبس)',
         salaryKnown: false,
@@ -287,7 +291,7 @@ export const jobs: Job[] = [
         id: 'ja-eva-medical-rep',
         title: 'مندوب دعاية طبية',
         company: 'إيفا فارما (EVA Pharma)',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'مبيعات',
         salary: '11,000 إلى 17,000 جنيه',
         salaryKnown: true,
@@ -304,7 +308,7 @@ export const jobs: Job[] = [
         id: 'nq-hvac-tech-249921',
         title: 'فني تكييف',
         company: 'مفاتيح سبارك',
-        area: 'السويس',
+        areas: ['السويس'],
         category: 'حرف وصناعة',
         salary: 'غير مذكور (حسب الخبرة)',
         salaryKnown: false,
@@ -318,3 +322,96 @@ export const jobs: Job[] = [
         cta: 'صفحة الإعلان',
     },
 ];
+
+// ---------- الوظايف اللي بتتحدّث كل يوم ----------
+// التطبيق بيقرا approved-jobs.json وقت الفتح (جنب index.html) وبيضيفه على
+// القايمة اللي فوق. كده الخط اليومي بيضيف الجديد ويجدّد المفتوح من غير بناء.
+export const STALE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function areaText(job: Job) {
+    return job.areas.join(' · ');
+}
+
+// عمر الإعلان بالأيام من تاريخ نشره.
+export function postedAgeDays(job: Job, today = new Date()) {
+    const at = Date.parse(`${job.posted}T00:00:00`);
+    if (!Number.isFinite(at)) return 0;
+    return Math.floor((today.getTime() - at) / DAY_MS);
+}
+
+// الوظيفة بتفضل في التطبيق ٣٠ يوم من نشرها، وبعد كده بتتشال لحد ما تتحقق تاني.
+export function isExpired(job: Job, today = new Date()) {
+    return postedAgeDays(job, today) > STALE_DAYS;
+}
+
+const EDU_VALUES = ['مؤهل عالي', 'مؤهل متوسط', 'غير محدد'];
+
+// أي وظيفة جاية من الملف لازم تكون كاملة ومصدرها موجود، وإلا بتترمي. ده اللي
+// بيمنع وظيفة مخترعة أو ناقصة إنها تظهر للناس.
+export function isCompleteJob(value: any): value is Job {
+    if (!value || typeof value !== 'object') return false;
+    const text = ['id', 'title', 'company', 'category', 'salary', 'req', 'apply', 'posted', 'postedLabel', 'sourceName', 'sourceUrl', 'cta'];
+    for (const key of text) {
+        if (typeof value[key] !== 'string' || !value[key].trim()) return false;
+    }
+    if (!Array.isArray(value.areas) || value.areas.length === 0) return false;
+    if (!value.areas.every((area: string) => (AREA_LIST as readonly string[]).includes(area))) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value.posted)) return false;
+    if (!/^https?:\/\//.test(value.sourceUrl)) return false;
+    if (typeof value.salaryKnown !== 'boolean') return false;
+    if (!EDU_VALUES.includes(value.edu)) return false;
+    if (value.status && value.status !== 'open' && value.status !== 'closed') return false;
+    return true;
+}
+
+function mergeJobs(base: Job[], extra: Job[]): Job[] {
+    const byId = new Map<string, Job>();
+    for (const job of base) byId.set(job.id, job);
+    for (const job of extra) byId.set(job.id, job);
+    return Array.from(byId.values()).filter((job) => !isExpired(job));
+}
+
+let current: Job[] = mergeJobs(jobs, []);
+let version = 0;
+const listeners = new Set<() => void>();
+
+export function getJobs() {
+    return current;
+}
+
+export function subscribeJobs(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+function publish(next: Job[]) {
+    current = next;
+    version += 1;
+    listeners.forEach((listener) => listener());
+}
+
+// بتتنادى مرة واحدة وقت فتح التطبيق. لو الملف مش موجود أو فيه غلط، التطبيق
+// بيفضل على القايمة المكتوبة في الكود ومش بيقف.
+export async function loadApprovedJobs(): Promise<number> {
+    if (typeof fetch !== 'function' || typeof document === 'undefined') return 0;
+    try {
+        const url = new URL('approved-jobs.json', document.baseURI).toString();
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) return 0;
+        const list = await response.json();
+        if (!Array.isArray(list)) return 0;
+        const valid = list.filter(isCompleteJob);
+        publish(mergeJobs(jobs, valid));
+        return valid.length;
+    } catch {
+        return 0;
+    }
+}
+
+export function useJobs(): Job[] {
+    useSyncExternalStore(subscribeJobs, () => version, () => version);
+    return current;
+}

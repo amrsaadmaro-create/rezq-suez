@@ -4,11 +4,12 @@ import { seekers } from './seekers';
 import { newCode, normalizeCode } from './code';
 import { useLocalState } from './kit';
 import { postToInbox } from './send';
+import { AREA_LIST } from './jobs';
 import { clean, phoneDigits, toEnglishDigits } from './store';
 
 // القسم التاني: «بيدوّر على شغل». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
 // وبياخد كود يشيل بيه إعلانه في أي وقت. الرقم مش ظاهر في القايمة، بيتفتح بالضغط.
-const AREAS = ['السويس', 'عتاقة والأدبية', 'السخنة', 'الجناين'];
+const AREAS: string[] = [...AREA_LIST];
 
 type Mode = 'list' | 'form' | 'done' | 'remove' | 'removed';
 

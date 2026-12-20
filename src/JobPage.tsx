@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, checkedOf, jobs } from './jobs';
+import { CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs } from './jobs';
 import { postToInbox, stampRef, verificationRef } from './send';
 import { useCode } from './code';
 import { rankJobs, canSuggest } from './store';
@@ -58,7 +58,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     onApplied: (id: string) => void;
 }) {
     const id = jobId;
-    const job = useMemo(() => jobs.find((item) => item.id === id), [id]);
+    const allJobs = useJobs();
+    const job = useMemo(() => allJobs.find((item) => item.id === id), [allJobs, id]);
     const [profile, setProfile, profileSaved] = useProfile();
     const [code] = useCode();
 
@@ -135,7 +136,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 'حالة التقديم': 'تم التقديم',
                 'الوظيفة': job.title,
                 'الشركة': job.company,
-                'مكان العمل': job.area,
+                'مكان العمل': areaText(job),
                 'الاسم الرباعي': clean(profile.name),
                 'الموبايل': phone,
                 'السن': ageNumber(profile.age),
@@ -171,7 +172,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 </p>
                 <Facts
                     items={[
-                        { label: 'مكان العمل', value: job.area },
+                        { label: 'مكان العمل', value: areaText(job) },
                         { label: 'المجال', value: job.category },
                         { label: 'الراتب', value: job.salary },
                         { label: 'المؤهل والخبرة', value: job.req },
@@ -357,6 +358,9 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                             <CopyButton text={message} label="انسخ الرسالة" />
                         </div>
 
+                        <Callout title="بياناتك بتروح فين" tone="note">
+                            لما تدوس «قدّمت خلاص»: اسمك ورقم موبايلك ومؤهلك وسكنك وخبرتك بيوصلوا لإدارة التطبيق، وبنبعتها للشركة اللي ناشرة الوظيفة عشان تكلمك. لو مش عايز ده، ابعت التقديم بنفسك من صفحة الإعلان.
+                        </Callout>
                         <div className="sj-actions">
                             <FileButton variant={errors.phone ? 'secondary' : 'secondary'} compact onClick={markApplied}>قدّمت خلاص</FileButton>
                             <FileButton variant="ghost" compact onClick={() => setStep(1)}>رجوع للسيرة</FileButton>
@@ -380,7 +384,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                         <p className="sj-company">{other.company}</p>
                                     </div>
                                     <div className="sj-tags">
-                                        <span className="sj-tag sj-place">{other.area}</span>
+                                        <span className="sj-tag sj-place">{areaText(other)}</span>
                                         <span className="sj-tag">{other.category}</span>
                                         <span className={other.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                                             <span className="sj-dot" aria-hidden="true" />
