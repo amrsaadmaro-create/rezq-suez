@@ -47,6 +47,7 @@ type RemoteJob = {
 
 type Payload = {
     ok?: boolean;
+    empty?: boolean;
     lookupOff?: boolean;
     registered?: boolean;
     found?: boolean;
@@ -262,6 +263,16 @@ export type SheetJob = {
 
 export async function fetchSheetJobs(): Promise<SheetJob[] | null> {
     const data = await askServer({ action: 'jobs' });
-    if (!data || data.ok !== true || !Array.isArray(data.jobs)) return null;
+    if (!data) return null;
+    // التاب اللي التطبيق بيقرا منه مش موجود: بنقولها بصراحة في اللوج، ومش بنعرض
+    // صفر وظايف كأنها الحقيقة.
+    if (data.error === 'no-tab') {
+        console.warn('رزق السوايسة: تاب «وظايف الشركات» مش موجود في الشيت — مفيش وظايف بتتقرا.');
+        return null;
+    }
+    if (data.ok !== true || !Array.isArray(data.jobs)) return null;
+    if (data.empty) {
+        console.warn('رزق السوايسة: تاب «وظايف الشركات» موجود بس مفيهوش ولا صف «منشورة» — راجع عمود حالة النشر (N).');
+    }
     return data.jobs as SheetJob[];
 }

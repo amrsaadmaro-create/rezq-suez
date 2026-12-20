@@ -373,8 +373,15 @@ function saveEmployerJob(params) {
 }
 
 // الوظايف المنشورة بس: أي صف حالته «منشورة» في عمود حالة النشر.
+// تاب الوظايف للقراءة بس: مش بنعمله لو مش موجود، عشان «التاب مش موجود» تبان
+// كخطأ واضح بدل ما نعرض صفر وظايف كأنها الحقيقة.
+function findJobSheet() {
+    return book().getSheetByName(JOB_TAB);
+}
+
 function listJobs() {
-    var tab = jobSheet();
+    var tab = findJobSheet();
+    if (!tab) return { ok: false, error: 'no-tab', tab: JOB_TAB, jobs: [] };
     ensureJobHeaders(tab);
     var out = [];
     if (tab.getLastRow() >= 2) {
@@ -397,6 +404,7 @@ function listJobs() {
             });
         }
     }
+    if (out.length === 0) return { ok: true, jobs: [], empty: true, tab: JOB_TAB };
     return { ok: true, jobs: out };
 }
 

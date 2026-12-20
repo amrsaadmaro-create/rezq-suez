@@ -740,6 +740,14 @@ export function App() {
             const [fileCount, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
             const sheetCount = sheetRows ? mergeSheetJobs(sheetRows) : 0;
             const count = fileCount + sheetCount;
+            // لو قراية الشيت نفسها فشلت (تاب مش موجود أو الخدمة واقعة) بنقول إن
+            // التحديث فشل، حتى لو ملف الوظايف القديم نزل — عشان محدش يفتكر إن
+            // القايمة القصيرة دي هي الحقيقة.
+            if (sheetRows === null) {
+                setRefreshFailed(true);
+                setRefreshing(false);
+                return;
+            }
             if (count > 0 || sheetRows !== null) {
                 const now = new Date();
                 setRefreshedAt(now);
