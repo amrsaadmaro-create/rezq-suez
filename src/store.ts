@@ -149,7 +149,7 @@ export function cvProblems(profile: Profile): CvProblem[] {
         problems.push({ field: fieldNames[String(key)] || String(key), message });
     });
     if (!clean(profile.area)) {
-        problems.push({ field: 'السكن', message: 'اختار ساكن فين (السويس أو عتاقة والأدبية أو السخنة أو الجناين).' });
+        problems.push({ field: 'السكن', message: 'اختار ساكن فين (السويس أو السخنة أو الأدبية أو رأس سدر أو الأربعين أو عتاقة).' });
     }
     if (profile.experience === 'عندي خبرة' && !clean(profile.years)) {
         problems.push({ field: 'سنين الخبرة', message: 'اخترت «عندي خبرة» — اكتب عدد السنين بالأرقام الإنجليزية، مثال: 3.' });
@@ -266,7 +266,8 @@ export function mailLink(address: string, subject: string, body: string) {
 export type Applications = Record<string, string>;
 
 // سكن قديم اتسجل قبل ما المناطق تتفصل: «عتاقة والأدبية» بقت عتاقة.
-const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة' };
+// فيصل والجناين اتشالوا من الفلتر: فيصل جوه السويس، والجناين أقرب حاجة ليها عتاقة.
+const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة', 'فيصل': 'السويس', 'الجناين': 'عتاقة' };
 
 export function useProfile() {
     const [profile, setProfile, meta] = useLocalState<Profile>('rezq.profile.v2', emptyProfile);

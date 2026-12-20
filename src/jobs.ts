@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // مناطق السويس اللي التطبيق بيفلتر بيها. الترتيب هنا هو ترتيب ظهورها في الفلتر.
-export const AREA_LIST = ['السويس', 'الأربعين', 'فيصل', 'عتاقة', 'الجناين', 'الأدبية', 'السخنة', 'رأس سدر'] as const;
+export const AREA_LIST = ['السويس', 'السخنة', 'الأدبية', 'رأس سدر', 'الأربعين', 'عتاقة'] as const;
 export type Area = (typeof AREA_LIST)[number];
 export type Edu = 'مؤهل عالي' | 'مؤهل متوسط' | 'غير محدد';
 

@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const AREA_LIST = ['السويس', 'الأربعين', 'فيصل', 'عتاقة', 'الجناين', 'الأدبية', 'السخنة', 'رأس سدر'];
+const AREA_LIST = ['السويس', 'السخنة', 'الأدبية', 'رأس سدر', 'الأربعين', 'عتاقة'];
 const EDU = ['مؤهل عالي', 'مؤهل متوسط', 'غير محدد'];
 const STALE_DAYS = 30;
 const DEFAULT_OUT = 'data/approved-jobs.json';
