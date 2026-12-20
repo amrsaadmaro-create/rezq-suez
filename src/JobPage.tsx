@@ -18,6 +18,7 @@ import {
     TextField,
 } from './kit';
 import { CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs } from './jobs';
+import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
 import { useCode } from './code';
 import { rankJobs, canSuggest } from './store';
@@ -162,6 +163,15 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             `تقديم رزق السوايسة — ${ref}`,
             clean(profile.email) || undefined,
         );
+        // نسخة في الشيت كمان، عشان «متابعة» تشتغل من أي جهاز.
+        void saveApplication({
+            code,
+            phone,
+            job: job.id,
+            title: job.title,
+            company: job.company,
+            date: dateTimeText(at),
+        });
     }
 
     return (

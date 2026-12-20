@@ -2,6 +2,7 @@ import { go } from './nav';
 import { newCode, useCode } from './code';
 import React, { useMemo, useState } from 'react';
 import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
+import { saveRegistration } from './lookup';
 import { postToInbox, stampRef } from './send';
 import {
     ageNumber,
@@ -100,6 +101,23 @@ export function Register() {
         setSent(true);
         setStatus('sending');
         setNote('');
+        // السجل الحقيقي بقى في الشيت: بنكتبه الأول، ومش بنقول «تم» غير لما الخدمة تأكد السطر.
+        const sheetFields: Record<string, string> = {
+            code: activeCode,
+            name: clean(profile.name),
+            phone,
+            age: ageNumber(profile.age),
+            email: clean(profile.email),
+            specialty: clean(profile.specialty),
+            qualification: profile.qualification,
+            military: profile.military,
+            gender: profile.gender,
+            experience: profile.experience,
+            years: clean(profile.years),
+            area: profile.area,
+            date: dateTimeText(at),
+        };
+        const confirmed = await saveRegistration(sheetFields);
         const result = await postToInbox({
             'المرجع': ref,
             'رقم الكود': activeCode,
@@ -116,8 +134,8 @@ export function Register() {
             'السكن': profile.area,
             'التاريخ': dateTimeText(at),
         }, `${SUBMIT_SUBJECT} — ${ref}`, clean(profile.email) || undefined);
-        setStatus(result.ok ? 'sent' : 'failed');
-        setNote(result.message);
+        setStatus(confirmed ? 'sent' : 'failed');
+        setNote(confirmed ? result.message : 'مفيش تأكيد من سجل التسجيلات');
     }
 
     if (sent) {
@@ -128,7 +146,7 @@ export function Register() {
                     tone={status === 'failed' ? 'warning' : 'note'}
                 >
                     {status === 'sent'
-                        ? 'تسجيلك وصل لإدارة التطبيق، وبيتحفظ في كشف التسجيلات. بياناتك كمان محفوظة على جهازك، وبتدخل لوحدها في أي تقديم.'
+                        ? 'تسجيلك اتسجل في كشف التسجيلات، وأكدنا السطر. بياناتك كمان محفوظة على جهازك، وبتدخل لوحدها في أي تقديم، وتقدر تتابع تقديماتك برقم موبايلك من أي جهاز.'
                         : status === 'sending'
                             ? 'استنى ثانية واحدة.'
                             : 'الإرسال التلقائي مارجعش تأكيد، فمش بنقول إنه وصل. ابعت السجل من الإيميل أو انسخه وابعته بنفسك — البيانات جاهزة تحت.'}

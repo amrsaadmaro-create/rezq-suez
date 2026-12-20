@@ -20,25 +20,25 @@ export type ApplicationRow = {
 };
 
 export type LookupResult =
-    | { ok: true; name: string; applications: ApplicationRow[] }
+    | { ok: true; name: string; code?: string; applications: ApplicationRow[] }
     | { ok: false; message: string };
 
-// السطر الوحيد اللي بيتغيّر لما «متابعة» تتفتح على أي جهاز: رابط الخدمة اللي
-// بتقرا صف الكود من كشف التسجيلات. فاضي معناها إن المتابعة شغالة على الجهاز
-// اللي اتسجل منه بس، من غير أي خدمة.
-export const LOOKUP_URL = '';
+// خدمة التسجيل والمتابعة: Google Apps Script مربوط بشيت «تسجيلات رزق السوايسة».
+// التسجيل بيتكتب في الشيت، والتطبيق مش بيقول «تم» غير لما الخدمة ترجّع إن السطر
+// اتسجل. والمتابعة بتقرا بالكود أو بالموبايل من أي جهاز.
+export const LOOKUP_URL = 'https://script.google.com/macros/s/AKfycbxwUSxz_fGqrXM9DGUxerGC1uvD2QUD8FM61LHmJZm-PpHy9yjfQ-3vTTm0cPEA5EIgiw/exec';
 
-// الخدمة بترد بـ JSONP: اسم الدالة ثابت ومش بيتغيّر، والطلب بيتبعت كسكربت
-// عشان الصفحة على GitHub Pages مش بتقدر تعمل طلب عادي لخدمة على نطاق تاني.
+// الخدمة بترد بـ JSONP: اسم الدالة ثابت ومش بيتغيّر، والطلب بيتبعت كسكربت عشان
+// الصفحة على GitHub Pages مش بتقدر تعمل طلب عادي لخدمة على نطاق تاني.
 const CALLBACK_NAME = '__rezqStatusCallback';
-const LOOKUP_TIMEOUT_MS = 8000;
+const LOOKUP_TIMEOUT_MS = 12000;
 
 type RemoteRow = { job?: string; jobId?: string; title?: string; company?: string; date?: string; status?: string };
-type Payload = { applications?: RemoteRow[] };
+type Payload = { ok?: boolean; registered?: boolean; found?: boolean; code?: string; name?: string; applications?: RemoteRow[]; error?: string };
 
-function askServer(url: string, code: string): Promise<Payload | null> {
+function askServer(params: Record<string, string>): Promise<Payload | null> {
     return new Promise((resolve) => {
-        if (typeof window === 'undefined' || typeof document === 'undefined') {
+        if (!LOOKUP_URL || typeof window === 'undefined' || typeof document === 'undefined') {
             resolve(null);
             return;
         }
@@ -58,8 +58,12 @@ function askServer(url: string, code: string): Promise<Payload | null> {
             resolve(value);
         };
         const timer = window.setTimeout(() => finish(null), LOOKUP_TIMEOUT_MS);
-        host[CALLBACK_NAME] = (data: Payload) => finish(data || { applications: [] });
-        script.src = `${url}${url.includes('?') ? '&' : '?'}code=${encodeURIComponent(code)}`;
+        host[CALLBACK_NAME] = (data: Payload) => finish(data || {});
+        const query = Object.entries(params)
+            .filter(([, value]) => String(value || '').length > 0)
+            .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+            .join('&');
+        script.src = `${LOOKUP_URL}?${query}`;
         script.async = true;
         script.onerror = () => finish(null);
         document.head.appendChild(script);
@@ -72,6 +76,33 @@ export function stageFromText(value: string): Stage {
     if (text === 'تم القبول') return 'accepted';
     if (text === 'تم الرفض') return 'rejected';
     return 'sent';
+}
+
+function rowsFrom(payload: Payload): ApplicationRow[] {
+    const rows = Array.isArray(payload.applications) ? payload.applications : [];
+    return rows.map((row) => {
+        const jobId = row.job || row.jobId || '';
+        const job = jobId ? getJobs().find((item) => item.id === jobId) : undefined;
+        return {
+            jobId,
+            title: job ? job.title : row.title || 'وظيفة',
+            company: job ? job.company : row.company || '',
+            date: row.date || '',
+            stage: stageFromText(row.status || ''),
+        };
+    });
+}
+
+// حفظ التسجيل في الشيت. بيرجّع true بس لما الخدمة تأكد إن السطر اتسجل.
+export async function saveRegistration(fields: Record<string, string>): Promise<boolean> {
+    const payload = await askServer({ action: 'save', ...fields });
+    return Boolean(payload && payload.ok);
+}
+
+// تسجيل تقديم على وظيفة، عشان يبان في «متابعة» من أي جهاز.
+export async function saveApplication(fields: Record<string, string>): Promise<boolean> {
+    const payload = await askServer({ action: 'apply', ...fields });
+    return Boolean(payload && payload.ok);
 }
 
 export type LocalSnapshot = {
@@ -98,34 +129,35 @@ function fromLocal(local: LocalSnapshot): LookupResult {
     return { ok: true, name: local.name, applications };
 }
 
-// دالة واحدة بس لكل «متابعة»: الشاشة بتناديها، وهي اللي تقرر تقرا منين.
+// المتابعة بالكود.
 export async function lookup(code: string, local: LocalSnapshot): Promise<LookupResult> {
     if (!String(code || '').trim()) return { ok: false, message: 'اكتب رقم الكود الأول.' };
     if (LOOKUP_URL) {
-        const payload = await askServer(LOOKUP_URL, String(code).trim().toUpperCase());
+        const payload = await askServer({ code: String(code).trim().toUpperCase() });
         if (!payload) {
             return { ok: false, message: 'مش قادرين نوصل لبيانات التقديم دلوقتي. جرّب تاني بعد شوية.' };
         }
-        const rows = Array.isArray(payload.applications) ? payload.applications : [];
-        const applications: ApplicationRow[] = rows.map((row) => {
-            const jobId = row.job || row.jobId || '';
-            const job = jobId ? getJobs().find((item) => item.id === jobId) : undefined;
-            return {
-                jobId,
-                title: job ? job.title : row.title || 'وظيفة',
-                company: job ? job.company : row.company || '',
-                date: row.date || '',
-                stage: stageFromText(row.status || ''),
-            };
-        });
-        // الكود اللي مش مسجل بيرجع قايمة فاضية زي الكود المسجل اللي لسه ما قدّمش:
-        // الحالتين رد عادي، مش خطأ.
-        return { ok: true, name: '', applications };
+        if (payload.registered === false) {
+            return { ok: true, name: '', applications: [] };
+        }
+        return { ok: true, name: payload.name || '', code: payload.code || String(code).toUpperCase(), applications: rowsFrom(payload) };
     }
-    // لحد ما الخدمة تتفتح: الكود بيتقري على الجهاز اللي اتسجل منه بس.
     if (sameCode(code, local.code)) return fromLocal(local);
     return {
         ok: false,
         message: 'مفيش تقديمات بالكود ده على الجهاز اللي فاتح منه التطبيق. جرّب تفتح من نفس الموبايل اللي سجلت منه.',
     };
+}
+
+// المتابعة بالموبايل: الناس بتنسى الكود، والرقم مش بتنساه.
+export async function byPhone(phone: string): Promise<LookupResult> {
+    const digits = String(phone || '').replace(/[^0-9]/g, '');
+    if (digits.length < 10) return { ok: false, message: 'اكتب رقم موبايل صحيح (11 رقم).' };
+    if (!LOOKUP_URL) return { ok: false, message: 'المتابعة بالرقم مش متاحة دلوقتي. جرّب بالكود.' };
+    const payload = await askServer({ action: 'byphone', phone: digits });
+    if (!payload) return { ok: false, message: 'مش قادرين نوصل لبيانات التقديم دلوقتي. جرّب تاني بعد شوية.' };
+    if (!payload.found) {
+        return { ok: false, message: 'الرقم ده مش مسجل عندنا. سجّل بياناتك الأول من «بياناتي»، وبعدها تقديماتك هتظهر هنا.' };
+    }
+    return { ok: true, name: payload.name || '', code: payload.code || '', applications: rowsFrom(payload) };
 }

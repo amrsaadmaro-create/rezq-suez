@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Callout, FileButton, Group, Paragraph, Text, TextField } from './kit';
-import { lookup, LookupResult, STAGES, Stage } from './lookup';
+import { byPhone, lookup, LookupResult, STAGES, Stage } from './lookup';
 import { clean, useApplications, useProfile } from './store';
 import { useCode } from './code';
 import { go } from './nav';
@@ -54,16 +54,20 @@ export function Follow() {
     const [apps] = useApplications();
     const [storedCode] = useCode();
     const [code, setCode] = useState('');
+    const [phone, setPhone] = useState('');
+    const [mode, setMode] = useState<'phone' | 'code'>('phone');
     const [result, setResult] = useState<LookupResult | null>(null);
     const [busy, setBusy] = useState(false);
 
     async function run() {
         setBusy(true);
-        const answer = await lookup(code, {
-            code: storedCode,
-            name: clean(profile.name),
-            applied: apps,
-        });
+        const answer = mode === 'phone'
+            ? await byPhone(phone)
+            : await lookup(code, {
+                code: storedCode,
+                name: clean(profile.name),
+                applied: apps,
+            });
         setResult(answer);
         setBusy(false);
     }
@@ -73,15 +77,28 @@ export function Follow() {
             <Group label="متابعة" heading>
                 <Text>
                     <Paragraph>
-                        اكتب رقم الكود اللي ظهر لك بعد التسجيل، وهتشوف الوظايف اللي قدّمت عليها وواصل تقديمك لفين.
+                        اكتب رقم الموبايل اللي سجلت بيه، وهتشوف كودك وكل وظيفة قدّمت عليها وواصل تقديمك لفين — من أي موبايل، مش لازم نفس الجهاز.
                     </Paragraph>
                 </Text>
                 <div className="sj-form">
-                    <TextField label="رقم الكود" value={code} onChange={setCode} />
-                    <p className="sj-hint">مثال: K7M9XQ2T</p>
-                    <FileButton variant="primary" onClick={() => { void run(); }}>
-                        {busy ? 'بندوّر' : 'متابعة'}
-                    </FileButton>
+                    {mode === 'phone' ? (
+                        <>
+                            <TextField label="رقم الموبايل" value={phone} onChange={setPhone} />
+                            <FileButton variant="primary" onClick={() => { void run(); }}>
+                                {busy ? 'بندوّر' : 'شوف تقديماتي'}
+                            </FileButton>
+                            <button type="button" className="sj-link" onClick={() => { setMode('code'); setResult(null); }}>معايا الكود بدل الرقم</button>
+                        </>
+                    ) : (
+                        <>
+                            <TextField label="رقم الكود" value={code} onChange={setCode} />
+                            <p className="sj-hint">مثال: K7M9XQ2T</p>
+                            <FileButton variant="primary" onClick={() => { void run(); }}>
+                                {busy ? 'بندوّر' : 'متابعة بالكود'}
+                            </FileButton>
+                            <button type="button" className="sj-link" onClick={() => { setMode('phone'); setResult(null); }}>أدخل بالموبايل بدل الكود</button>
+                        </>
+                    )}
                 </div>
             </Group>
 
@@ -95,6 +112,7 @@ export function Follow() {
                 <Group label="تقديماتك" heading>
                     <Text>
                         <Paragraph>
+                            {result.code ? `كودك: ${result.code} · ` : ''}
                             {result.name ? `${result.name} — ` : ''}
                             {result.applications.length === 0
                                 ? 'مفيش تقديمات على الكود ده. اتأكد إن الكود مكتوب صح، أو قدّم على وظيفة من «الوظايف» وهتلاقي تقديمك هنا.'
