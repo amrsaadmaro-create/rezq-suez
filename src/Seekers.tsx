@@ -7,22 +7,48 @@ import { postToInbox } from './send';
 import { AREA_LIST } from './jobs';
 import { clean, phoneDigits, toEnglishDigits } from './store';
 
-// القسم التاني: «بيدوّر على شغل». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
+// القسم التاني: «شغلني». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
 // وبياخد كود يشيل بيه إعلانه في أي وقت. الرقم مش ظاهر في القايمة، بيتفتح بالضغط.
 const AREAS: string[] = [...AREA_LIST];
 
 type Mode = 'list' | 'form' | 'done' | 'remove' | 'removed';
 
-function SeekerCard({ name, specialty, years, area, phone }: { name: string; specialty: string; years: string; area: string; phone: string }) {
+// الكارت بشكل سيرة ذاتية مختصرة: الاسم، الشغل اللي بيعمله، الخبرة، الراتب المطلوب،
+// والمكان. بيتنسخ كنص جاهز يتبعت لشركة على واتساب أو إيميل.
+function seekerCvText(item: { name: string; specialty: string; years: string; salary?: string; area: string; phone: string }) {
+    const lines = [
+        item.name,
+        `الشغل: ${item.specialty}`,
+        item.years ? `سنين الخبرة: ${item.years}` : '',
+        item.salary ? `الراتب المطلوب: ${item.salary} جنيه` : '',
+        `السكن: ${item.area}`,
+        `الموبايل: ${item.phone}`,
+    ].filter(Boolean);
+    return lines.join('\n');
+}
+
+function SeekerCard({ name, specialty, years, salary, area, phone }: { name: string; specialty: string; years: string; salary?: string; area: string; phone: string }) {
     const [shown, setShown] = useState(false);
     return (
-        <article className="sk-card">
-            <h3 className="sk-spec">{specialty}</h3>
-            <p className="sk-meta">
-                {area}
-                {years ? ` · خبرة ${years}` : ''}
-            </p>
-            <p className="sk-name">{name}</p>
+        <article className="sk-card sk-cv">
+            <header className="sk-cv-head">
+                <h3 className="sk-cv-name">{name}</h3>
+                <p className="sk-cv-role">{specialty}</p>
+            </header>
+            <dl className="sk-cv-facts">
+                <div>
+                    <dt>سنين الخبرة</dt>
+                    <dd>{years ? `${years} سنة` : 'غير مذكور'}</dd>
+                </div>
+                <div>
+                    <dt>الراتب المطلوب</dt>
+                    <dd>{salary ? `${salary} جنيه` : 'غير مذكور'}</dd>
+                </div>
+                <div>
+                    <dt>السكن</dt>
+                    <dd>{area}</dd>
+                </div>
+            </dl>
             {shown ? (
                 <a className="sk-phone" href={`tel:${phone}`} dir="ltr">
                     {phone}
@@ -32,6 +58,7 @@ function SeekerCard({ name, specialty, years, area, phone }: { name: string; spe
                     اعرض الرقم
                 </FileButton>
             )}
+            <CopyButton text={seekerCvText({ name, specialty, years, salary, area, phone })} label="انسخ السيرة" />
         </article>
     );
 }
@@ -41,6 +68,7 @@ export function Seekers() {
     const [name, setName] = useState('');
     const [specialty, setSpecialty] = useState('');
     const [years, setYears] = useState('');
+    const [salary, setSalary] = useState('');
     const [area, setArea] = useState(AREAS[0]);
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
@@ -54,6 +82,7 @@ export function Seekers() {
         setName('');
         setSpecialty('');
         setYears('');
+        setSalary('');
         setPhone('');
         setError('');
         setBusy(false);
@@ -63,6 +92,7 @@ export function Seekers() {
         const cleanName = clean(name);
         const cleanSpecialty = clean(specialty);
         const cleanYears = toEnglishDigits(clean(years)).replace(/[^0-9]/g, '');
+        const cleanSalary = toEnglishDigits(clean(salary)).replace(/[^0-9]/g, '');
         const digits = phoneDigits(phone);
         if (cleanName.length < 3) return setError('اكتب اسمك.');
         if (cleanSpecialty.length < 2) return setError('اكتب تخصصك.');
@@ -73,16 +103,17 @@ export function Seekers() {
         const at = new Date();
         const result = await postToInbox(
             {
-                'الطلب': 'بيدوّر على شغل — إعلان جديد',
+                'الطلب': 'شغلني — إعلان جديد',
                 'الاسم': cleanName,
                 'التخصص': cleanSpecialty,
                 'سنين الخبرة': cleanYears || 'غير مذكور',
+                'الراتب المطلوب': cleanSalary || 'غير مذكور',
                 'المنطقة': area,
                 'الموبايل': digits,
                 'الكود': made,
                 'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
             },
-            `بيدوّر على شغل — ${made}`,
+            `شغلني — ${made}`,
         );
         setBusy(false);
         if (!result.ok) {
@@ -103,7 +134,7 @@ export function Seekers() {
         setError('');
         const result = await postToInbox(
             {
-                'الطلب': 'بيدوّر على شغل — شيل الإعلان',
+                'الطلب': 'شغلني — شيل الإعلان',
                 'الكود': wanted,
                 'الاسم': hit.name,
                 'التخصص': hit.specialty,
@@ -120,12 +151,13 @@ export function Seekers() {
 
     if (mode === 'form') {
         return (
-            <Group label="بيدوّر على شغل" heading>
+            <Group label="شغلني" heading>
                 <Paragraph>اكتب اللي محتاجه اللي عنده فرصة يشوفه: تخصصك، خبرتك، مكانك، ورقمك.</Paragraph>
                 <div className="sj-form">
                     <TextField label="الاسم" value={name} onChange={setName} autoComplete="name" />
                     <TextField label="التخصص" value={specialty} onChange={setSpecialty} placeholder="مثال: محاسب، ويتر، فني تكييف" />
                     <TextField label="سنين الخبرة" value={years} onChange={setYears} inputMode="numeric" placeholder="مثال: 3" />
+                    <TextField label="الراتب اللي محتاجه (جنيه)" value={salary} onChange={setSalary} inputMode="numeric" placeholder="مثال: 8000" />
                     <div className="file-field">
                         <label className="file-label" htmlFor="sk-area">المنطقة</label>
                         <select id="sk-area" value={area} onChange={(event) => setArea(event.target.value)}>
@@ -150,7 +182,7 @@ export function Seekers() {
 
     if (mode === 'done') {
         return (
-            <Group label="بيدوّر على شغل" heading>
+            <Group label="شغلني" heading>
                 <Callout title="بياناتك وصلت" tone="note">
                     <p className="sk-code-line">
                         كودك: <b className="sk-code" dir="ltr">{issued}</b>
@@ -168,7 +200,7 @@ export function Seekers() {
 
     if (mode === 'remove') {
         return (
-            <Group label="بيدوّر على شغل" heading>
+            <Group label="شغلني" heading>
                 <Paragraph>اكتب الكود اللي خدته وقت ما نشرت، وهنشيل إعلانك.</Paragraph>
                 <div className="sj-form">
                     <TextField label="الكود" value={code} onChange={setCode} dir="ltr" placeholder="8 حروف وأرقام" />
@@ -186,7 +218,7 @@ export function Seekers() {
 
     if (mode === 'removed') {
         return (
-            <Group label="بيدوّر على شغل" heading>
+            <Group label="شغلني" heading>
                 <Callout title="طلب الشيل وصل" tone="note">
                     <p>إعلانك بيتشال من القسم في أقرب مراجعة، والكود بيفضل شغال لو حبيت تنشر تاني.</p>
                 </Callout>
@@ -198,7 +230,7 @@ export function Seekers() {
     }
 
     return (
-        <Group label="بيدوّر على شغل" heading>
+        <Group label="شغلني" heading>
             <Paragraph>
                 ناس في السويس بتدوّر على شغل، وكل واحد كاتب تخصصه ومكانه. لو عندك فرصة، اتواصل معاه على رقمه.
             </Paragraph>
@@ -218,7 +250,7 @@ export function Seekers() {
             ) : (
                 <div className="sk-list">
                     {seekers.map((item) => (
-                        <SeekerCard key={item.id} name={item.name} specialty={item.specialty} years={item.years} area={item.area} phone={item.phone} />
+                        <SeekerCard key={item.id} name={item.name} specialty={item.specialty} years={item.years} salary={item.salary} area={item.area} phone={item.phone} />
                     ))}
                 </div>
             )}

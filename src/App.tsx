@@ -420,7 +420,7 @@ const TABS = [
     { path: '/register', label: 'بياناتي' },
     { path: '/cv', label: 'سيرتي' },
     { path: '/', label: 'الوظايف' },
-    { path: '/seekers', label: 'بيدوّر على شغل' },
+    { path: '/seekers', label: 'شغلني' },
     { path: '/employer', label: 'للشركات' },
     { path: '/follow', label: 'متابعة' },
     { path: '/complaint', label: 'شكوى' },

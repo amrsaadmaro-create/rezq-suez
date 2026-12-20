@@ -139,3 +139,13 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
     justify-content: center;
 }
 .sj-list .sj-card .sj-link { min-height: 32px; }
+
+/* كارت «شغلني» بشكل سيرة ذاتية مختصرة، مش استمارة. */
+.sk-cv { display: flex; flex-direction: column; gap: 10px; }
+.sk-cv-head { border-bottom: 1px solid #e6dfd1; padding-bottom: 8px; }
+.sk-cv-name { margin: 0; font-size: 17px; line-height: 24px; color: #0e2a44; }
+.sk-cv-role { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: #6b6459; }
+.sk-cv-facts { margin: 0; display: grid; gap: 6px; }
+.sk-cv-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sk-cv-facts dt { font-size: 13px; color: #6b6459; margin: 0; }
+.sk-cv-facts dd { margin: 0; font-size: 14px; font-weight: 700; color: #0e2a44; }
