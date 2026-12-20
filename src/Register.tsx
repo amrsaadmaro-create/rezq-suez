@@ -146,24 +146,19 @@ export function LicenseChips({ value, onChange }: { value: string[]; onChange: (
     );
 }
 
-// عدّاد رقمي بسيط (0 لـ 50) للسنين: أزرار - و + وقايمة، مش كتابة حرة.
+// عدّاد رقمي (0 لـ 50) للسنين: صندوق فيه [−] الرقم [+]، مش كتابة حرة.
 export function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
     const current = Number(String(value || '').replace(/[^0-9]/g, '')) || 0;
     return (
         <div className="sj-stepper-row">
             <button type="button" className="sj-stepper-btn" aria-label="أقل" onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
-            <select className="sj-stepper-select" value={String(current)} onChange={(event) => onChange(event.target.value)} aria-label="سنين الخبرة">
-                {Array.from({ length: 51 }, (_, index) => String(index)).map((year) => (
-                    <option key={year} value={year}>{year}</option>
-                ))}
-            </select>
+            <span className="sj-stepper-value">{current}</span>
             <button type="button" className="sj-stepper-btn" aria-label="أكثر" onClick={() => onChange(String(Math.min(50, current + 1)))}>+</button>
         </div>
     );
 }
 
-// عدّاد السنة: صندوق لوحده فيه [−] السنة [+]، والأزرار على جنب السنة.
-// مفيش كتابة حرة ومفيش قايمة؛ السنة بتبدأ بقيمة ظاهرة (2020) مش شرطة.
+// عدّاد السنة: صندوق لوحده فيه [−] السنة [+]، والسنة بتبدأ بقيمة ظاهرة (2020).
 const DEFAULT_YEAR = 2020;
 
 export function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
@@ -177,49 +172,6 @@ export function YearStepper({ label, value, onChange }: { label: string; value: 
                 <button type="button" className="sj-stepper-btn" aria-label={`${label}: أقل`} onClick={() => step(-1)}>−</button>
                 <span className="sj-stepper-value" aria-live="polite">{current}</span>
                 <button type="button" className="sj-stepper-btn" aria-label={`${label}: أكثر`} onClick={() => step(1)}>+</button>
-            </div>
-        </div>
-    );
-}
-
-// عدّاد رقمي بسيط (0 لـ 50) للسنين: أزرار - و + وقايمة، مش كتابة حرة.
-export function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
-    const current = Number(String(value || '').replace(/[^0-9]/g, '')) || 0;
-    return (
-        <div className="sj-stepper-row">
-            <button type="button" className="sj-stepper-btn" aria-label="أقل" onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
-            <select className="sj-stepper-select" value={String(current)} onChange={(event) => onChange(event.target.value)} aria-label="سنين الخبرة">
-                {Array.from({ length: 51 }, (_, index) => String(index)).map((year) => (
-                    <option key={year} value={year}>{year}</option>
-                ))}
-            </select>
-            <button type="button" className="sj-stepper-btn" aria-label="أكثر" onClick={() => onChange(String(Math.min(50, current + 1)))}>+</button>
-        </div>
-    );
-}
-
-// عدّاد السنة: أزرار - و + وقايمة سنين، مش كتابة حرة عشان مفيش سنة غلط.
-export function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
-    const now = new Date().getFullYear();
-    const years: string[] = [];
-    for (let year = now; year >= now - 50; year -= 1) years.push(String(year));
-    const current = String(value || '');
-    const index = years.indexOf(current);
-    function step(delta: number) {
-        const start = index >= 0 ? index : 0;
-        const next = Math.min(years.length - 1, Math.max(0, start + delta));
-        onChange(years[next]);
-    }
-    return (
-        <div className="sj-stepper">
-            <span className="file-label">{label}</span>
-            <div className="sj-stepper-row">
-                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أقل`} onClick={() => step(1)}>−</button>
-                <select className="sj-stepper-select" value={current} onChange={(event) => onChange(event.target.value)} aria-label={label}>
-                    <option value="">—</option>
-                    {years.map((year) => <option key={year} value={year}>{year}</option>)}
-                </select>
-                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أكثر`} onClick={() => step(-1)}>+</button>
             </div>
         </div>
     );
