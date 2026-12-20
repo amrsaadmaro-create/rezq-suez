@@ -414,3 +414,15 @@ html, body { overflow-x: hidden; }
 .sj-stepper-row { display: flex; flex-direction: row; align-items: center; gap: 4px; width: 100%; }
 .sj-stepper-select { flex: 1 1 auto; width: auto; min-width: 0; text-align: center; }
 .sj-stepper-btn { flex: 0 0 34px; width: 34px; min-width: 34px; }
+
+/* عدّاد السنة: صندوق متحدد لوحده، السنة في النص، والأزرار على جنبها. */
+.sj-stepper {
+    border: 1px solid #e3dccd;
+    border-radius: 12px;
+    padding: 8px 10px;
+    background: #fdfbf6;
+    min-width: 0;
+}
+.sj-stepper .file-label { margin-bottom: 6px; display: block; }
+.sj-stepper-value { flex: 1 1 auto; text-align: center; font-weight: 700; font-size: 15px; color: #0e2a44; }
+.sj-years { gap: 12px; }

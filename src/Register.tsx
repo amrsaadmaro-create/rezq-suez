@@ -162,6 +162,42 @@ export function NumberStepper({ value, onChange }: { value: string; onChange: (n
     );
 }
 
+// عدّاد السنة: صندوق لوحده فيه [−] السنة [+]، والأزرار على جنب السنة.
+// مفيش كتابة حرة ومفيش قايمة؛ السنة بتبدأ بقيمة ظاهرة (2020) مش شرطة.
+const DEFAULT_YEAR = 2020;
+
+export function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
+    const current = Number(String(value || '').replace(/[^0-9]/g, '')) || DEFAULT_YEAR;
+    const now = new Date().getFullYear();
+    const step = (delta: number) => onChange(String(Math.min(now, Math.max(1970, current + delta))));
+    return (
+        <div className="sj-stepper">
+            <span className="file-label">{label}</span>
+            <div className="sj-stepper-row">
+                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أقل`} onClick={() => step(-1)}>−</button>
+                <span className="sj-stepper-value" aria-live="polite">{current}</span>
+                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أكثر`} onClick={() => step(1)}>+</button>
+            </div>
+        </div>
+    );
+}
+
+// عدّاد رقمي بسيط (0 لـ 50) للسنين: أزرار - و + وقايمة، مش كتابة حرة.
+export function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+    const current = Number(String(value || '').replace(/[^0-9]/g, '')) || 0;
+    return (
+        <div className="sj-stepper-row">
+            <button type="button" className="sj-stepper-btn" aria-label="أقل" onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
+            <select className="sj-stepper-select" value={String(current)} onChange={(event) => onChange(event.target.value)} aria-label="سنين الخبرة">
+                {Array.from({ length: 51 }, (_, index) => String(index)).map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                ))}
+            </select>
+            <button type="button" className="sj-stepper-btn" aria-label="أكثر" onClick={() => onChange(String(Math.min(50, current + 1)))}>+</button>
+        </div>
+    );
+}
+
 // عدّاد السنة: أزرار - و + وقايمة سنين، مش كتابة حرة عشان مفيش سنة غلط.
 export function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
     const now = new Date().getFullYear();
