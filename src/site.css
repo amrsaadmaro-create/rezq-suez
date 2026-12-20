@@ -971,3 +971,12 @@ html[data-theme='dark'] .hchip-count { background: #1E3A55; color: #9FC6FF; }
 html[data-theme='dark'] .area-btn, html[data-theme='dark'] .area-menu { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
 html[data-theme='dark'] .area-opt { color: #E8EEF5; }
 html[data-theme='dark'] .area-opt.is-on { background: #1E3A55; }
+
+/* لوحة «من صنع أمروكس» في آخر كل صفحة: بيضا صغيرة باستدارة 12px. */
+.made-by { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 0; padding: 9px 14px; background: #fff; border: 1px solid var(--rzq-line); border-radius: 12px; }
+.made-mark { display: inline-flex; align-items: center; gap: 3px; }
+.made-word { font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; color: var(--rzq-navy); line-height: 1; }
+.made-ai { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 16px; padding: 0 3px; border-radius: 5px; background: var(--rzq-gold); color: #21180A; font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 10px; font-weight: 700; line-height: 1; }
+.made-text { font-size: 12px; color: #8b9aa9; }
+html[data-theme='dark'] .made-by { background: #14293D; border-color: #1E3A55; }
+html[data-theme='dark'] .made-word { color: #E8EEF5; }

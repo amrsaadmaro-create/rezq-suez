@@ -638,6 +638,21 @@ function tabFromPath(path: string) {
     return found ? found.path : '/';
 }
 
+
+// لوحة صغيرة في آخر كل صفحة: لوجو AMROX وكلمة «من صنع أمروكس».
+// بيضا بحد رمادي فاتح واستدارة 12px، صغيرة ومش بارزة.
+function MadeBy() {
+    return (
+        <div className="made-by" aria-label="من صنع أمروكس">
+            <span className="made-mark" aria-hidden="true">
+                <span className="made-word">AMROX</span>
+                <span className="made-ai">AI</span>
+            </span>
+            <span className="made-text">من صنع أمروكس</span>
+        </div>
+    );
+}
+
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
@@ -788,6 +803,7 @@ export function App() {
                     </div>
                 </div>
             ) : null}
+            <MadeBy />
             <nav className="bottom-nav" aria-label="الشريط السفلي">
                 {BOTTOM.map((item) => (
                     <button
