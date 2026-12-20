@@ -13,7 +13,18 @@ createRoot(document.getElementById('root')!).render(<FileRouter><App /></FileRou
 void loadApprovedJobs();
 
 if ('serviceWorker' in navigator) {
+    // نسخة جديدة من الـ sw بتاخد مكان القديمة على طول، والصفحة بتتحدث مرة واحدة
+    // عشان محدش يفضل شغال على كود قديم من الكاش.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded) return;
+        reloaded = true;
+        window.location.reload();
+    });
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker
+            .register('./sw.js', { updateViaCache: 'none' })
+            .then((registration) => registration.update().catch(() => {}))
+            .catch(() => {});
     });
 }

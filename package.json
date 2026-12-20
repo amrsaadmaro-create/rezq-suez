@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "jobs": "node scripts/jobs.mjs",
-    "deploy": "cp data/approved-jobs.json public/approved-jobs.json && vite build && rm -rf docs && cp -r dist docs"
+    "deploy": "cp data/approved-jobs.json public/approved-jobs.json && vite build && rm -rf docs && cp -r dist docs && node scripts/stamp-sw.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
