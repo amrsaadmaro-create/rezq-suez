@@ -13,6 +13,7 @@
 var SHEET_ID = '1HHBT3-8Td8WZK86rglJndID5hMpKku5M7LNCcqoU9GU';
 var REG_TAB = 'التسجيلات';
 var APP_TAB = 'التقديمات';
+var REG2_TAB = 'بيانات المسجلين';
 var CALLBACK = '__rezqStatusCallback';
 var CV_FOLDER = 'رزق السوايسة - السير الذاتية';
 
@@ -42,6 +43,10 @@ function handle(params) {
     if (action === 'byphone' || action === 'phone') return reply(byPhone(params.phone));
     if (action === 'apply') return reply(saveApplication(params));
     if (action === 'cv' || action === 'uploadcv') return reply(saveCv(params));
+    if (action === 'post') return reply(saveEmployerJob(params));
+    if (action === 'employer') return reply(employerJobs(params.phone));
+    if (action === 'jobs') return reply(listJobs());
+    if (action === 'deltest') return reply(deleteTestJob(params.ref));
     return reply(byCode(params.code));
 }
 
@@ -65,10 +70,16 @@ function digits(value) {
     return text.replace(/^0+/, '');
 }
 
+// مقارنة الموبايل بآخر 9 أرقام: أي صفر أو +20 أو مسافات بتتشال من الاتنين،
+// فالرقم القديم اللي اتخزن من غير الصفر بيتلاقى عادي من غير ما نلمس صفوفه.
+function tail9(value) {
+    return String(value || '').replace(/[^\d]/g, '').slice(-9);
+}
+
 function samePhone(a, b) {
-    var x = digits(a);
-    var y = digits(b);
-    return Boolean(x) && x === y;
+    var x = tail9(a);
+    var y = tail9(b);
+    return x.length === 9 && x === y;
 }
 
 function codeOf(params) {
@@ -79,7 +90,8 @@ function regHeader() {
     return [
         'التاريخ والوقت', 'الاسم الرباعي', 'الموبايل', 'المؤهل', 'الموقف من التجنيد', 'النوع',
         'الخبرة', 'سنين الخبرة', 'الإيميل', 'السكن', 'المرجع', 'السن', 'التخصص', 'ملاحظات',
-        'رقم الكود', 'السيرة الذاتية',
+        'رقم الكود', 'السيرة الذاتية', 'الراتب المطلوب',
+        'الخبرة من', 'الخبرة لسنة', 'المهارات', 'مهارات الكمبيوتر', 'رخصة القيادة', 'الراتب', 'الحالة الوظيفية',
     ];
 }
 
@@ -89,13 +101,22 @@ function ensureRegSheet() {
         tab.appendRow(regHeader());
         return tab;
     }
-    // عمود السيرة الذاتية بيتضاف لو مش موجود، من غير ما نلمس أي سطر تاني.
     var head = tab.getRange(1, 1, 1, Math.max(tab.getLastColumn(), 1)).getValues()[0];
     var hasCv = false;
     for (var i = 0; i < head.length; i += 1) {
         if (String(head[i]).indexOf('السيرة') === 0) hasCv = true;
     }
     if (!hasCv) tab.getRange(1, head.length + 1).setValue('السيرة الذاتية');
+    // عنوان عمود المرجع بيتوضّح بس؛ مفيش أي تغيير في بيانات الصفوف القديمة.
+    if (String(head[10] || '').trim() === 'المرجع') tab.getRange(1, 11).setValue('كود التسجيل (المرجع)');
+    // الأعمدة الجديدة بتتضاف في آخر العناوين لو مش موجودة.
+    var wanted = regHeader();
+    var width = Math.max(tab.getLastColumn(), head.length);
+    if (width < wanted.length) {
+        for (var c = width + 1; c <= wanted.length; c += 1) {
+            tab.getRange(1, c).setValue(wanted[c - 1]);
+        }
+    }
     return tab;
 }
 
@@ -145,17 +166,33 @@ function saveRegistration(params) {
         String(params.notes || ''),
         code,
         String(params.cv || ''),
+        String(params.salary || ''),
+        String(params.expFrom || ''),
+        String(params.expTo || ''),
+        String(params.skills || ''),
+        String(params.computers || ''),
+        String(params.licenses || ''),
+        String(params.salary || ''),
+        String(params.status || ''),
     ];
-    // نفس الكود أو نفس الموبايل مش بيتكرر: بنحدّث السطر بدل ما نضيف واحد تاني.
     var found = findRegIndexByCode(code) || findRegIndexByPhone(params.phone);
     if (found > 0) {
         var current = tab.getRange(found, 1, 1, values.length).getValues()[0];
-        // لينك السيرة القديم ميتشالش لو الحفظ الجديد مش فيه سيرة.
         if (!values[15] && current[15]) values[15] = current[15];
+        // الموبايل والمرجع والكود بيتكتبوا كنص عشان الصفر الأول ما يضيعش.
+        tab.getRange(found, 3).setNumberFormat('@');
+        tab.getRange(found, 11).setNumberFormat('@');
+        tab.getRange(found, 15).setNumberFormat('@');
         tab.getRange(found, 1, 1, values.length).setValues([values]);
+        saveRegistrant(params);
         return true;
     }
     tab.appendRow(values);
+    var last = tab.getLastRow();
+    tab.getRange(last, 3).setNumberFormat('@').setValue(String(params.phone || ''));
+    tab.getRange(last, 11).setNumberFormat('@').setValue(String(params.ref || ''));
+    tab.getRange(last, 15).setNumberFormat('@').setValue(code);
+    saveRegistrant(params);
     return true;
 }
 
@@ -188,8 +225,6 @@ function byPhone(phone) {
     return { ok: false, found: false, applications: [] };
 }
 
-// التقديمات: التاريخ، المرجع، الوظيفة، الشركة، مكان العمل، الاسم، الموبايل، الإيميل،
-// المؤهل، التجنيد، النوع، الخبرة، السيرة الذاتية، الحالة.
 function applicationsFor(phone) {
     var tab = appSheet();
     if (!tab || tab.getLastRow() < 2) return [];
@@ -225,7 +260,6 @@ function saveApplication(params) {
         }
     }
     var ref = String(params.ref || '') || ('RZ-APP-' + new Date().getTime() + '-' + digits(phone));
-    // نفس المرجع مش بيتكرر.
     var last = tab.getLastRow();
     if (last >= 2) {
         var refs = tab.getRange(2, 2, last - 1, 1).getValues();
@@ -257,7 +291,6 @@ function saveApplication(params) {
     return { ok: true, ref: ref, cv: cv };
 }
 
-// السيرة الذاتية: ملف واحد لكل موبايل، بيتحفظ على درايف واللينك بيرجع للتطبيق.
 function saveCv(params) {
     var phone = String(params.phone || '');
     var base64 = String(params.base64 || params.data || '');
@@ -272,8 +305,7 @@ function saveCv(params) {
     var url = file.getUrl();
     var index = findRegIndexByPhone(phone);
     if (index > 0) {
-        var tab = regSheet();
-        tab.getRange(index, 16).setValue(url);
+        regSheet().getRange(index, 16).setValue(url);
     }
     return { ok: true, url: url, name: file.getName() };
 }
@@ -282,6 +314,191 @@ function folderFor() {
     var folders = DriveApp.getFoldersByName(CV_FOLDER);
     if (folders.hasNext()) return folders.next();
     return DriveApp.createFolder(CV_FOLDER);
+}
+
+// وظايف الشركات: كل وظيفة شركة بتتسجل بموبايل المسؤول، عشان صاحب الشركة
+// يفتح بشكله هو ويشوف وظايفه والمتقدمين على كل واحدة.
+var JOB_TAB = 'وظايف الشركات';
+
+function jobSheet() {
+    var b = book();
+    var tab = b.getSheetByName(JOB_TAB);
+    if (tab) return tab;
+    tab = b.insertSheet(JOB_TAB);
+    tab.appendRow(['التاريخ والوقت', 'المرجع', 'اسم الشركة', 'المسؤول', 'الموبايل', 'الإيميل', 'الوظيفة', 'المكان', 'الراتب', 'الشروط', 'العدد المطلوب', 'الحالة', 'المجال', 'حالة النشر']);
+    return tab;
+}
+
+// عمودين جداد في آخر الشيت: «المجال» و«حالة النشر». بنكتب عناوينهم لو مش موجودة.
+function ensureJobHeaders(tab) {
+    var head = tab.getRange(1, 1, 1, 14).getValues()[0];
+    if (String(head[12] || '').trim() !== 'المجال' || String(head[13] || '').trim() !== 'حالة النشر') {
+        tab.getRange(1, 13, 1, 2).setValues([['المجال', 'حالة النشر']]);
+    }
+}
+}
+
+function saveEmployerJob(params) {
+    var phone = String(params.phone || '');
+    if (!digits(phone)) return { ok: false, error: 'no-phone' };
+    if (!String(params.title || '').trim()) return { ok: false, error: 'no-title' };
+    var tab = jobSheet();
+    var ref = String(params.ref || '') || ('RZ-JOB-' + new Date().getTime() + '-' + digits(phone));
+    ensureJobHeaders(tab);
+    tab.getRange(tab.getLastRow() + 1, 5).setNumberFormat('@');
+    tab.appendRow([
+        String(params.date || new Date().toISOString()),
+        ref,
+        String(params.company || ''),
+        String(params.contact || ''),
+        phone,
+        String(params.email || ''),
+        String(params.title || ''),
+        String(params.place || ''),
+        String(params.salary || ''),
+        String(params.req || ''),
+        String(params.openings || ''),
+        String(params.status || 'مراجعة'),
+        String(params.category || ''),
+        'مراجعة',
+    ]);
+    return { ok: true, ref: ref };
+}
+
+// الوظايف المنشورة بس: أي صف حالته «منشورة» في عمود حالة النشر.
+function listJobs() {
+    var tab = jobSheet();
+    ensureJobHeaders(tab);
+    var out = [];
+    if (tab.getLastRow() >= 2) {
+        var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 14).getValues();
+        for (var i = 0; i < rows.length; i += 1) {
+            var publish = String(rows[i][13] || '').trim();
+            if (publish !== 'منشورة') continue;
+            out.push({
+                ref: String(rows[i][1] || ''),
+                company: String(rows[i][2] || ''),
+                contact: String(rows[i][3] || ''),
+                phone: String(rows[i][4] || ''),
+                email: String(rows[i][5] || ''),
+                title: String(rows[i][6] || ''),
+                place: String(rows[i][7] || ''),
+                salary: String(rows[i][8] || ''),
+                req: String(rows[i][9] || ''),
+                date: String(rows[i][0] || ''),
+                category: String(rows[i][12] || '')
+            });
+        }
+    }
+    return { ok: true, jobs: out };
+}
+
+// حذف صفوف الاختبار بس: أي مرجع بيبدأ بـ RZ-TEST-.
+function deleteTestJob(ref) {
+    var target = String(ref || '');
+    if (target.indexOf('RZ-TEST-') !== 0) return { ok: false, error: 'not-test-row' };
+    var tab = jobSheet();
+    var removed = 0;
+    if (tab.getLastRow() >= 2) {
+        var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 14).getValues();
+        for (var i = rows.length - 1; i >= 0; i -= 1) {
+            if (String(rows[i][1] || '') === target) {
+                tab.deleteRow(i + 2);
+                removed += 1;
+            }
+        }
+    }
+    return { ok: true, removed: removed };
+}
+
+function employerJobs(phone) {
+    if (!digits(phone)) return { ok: false, error: 'no-phone', jobs: [] };
+    var tab = jobSheet();
+    var jobs = [];
+    if (tab.getLastRow() >= 2) {
+        var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 12).getValues();
+        for (var i = 0; i < rows.length; i += 1) {
+            if (!samePhone(rows[i][4], phone)) continue;
+            jobs.push({
+                ref: String(rows[i][1] || ''),
+                company: String(rows[i][2] || ''),
+                title: String(rows[i][6] || ''),
+                place: String(rows[i][7] || ''),
+                salary: String(rows[i][8] || ''),
+                date: String(rows[i][0] || ''),
+                status: String(rows[i][11] || ''),
+                applicants: [],
+            });
+        }
+    }
+    // عدد المتقدمين لكل وظيفة: بنطابق الوظيفة والشركة في تاب «التقديمات».
+    var apps = appSheet();
+    if (apps && apps.getLastRow() >= 2) {
+        var arows = apps.getRange(2, 1, apps.getLastRow() - 1, Math.max(apps.getLastColumn(), 14)).getValues();
+        for (var j = 0; j < jobs.length; j += 1) {
+            for (var k = 0; k < arows.length; k += 1) {
+                var sameTitle = String(arows[k][2] || '').trim() === jobs[j].title.trim();
+                var sameCompany = String(arows[k][3] || '').trim() === jobs[j].company.trim();
+                if (!sameTitle || !sameCompany) continue;
+                jobs[j].applicants.push({
+                    name: String(arows[k][5] || ''),
+                    phone: String(arows[k][6] || ''),
+                    date: String(arows[k][0] || ''),
+                    status: String(arows[k][13] || 'تم التقديم'),
+                });
+            }
+        }
+    }
+    return { ok: true, jobs: jobs };
+}
+
+// «بيانات المسجلين»: نفس التسجيل بترتيب أعمدة تاب المزامنة بالظبط.
+// الترتيب ثابت ومينفعش يتغيّر: كود التسجيل، الاسم، الموبايل (نص)، الإيميل، السن،
+// المنطقة، المجال، المؤهل، سنين الخبرة، الخبرة من، الخبرة لسنة، المهارات،
+// الكمبيوتر، الرخصة، الراتب، الحالة الوظيفية، التاريخ، المرجع، التجنيد، النوع،
+// الخبرة المسجلة سابقاً، ملاحظات المصدر.
+function saveRegistrant(params) {
+    var tab = book().getSheetByName(REG2_TAB);
+    if (!tab) return false;
+    var code = codeOf(params);
+    var phone = String(params.phone || '');
+    var row = [
+        code,
+        String(params.name || ''),
+        phone,
+        String(params.email || ''),
+        String(params.age || ''),
+        String(params.area || ''),
+        String(params.specialty || ''),
+        String(params.qualification || ''),
+        String(params.years || ''),
+        String(params.expFrom || ''),
+        String(params.expTo || ''),
+        String(params.skills || ''),
+        String(params.computers || ''),
+        String(params.licenses || ''),
+        String(params.salary || ''),
+        String(params.status || params.experience || ''),
+        String(params.date || new Date().toISOString()),
+        String(params.ref || ''),
+        String(params.military || ''),
+        String(params.gender || ''),
+        String(params.experience || ''),
+        'التطبيق',
+    ];
+    var target = 0;
+    var last = tab.getLastRow();
+    if (last >= 2) {
+        var rows = tab.getRange(2, 1, last - 1, 3).getValues();
+        for (var i = 0; i < rows.length; i += 1) {
+            if (code && String(rows[i][0] || '').trim().toUpperCase() === code) { target = i + 2; break; }
+            if (!target && samePhone(rows[i][2], phone)) target = i + 2;
+        }
+    }
+    if (!target) target = last + 1;
+    tab.getRange(target, 1, 1, row.length).setValues([row]);
+    tab.getRange(target, 3).setNumberFormat('@').setValue(phone);
+    return true;
 }
 
 function reply(payload) {

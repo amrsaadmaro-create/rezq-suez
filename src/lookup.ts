@@ -235,3 +235,25 @@ export async function byPhone(phone: string): Promise<LookupResult> {
     }
     return { ok: true, name: payload.name || '', code: payload.code || '', applications: rowsFrom(payload) };
 }
+
+// وظايف الشركات المنشورة من الشيت (أمر jobs في السكربت). بترجع null لو الخدمة
+// مش موجودة أو ردت بخطأ، عشان الزرار يعرف يقول «التحديث فشل» بصراحة.
+export type SheetJob = {
+    ref?: string;
+    company?: string;
+    contact?: string;
+    phone?: string;
+    email?: string;
+    title?: string;
+    place?: string;
+    salary?: string;
+    req?: string;
+    date?: string;
+    category?: string;
+};
+
+export async function fetchSheetJobs(): Promise<SheetJob[] | null> {
+    const data = await askServer({ action: 'jobs' });
+    if (!data || data.ok !== true || !Array.isArray(data.jobs)) return null;
+    return data.jobs as SheetJob[];
+}

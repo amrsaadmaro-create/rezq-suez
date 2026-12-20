@@ -463,3 +463,52 @@ export function salaryFloor(band: string) {
     if (!numbers) return 0;
     return Number(numbers[0].replace(/,/g, '')) || 0;
 }
+
+// وظايف الشركات اللي جاية من الشيت: بندمجها في القايمة بعد نفس التحقق
+// (لازم كل حقل موجود ومصدرها حقيقي). المصدر هو الشيت نفسه، مش لينك مخترع.
+const SHEET_SOURCE = 'https://docs.google.com/spreadsheets/d/1HHBT3-8Td8WZK86rglJndID5hMpKku5M7LNCcqoU9GU/edit';
+
+function monthLabel(date: string) {
+    const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const parts = date.split('-');
+    const month = Number(parts[1]) - 1;
+    if (month < 0 || month > 11) return date;
+    return `${Number(parts[2])} ${months[month]} ${parts[0]}`;
+}
+
+export function mapSheetJob(row: any): Job | null {
+    const title = String(row.title || '').trim();
+    const company = String(row.company || '').trim();
+    if (!title || !company) return null;
+    const place = String(row.place || '').trim();
+    if (!(AREA_LIST as readonly string[]).includes(place)) return null;
+    const rawDate = String(row.date || '');
+    const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
+    if (!iso) return null;
+    const salary = String(row.salary || '').trim() || 'غير مذكور';
+    const contact = String(row.contact || '').trim() || String(row.phone || '').trim();
+    return {
+        id: 'emp-' + (String(row.ref || '').trim() || `${company}-${title}-${iso}`),
+        title,
+        company,
+        areas: [place as Area],
+        category: String(row.category || '').trim() || 'غير محدد',
+        salary,
+        salaryKnown: /[0-9]/.test(salary),
+        req: String(row.req || '').trim() || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
+        edu: 'غير محدد',
+        apply: contact ? `كلّم الشركة على ${contact}` : 'من التطبيق',
+        posted: iso,
+        postedLabel: monthLabel(iso),
+        sourceName: 'صفحة الشركات في رزق السوايسة',
+        sourceUrl: SHEET_SOURCE,
+        cta: 'قدّم من التطبيق',
+        status: 'open',
+    };
+}
+
+export function mergeSheetJobs(rows: any[]): number {
+    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
+    if (mapped.length > 0) publish(mergeJobs(current, mapped));
+    return mapped.length;
+}

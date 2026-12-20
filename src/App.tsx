@@ -14,8 +14,9 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, useJobs, Job } from './jobs';
+import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
+import { fetchSheetJobs } from './lookup';
 import { Cv } from './Cv';
 import { JobPage } from './JobPage';
 import { Register } from './Register';
@@ -704,8 +705,11 @@ export function App() {
     async function refreshNow() {
         setRefreshing(true);
         try {
-            const count = await loadApprovedJobs();
-            if (count > 0) {
+            // التحديث بيقرأ حاجتين: ملف الوظايف المنشور، ووظايف الشركات المنشورة من الشيت.
+            const [fileCount, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
+            const sheetCount = sheetRows ? mergeSheetJobs(sheetRows) : 0;
+            const count = fileCount + sheetCount;
+            if (count > 0 || sheetRows !== null) {
                 const now = new Date();
                 setRefreshedAt(now);
                 setRefreshFailed(false);
