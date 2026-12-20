@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
 import { SecretField } from './kit';
 import { saveRegistration } from './lookup';
+import { SkillItem } from './store';
 import { postToInbox, stampRef } from './send';
 import {
     ageNumber,
@@ -43,6 +44,105 @@ const FIELD_LABELS: Record<string, string> = {
 // مرجع ثابت لكل تسجيل: الوقت + الموبايل. بيستخدم عشان الشيت مايتكررش فيه نفس التسجيل.
 export function registrationRef(phone: string, at: Date) {
     return stampRef('RZ', phone, at);
+}
+
+// مستويات المهارة والقايم اللي بتختار منها.
+const LEVELS = ['مبتدئ', 'متوسط', 'متقدم', 'ممتاز'];
+const LICENSE_TYPES = ['مهنية أولى', 'مهنية تانية', 'مهنية تالتة', 'خاصة', 'موتوسيكل'];
+
+// مهارة واحدة كارت: الاسم + الدرجة + شيلها، وتحتها إضافة مهارة جديدة من مربع فاضي.
+function SkillCards({
+    items,
+    onChange,
+    suggestions,
+    addLabel,
+}: {
+    items: SkillItem[];
+    onChange: (next: SkillItem[]) => void;
+    suggestions: string[];
+    addLabel: string;
+}) {
+    const [name, setName] = React.useState('');
+    const [level, setLevel] = React.useState(LEVELS[1]);
+    const list = items || [];
+    function add() {
+        const cleanName = name.trim();
+        if (!cleanName) return;
+        if (list.some((item) => item.name.trim() === cleanName)) {
+            setName('');
+            return;
+        }
+        onChange([...list, { name: cleanName, level }]);
+        setName('');
+    }
+    return (
+        <div className="sj-cards">
+            {list.map((item, index) => (
+                <div className="sj-skill-card" key={`${item.name}-${index}`}>
+                    <span className="sj-skill-name">{item.name}</span>
+                    <select
+                        className="sj-skill-level"
+                        value={item.level}
+                        aria-label={`درجة ${item.name}`}
+                        onChange={(event) => {
+                            const next = list.slice();
+                            next[index] = { ...item, level: event.target.value };
+                            onChange(next);
+                        }}
+                    >
+                        {LEVELS.map((value) => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                    <button
+                        type="button"
+                        className="sj-skill-x"
+                        aria-label={`شيل ${item.name}`}
+                        onClick={() => onChange(list.filter((_, position) => position !== index))}
+                    >
+                        ×
+                    </button>
+                </div>
+            ))}
+            <div className="sj-skill-add">
+                <input
+                    className="sj-skill-input"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder={addLabel}
+                    list={`sugg-${addLabel}`}
+                />
+                <datalist id={`sugg-${addLabel}`}>
+                    {suggestions.map((value) => <option key={value} value={value} />)}
+                </datalist>
+                <select className="sj-skill-level" value={level} onChange={(event) => setLevel(event.target.value)} aria-label="الدرجة">
+                    {LEVELS.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+                <button type="button" className="sj-skill-add-btn" onClick={add}>أضف</button>
+            </div>
+        </div>
+    );
+}
+
+// رخصة القيادة: مربعات اختيار متعددة، أي واحدة مش معلّمة معناها مش معاه.
+function LicenseChips({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+    const picked = value || [];
+    return (
+        <div className="sj-license-chips">
+            {LICENSE_TYPES.map((item) => {
+                const on = picked.includes(item);
+                return (
+                    <button
+                        key={item}
+                        type="button"
+                        aria-pressed={on}
+                        className={on ? 'sj-license-chip is-on' : 'sj-license-chip'}
+                        onClick={() => onChange(on ? picked.filter((entry) => entry !== item) : [...picked, item])}
+                    >
+                        {on ? '✓ ' : ''}{item}
+                    </button>
+                );
+            })}
+        </div>
+    );
 }
 
 // عدّاد السنة: أزرار - و + وقايمة سنين، مش كتابة حرة عشان مفيش سنة غلط.
@@ -149,7 +249,13 @@ export function Register() {
             age: ageNumber(profile.age),
             email: clean(profile.email),
             specialty: clean(profile.specialty),
-            notes: [clean(profile.roles), [clean(profile.expFrom), clean(profile.expTo)].filter(Boolean).join(' - ')].filter(Boolean).join(' | '),
+            notes: [
+                clean(profile.roles),
+                [clean(profile.expFrom), clean(profile.expTo)].filter(Boolean).join(' - '),
+                (profile.skillList || []).map((item) => `${item.name} (${item.level})`).join(' · '),
+                (profile.computers || []).map((item) => `${item.name} (${item.level})`).join(' · '),
+                (profile.licenses || []).length > 0 ? `رخصة: ${(profile.licenses || []).join(' · ')}` : '',
+            ].filter(Boolean).join(' | '),
             qualification: profile.qualification,
             military: profile.military,
             gender: profile.gender,
@@ -305,7 +411,26 @@ export function Register() {
                 </div>
             </div>
             <div className="sj-field" data-field="skills">
-                <SecretField label="المهارات (مطلوب للسيرة)" value={profile.skills} onChange={(value) => set('skills', value)} />
+                <span className="file-label">المهارات (مطلوب للسيرة: اكتب المهارة واختار درجتها)</span>
+                <SkillCards
+                    items={profile.skillList}
+                    onChange={(items) => set('skillList', items)}
+                    suggestions={['انجليزي', 'عربي', 'قيادة', 'تواصل', 'عمل جماعي', 'تفاوض', 'إكسل']}
+                    addLabel="أضف مهارة جديدة"
+                />
+            </div>
+            <div className="sj-field" data-field="computers">
+                <span className="file-label">الكمبيوتر (اختياري: أوفيس، وورد، إكسل… ودرجة لكل واحدة)</span>
+                <SkillCards
+                    items={profile.computers}
+                    onChange={(items) => set('computers', items)}
+                    suggestions={['أوفيس', 'وورد', 'إكسل', 'بوربوينت', 'إنترنت', 'أوتوكاد']}
+                    addLabel="أضف مهارة كمبيوتر"
+                />
+            </div>
+            <div className="sj-field" data-field="licenses">
+                <span className="file-label">رخصة القيادة (علّم على اللي معاك)</span>
+                <LicenseChips value={profile.licenses} onChange={(next) => set('licenses', next)} />
             </div>
             <FileButton variant="primary" onClick={() => { void submit(); }}>سجّل بياناتي</FileButton>
             {saved.ready && saved.message ? <Caption>{saved.message}</Caption> : null}

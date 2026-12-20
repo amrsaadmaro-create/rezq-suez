@@ -3,6 +3,8 @@ import { areaText, AREA_LIST, getJobs, Job } from './jobs';
 
 // بيانات المتقدم بتتحفظ على جهازه هو (مش على النت)، وبتفضل موجودة لما يرجع
 // يفتح التطبيق من نفس المتصفح. عشان كده التقديم على وظيفة تانية بيبقى خطوة واحدة.
+export type SkillItem = { name: string; level: string };
+
 export type Profile = {
     name: string;
     phone: string;
@@ -20,6 +22,11 @@ export type Profile = {
     expFrom: string;
     expTo: string;
     skills: string;
+    // مهارات على شكل مربعات: اسم + درجة.
+    skillList: SkillItem[];
+    computers: SkillItem[];
+    // رخص القيادة اللي معاه (ممكن أكتر من واحدة).
+    licenses: string[];
     languages: string;
     courses: string;
 };
@@ -40,6 +47,9 @@ export const emptyProfile: Profile = {
     expFrom: '',
     expTo: '',
     skills: '',
+    skillList: [],
+    computers: [],
+    licenses: [],
     languages: '',
     courses: '',
 };
@@ -162,7 +172,7 @@ export function cvProblems(profile: Profile): CvProblem[] {
     if (profile.experience === 'عندي خبرة' && !clean(profile.roles)) {
         problems.push({ field: 'الخبرة العملية', message: 'اكتب الوظايف اللي اشتغلت فيها: وظيفة في كل سطر مع الشركة والسنين.' });
     }
-    if (!clean(profile.skills)) {
+    if (!clean(profile.skills) && (profile.skillList || []).length === 0) {
         problems.push({ field: 'المهارات', message: 'اكتب المهارات اللي بتعرفها، مثال: صيانة لوحات كهرباء، قراءة مخططات.' });
     }
     return problems;
@@ -239,7 +249,12 @@ export function applyMessage(profile: Profile, job: Job) {
         if (period) lines.push(`الفترة: من سنة ${clean(profile.expFrom) || '—'} لسنة ${clean(profile.expTo) || '—'}`);
         if (clean(profile.roles)) lines.push(clean(profile.roles));
     }
-    if (clean(profile.skills)) lines.push('', 'المهارات:', clean(profile.skills));
+    const skills = (profile.skillList || []).map((item) => `${item.name}${item.level ? ` (${item.level})` : ''}`);
+    if (skills.length > 0) lines.push('', 'المهارات:', skills.join(' · '));
+    else if (clean(profile.skills)) lines.push('', 'المهارات:', clean(profile.skills));
+    const computers = (profile.computers || []).map((item) => `${item.name}${item.level ? ` (${item.level})` : ''}`);
+    if (computers.length > 0) lines.push('', 'الكمبيوتر:', computers.join(' · '));
+    if ((profile.licenses || []).length > 0) lines.push('', 'رخصة القيادة:', profile.licenses.join(' · '));
     if (clean(profile.languages)) lines.push('', 'اللغات:', clean(profile.languages));
     // الرسالة الجاهزة بتحتوي السيرة اللي التطبيق بناها، في قطعة واحدة، عشان
     // الشخص ينسخها مرة واحدة ويبعتها زي ما هي.

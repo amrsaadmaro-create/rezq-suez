@@ -187,3 +187,17 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .sj-stepper-row { display: flex; align-items: center; gap: 6px; }
 .sj-stepper-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #e3dccd; background: #fff; color: #0e2a44; font-size: 20px; line-height: 1; cursor: pointer; }
 .sj-stepper-select { flex: 1 1 auto; min-height: 44px; font: inherit; border-radius: 10px; border: 1px solid #e3dccd; padding: 0 10px; background: #fff; color: #0e2a44; }
+
+/* مهارات وكروت الدرجات. */
+.sj-cards { display: grid; gap: 8px; }
+.sj-skill-card { display: flex; align-items: center; gap: 8px; border: 1px solid #e3dccd; border-radius: 10px; padding: 8px 10px; background: #fff; }
+.sj-skill-name { flex: 1 1 auto; font-size: 14px; color: #0e2a44; }
+.sj-skill-level { min-height: 40px; font: inherit; font-size: 13px; border-radius: 8px; border: 1px solid #e3dccd; background: #fff; color: #0e2a44; padding: 0 8px; }
+.sj-skill-x { width: 40px; height: 40px; border: 1px solid #e3dccd; border-radius: 8px; background: #fff; color: #b3261e; font-size: 18px; line-height: 1; cursor: pointer; }
+.sj-skill-add { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sj-skill-input { flex: 1 1 130px; min-height: 44px; font: inherit; border: 1px solid #e3dccd; border-radius: 10px; padding: 0 10px; background: #fff; color: #0e2a44; }
+.sj-skill-add-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #0e2a44; background: #0e2a44; color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+/* رخصة القيادة: مربعات اختيار. */
+.sj-license-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sj-license-chip { min-height: 42px; padding: 8px 14px; border-radius: 10px; border: 1px solid #e3dccd; background: #fff; color: #0e2a44; font: inherit; font-size: 14px; cursor: pointer; }
+.sj-license-chip.is-on { background: #0e2a44; border-color: #0e2a44; color: #fff; }
