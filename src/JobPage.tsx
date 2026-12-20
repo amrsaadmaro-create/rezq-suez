@@ -66,6 +66,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const [step, setStep] = useState(0);
     const [asked, setAsked] = useState(false);
     const [blocked, setBlocked] = useState(false);
+    // موافقة صريحة على إن بياناته تروح للشركة. من غيرها بياناته متطلعش للشركة خالص.
+    const [share, setShare] = useState('');
     const age = verificationAgeDays(checkedOf(job).iso);
 
     if (!job) {
@@ -122,6 +124,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             setStep(0);
             return;
         }
+        // مفيش تسجيل تقديم من غير قرار واضح في مشاركة البيانات.
+        if (!share) {
+            setBlocked(true);
+            return;
+        }
         setBlocked(false);
         const at = new Date();
         onApplied(job.id);
@@ -148,6 +155,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 'الخبرة': experienceLine(profile),
                 'السكن': profile.area,
                 'طريقة التقديم': how,
+                'الموافقة على مشاركة البيانات مع الشركة': share,
                 'لينك الإعلان': job.sourceUrl,
                 'التاريخ': dateTimeText(at),
             },
@@ -359,10 +367,17 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         </div>
 
                         <Callout title="بياناتك بتروح فين" tone="note">
-                            لما تدوس «قدّمت خلاص»: اسمك ورقم موبايلك ومؤهلك وسكنك وخبرتك بيوصلوا لإدارة التطبيق، وبنبعتها للشركة اللي ناشرة الوظيفة عشان تكلمك. لو مش عايز ده، ابعت التقديم بنفسك من صفحة الإعلان.
+                            لما تدوس «قدّمت خلاص»: اسمك ورقم موبايلك ومؤهلك وسكنك وخبرتك بيوصلوا لإدارة التطبيق. ولو وافقت تحت، بنبعتهم كمان للشركة اللي ناشرة الوظيفة عشان تكلمك. لو مش موافق، بياناتك مش هتطلع للشركة.
                         </Callout>
+                        <ChoiceRow
+                            label="أوافق إن بياناتي (الاسم والرقم والمؤهل والخبرة) تروح للشركة اللي ناشرة الوظيفة؟"
+                            options={[{ value: 'أوافق', label: 'أوافق' }, { value: 'مش موافق', label: 'مش موافق' }]}
+                            value={share}
+                            onChange={setShare}
+                        />
+                        {!share ? <Caption>لازم تختار «أوافق» أو «مش موافق» قبل ما تسجّل التقديم.</Caption> : null}
                         <div className="sj-actions">
-                            <FileButton variant={errors.phone ? 'secondary' : 'secondary'} compact onClick={markApplied}>قدّمت خلاص</FileButton>
+                            <FileButton variant={errors.phone || !share ? 'secondary' : 'primary'} compact onClick={markApplied}>قدّمت خلاص</FileButton>
                             <FileButton variant="ghost" compact onClick={() => setStep(1)}>رجوع للسيرة</FileButton>
                         </div>
                     </div>
