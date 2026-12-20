@@ -675,3 +675,36 @@ body { padding: 0; }
 .file-card p, .file-card .sj-v, .file-card .sj-k { line-height: 1.65; }
 .sj-company, .sj-k, .file-fact { color: #7b8b9c; }
 .file-callout { font-size: 14px; line-height: 1.7; }
+
+/* شاشة التعريف: شيت بيضا، عنوان كبير، كارت محتوى، وزرارين تحت. */
+.on-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 42, 68, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 60;
+    padding: 0;
+}
+.on-sheet {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border-radius: 24px 24px 0 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgba(14, 42, 68, 0.25);
+}
+.on-top { display: flex; align-items: center; justify-content: space-between; }
+.on-close {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--rzq-line);
+    background: #fff; color: var(--rzq-navy); font-size: 22px; line-height: 1; cursor: pointer;
+}
+.on-step { font-size: 13px; color: var(--rzq-blue); font-weight: 700; }
+.on-title { font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 26px; line-height: 34px; color: var(--rzq-navy); margin: 12px 0 8px; }
+.on-lead { font-size: 15px; line-height: 24px; color: #5b6b7c; margin: 0 0 16px; }
+.on-card { background: #fbf7ec; border: 1px solid #f0e6c8; border-radius: 18px; padding: 16px; }
+.on-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 10px; font-size: 14px; line-height: 22px; color: var(--rzq-navy); }
+.on-list li::marker { color: var(--rzq-gold); }
+.on-actions { display: flex; gap: 10px; margin-top: 18px; }
+.on-actions > * { flex: 1 1 0; }

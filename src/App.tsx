@@ -28,6 +28,7 @@ import { canSuggest, foldArabic, rankJobs, useApplications, useProfile, verifica
 import { NAV_EVENT, go } from './nav';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
+import { Onboarding } from './Onboarding';
 
 const ALL = 'الكل';
 
@@ -513,6 +514,7 @@ export function App() {
 
     return (
         <FileCard lang="ar" dir="rtl">
+            <Onboarding />
             <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} onRefresh={refreshNow} refreshedLabel={refreshedLabel} busy={refreshing} />
             {browser ? (
                 <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">
