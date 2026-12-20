@@ -168,9 +168,8 @@ export function Register() {
                     {status === 'failed' && note ? ` (${note})` : ''}
                 </Callout>
                 <div className="sj-code">
-                    <span className="sj-code-label">رقم الكود بتاعك</span>
-                    <strong className="sj-code-value">{code}</strong>
-                    <p className="sj-code-note">احتفظ بالكود ده. بيه تتابع وظايفك.</p>
+                    <SecretField label="رقم الكود بتاعك" value={code} readOnly />
+                    <p className="sj-code-note">احتفظ بالكود ده. بيه تتابع وظايفك. اضغط علامة العين لو عايز تشوفه.</p>
                 </div>
                 <Text>
                     <Paragraph>{summary.split('\n').map((line) => <span key={line}>{line}<br /></span>)}</Paragraph>
@@ -202,9 +201,10 @@ export function Register() {
     return (
         <Group label="تسجيل" heading>
             {code ? (
-                <p className="sj-have-code">
-                    كودك: <strong>{code}</strong> · <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
-                </p>
+                <div className="sj-have-code">
+                    <SecretField label="كودك" value={code} readOnly />
+                    <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
+                </div>
             ) : (
                 <p className="sj-have-code">
                     عندك كود من قبل؟ <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>

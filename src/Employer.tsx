@@ -192,10 +192,13 @@ export function Employer() {
                         <div className="sj-two">
                             <TextField label="الوظيفة (مطلوب)" value={form.title} onChange={(value) => set('title', value)} placeholder="مثال: محاسب" />
                             <div className="sj-select-inline">
-                                <label className="file-label" htmlFor="emp-field">المجال</label>
-                                <select id="emp-field" value={form.category} onChange={(event) => set('category', event.target.value)}>
-                                    {FIELD_LIST.map((item) => <option key={item} value={item}>{item}</option>)}
-                                </select>
+                                <label className="file-label" htmlFor="emp-field">المجال (اختيار من القايمة)</label>
+                                <div className="sj-select-wrap">
+                                    <select id="emp-field" value={form.category} onChange={(event) => set('category', event.target.value)}>
+                                        {FIELD_LIST.map((item) => <option key={item} value={item}>{item}</option>)}
+                                    </select>
+                                    <span className="sj-select-caret" aria-hidden="true">▾</span>
+                                </div>
                             </div>
                         </div>
                     </div>
