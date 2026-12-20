@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1300, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+const errs=[]; p.on('pageerror', e=>errs.push(String(e).slice(0,140)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='شغلني'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='اعرض نفسك'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,700));
+const labels = await p.evaluate(()=>[...document.querySelectorAll('.file-label')].map(n=>n.textContent.trim()).filter(Boolean));
+console.log('LABELS:', JSON.stringify(labels));
+console.log('ERRORS:', JSON.stringify(errs.slice(0,2)));
+await p.screenshot({ path:'/downloads/rezq/35-shaglny-360.png' });
+await b.close();

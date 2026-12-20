@@ -369,3 +369,35 @@ html, body { overflow-x: hidden; }
     border-radius: 6px;
 }
 .sj-ftable.two-col { gap: 0 12px; }
+
+/* الفلترة تبقى مربعات بحدود مدورة (مش صفوف بخط فاصل)، اتنين في السطر،
+   و«الكل» في سطر لوحده، والأعداد جنب كل اسم. */
+.sj-ftable,
+.sj-ftable.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border: 0;
+    margin-top: 4px;
+}
+.sj-ftable .sj-frow,
+.sj-ftable.two-col .sj-frow {
+    border: 1px solid #e3dccd;
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 10px 12px;
+    min-height: 44px;
+}
+.sj-ftable .sj-frow.full,
+.sj-ftable.two-col .sj-frow.full { grid-column: 1 / -1; }
+.sj-ftable .sj-frow.is-on,
+.sj-ftable.two-col .sj-frow.is-on {
+    background: #0e2a44;
+    border-color: #0e2a44;
+    border-radius: 12px;
+    color: #ffffff;
+}
+.sj-ftable .sj-frow.is-on .sj-frow-name,
+.sj-ftable .sj-frow.is-on .sj-frow-count,
+.sj-ftable .sj-frow.is-on .sj-frow-name svg { color: #ffffff; }
+.sj-ftable .sj-frow.is-on .sj-frow-name::before { color: #e9c46a; }
