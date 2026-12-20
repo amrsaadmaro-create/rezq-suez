@@ -280,6 +280,13 @@ export function Register() {
             experience: profile.experience,
             years: clean(profile.years),
             area: profile.area,
+            expFrom: clean(profile.expFrom),
+            expTo: clean(profile.expTo),
+            skills: (profile.skillList || []).map((item) => `${item.name}:${item.level}`).join('، '),
+            computers: (profile.computers || []).map((item) => `${item.name}:${item.level}`).join('، '),
+            licenses: (profile.licenses || []).join('، '),
+            salary: clean(profile.salary),
+            status: profile.experience,
             date: dateTimeText(at),
         };
         const confirmed = await saveRegistration(sheetFields);
