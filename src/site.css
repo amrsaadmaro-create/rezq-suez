@@ -840,3 +840,23 @@ html[data-theme='dark'] .sj-tile.is-on { background: #1D4E7A; border-color: #2A6
 html[data-theme='dark'] .on-card { background: #14293D; border-color: #24445F; }
 html[data-theme='dark'] .on-choice { background: #0F2233; border-color: #24445F; }
 html[data-theme='dark'] .menu-row { border-bottom-color: #1E3A55; }
+
+/* صفحات التواصل والخصوصية. */
+.info-card { background: #fff; border: 1px solid var(--rzq-line); border-radius: 18px; padding: 18px; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+.info-logo { display: flex; align-items: center; gap: 12px; }
+.info-mark { width: 52px; height: 52px; border-radius: 16px; background: var(--rzq-navy); display: flex; align-items: center; justify-content: center; }
+.info-name { margin: 0; font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 19px; font-weight: 800; color: var(--rzq-navy); }
+.info-tag { margin: 2px 0 0; font-size: 12px; color: #7b8b9c; }
+.info-lead { margin: 12px 0 0; font-size: 14px; line-height: 22px; color: #5b6b7c; }
+.info-line { border: 0; border-top: 1px solid var(--rzq-line); margin: 16px 0 6px; }
+.info-row { display: block; width: 100%; text-align: start; background: none; border: 0; border-bottom: 1px solid var(--rzq-line); padding: 14px 2px; font: inherit; font-size: 15px; color: var(--rzq-navy); text-decoration: none; cursor: pointer; }
+.info-row:last-child { border-bottom: 0; }
+.info-title { margin: 0 0 6px; font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 24px; color: var(--rzq-navy); }
+.info-section { margin-top: 16px; }
+.info-section h3 { margin: 0 0 6px; font-size: 16px; color: var(--rzq-navy); }
+.info-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 22px; }
+.info-list a { color: var(--rzq-blue); }
+.info-lang { margin: 14px 0 0; font-size: 13px; }
+html[data-theme='dark'] .info-card { background: #14293D; border-color: #1E3A55; }
+html[data-theme='dark'] .info-name, html[data-theme='dark'] .info-title, html[data-theme='dark'] .info-section h3, html[data-theme='dark'] .info-row { color: #E8EEF5; }
+html[data-theme='dark'] .info-lead, html[data-theme='dark'] .info-tag { color: #9FB2C6; }

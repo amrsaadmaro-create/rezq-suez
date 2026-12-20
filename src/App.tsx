@@ -31,6 +31,7 @@ import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
 import { Menu } from './Menu';
+import { Contact, Privacy } from './Info';
 
 const ALL = 'الكل';
 
@@ -430,6 +431,8 @@ const TABS = [
     { path: '/employer', label: 'للشركات' },
     { path: '/follow', label: 'متابعة' },
     { path: '/complaint', label: 'شكوى' },
+    { path: '/contact', label: 'تواصل معنا' },
+    { path: '/privacy', label: 'سياسة الخصوصية' },
 ];
 
 function tabFromPath(path: string) {
@@ -539,7 +542,7 @@ export function App() {
                 </Callout>
             ) : null}
 
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
             <Rating />
 
             <Menu
