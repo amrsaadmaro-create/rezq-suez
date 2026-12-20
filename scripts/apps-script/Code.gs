@@ -219,7 +219,15 @@ function byCode(code) {
     return { ok: false, registered: false, applications: [] };
 }
 
+// البحث بالموبايل اتقفل: الرقم بيعرّف السجل بس مش بيثبت إن اللي بيدوّر هو صاحبه،
+// فكان أي حد يعرف رقم حد يشوف كوده واسمه وتقديماته. التحقق من الملكية (كود على
+// الموبايل) لسه مش موجود، فمفيش أي بيانات بتترجع لحد ما يتبني.
 function byPhone(phone) {
+    return { ok: false, lookupOff: true, applications: [] };
+}
+
+// النسخة القديمة سايبينها هنا للمرجع بس، ومش متوصلة بأي action.
+function byPhoneRaw(phone) {
     var payload = rowPayload(findRegIndexByPhone(phone));
     if (payload) return payload;
     return { ok: false, found: false, applications: [] };
@@ -336,7 +344,6 @@ function ensureJobHeaders(tab) {
         tab.getRange(1, 13, 1, 2).setValues([['المجال', 'حالة النشر']]);
     }
 }
-}
 
 function saveEmployerJob(params) {
     var phone = String(params.phone || '');
@@ -411,7 +418,14 @@ function deleteTestJob(ref) {
     return { ok: true, removed: removed };
 }
 
+// شاشة الشركة بالموبايل اتقفلت لنفس السبب: كانت بترجّع أسماء وأرقام المتقدمين
+// لأي حد يكتب رقم الشركة. مفيش بيانات متقدمين بتظهر غير بعد تحقق من صاحب الرقم.
 function employerJobs(phone) {
+    return { ok: false, lookupOff: true, jobs: [] };
+}
+
+// النسخة القديمة للمرجع بس، ومش متوصلة بأي action.
+function employerJobsRaw(phone) {
     if (!digits(phone)) return { ok: false, error: 'no-phone', jobs: [] };
     var tab = jobSheet();
     var jobs = [];
