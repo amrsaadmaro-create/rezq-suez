@@ -357,7 +357,7 @@ function JobsPage() {
                     ) : null}
                     <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} twoColumns />
                     <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons twoColumns />
-                    <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} />
+                    <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
                     <FilterTable
                         label="الراتب"
                         options={[ALL, 'براتب مذكور فقط']}
