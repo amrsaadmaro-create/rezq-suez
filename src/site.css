@@ -175,3 +175,7 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .sj-select-caret { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: #6b6459; font-size: 12px; }
 .sj-have-code { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .sj-have-code .file-field { flex: 1 1 180px; }
+
+/* مساحة لمس مريحة للنجوم وللينكات النصية اللي بتتدوس. */
+.sj-star { min-height: 40px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; }
+.sj-link { display: inline-block; padding: 6px 0; }
