@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1200, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.screenshot({ path:'/downloads/rezq/32-header-360.png' });
+const h = await p.evaluate(()=>{ const hero=document.querySelector('.sj-hero'); const r=hero.getBoundingClientRect(); return {w:Math.round(r.width), right:Math.round(r.right), scroll: document.documentElement.scrollWidth}; });
+console.log('HERO:', JSON.stringify(h));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='بياناتي'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,700));
+await p.screenshot({ path:'/downloads/rezq/33-data-360.png' });
+const d = await p.evaluate(()=>({ scroll: document.documentElement.scrollWidth, bodyScroll: document.body.scrollWidth }));
+console.log('DATA:', JSON.stringify(d));
+await b.close();

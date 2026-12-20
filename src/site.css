@@ -339,3 +339,17 @@ body { margin: 0; padding: 12px; box-sizing: border-box; }
 
 /* حماية أخيرة: مفيش سكرول أفقي على الموبايل. */
 html, body { overflow-x: hidden; }
+
+/* الهيدر على الموبايل: الاسم في سطر لوحده، وتحته التحديث يمين والعدد شمال. */
+@media (max-width: 430px) {
+    .sj-hero {
+        grid-template-columns: 1fr auto;
+        grid-template-areas: 'mid mid' 'refresh count';
+        row-gap: 8px;
+        align-items: center;
+    }
+    .sj-hero-mid { grid-area: mid; }
+    .sj-hero-refresh { grid-area: refresh; flex-direction: row; align-items: center; gap: 8px; }
+    .sj-hero-count { grid-area: count; align-items: center; }
+    .sj-hero .file-title { font-size: 20px; line-height: 27px; }
+}
