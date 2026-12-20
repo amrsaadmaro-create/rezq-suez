@@ -18,6 +18,7 @@ export function Header({
     refreshedLabel,
     busy,
     bell,
+    refreshError,
 }: {
     bell?: React.ReactNode;
     title: string;
@@ -26,6 +27,7 @@ export function Header({
     onRefresh?: () => void;
     refreshedLabel?: string;
     busy?: boolean;
+    refreshError?: boolean;
 }) {
     // ترتيب الهيدر: اليمين (بداية السطر في RTL) = التحديث ووقته، النص = الاسم،
     // الشمال = عدد الوظايف في صندوق دهبي.
@@ -37,7 +39,9 @@ export function Header({
                         <button type="button" className="file-refresh-btn" onClick={onRefresh} disabled={busy}>
                             {busy ? 'بنحدّث…' : 'تحديث'}
                         </button>
-                        {refreshedLabel ? <span className="file-refresh-when">{refreshedLabel}</span> : null}
+                        {refreshedLabel ? (
+                            <span className={refreshError ? 'file-refresh-when is-error' : 'file-refresh-when'}>{refreshedLabel}</span>
+                        ) : null}
                     </>
                 ) : null}
             </div>

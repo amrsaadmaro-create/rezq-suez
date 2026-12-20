@@ -678,21 +678,63 @@ export function App() {
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     }, [dark]);
     const [refreshing, setRefreshing] = useState(false);
-    const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => getLastLoadedAt());
+    const [refreshFailed, setRefreshFailed] = useState(false);
+    // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
+    const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => {
+        const fromData = getLastLoadedAt();
+        try {
+            const raw = window.localStorage.getItem('rezq.lastrefresh.v1');
+            const saved = raw ? Number(raw) : 0;
+            if (saved > 0) {
+                const savedDate = new Date(saved);
+                if (!fromData || savedDate > fromData) return savedDate;
+            }
+        } catch {
+            /* التخزين مقفول */
+        }
+        return fromData;
+    });
+    // تحديث الكلام النسبي («من 5 دقايق») من غير ما نعمل ريلود.
+    const [, setClockTick] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => setClockTick((value) => value + 1), 30000);
+        return () => clearInterval(timer);
+    }, []);
 
     async function refreshNow() {
         setRefreshing(true);
         try {
-            await loadApprovedJobs();
-            setRefreshedAt(new Date());
+            const count = await loadApprovedJobs();
+            if (count > 0) {
+                const now = new Date();
+                setRefreshedAt(now);
+                setRefreshFailed(false);
+                try {
+                    window.localStorage.setItem('rezq.lastrefresh.v1', String(now.getTime()));
+                } catch {
+                    /* ignore */
+                }
+            } else {
+                setRefreshFailed(true);
+            }
+        } catch {
+            setRefreshFailed(true);
         } finally {
             setRefreshing(false);
         }
     }
 
-    const refreshedLabel = refreshedAt
-        ? `آخر تحديث ${String(refreshedAt.getHours()).padStart(2, '0')}:${String(refreshedAt.getMinutes()).padStart(2, '0')}`
-        : 'لسه ما اتحدّثش';
+    // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
+    function refreshLabel(): string {
+        if (refreshFailed) return 'التحديث فشل — جرّب تاني';
+        if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
+        const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
+        if (mins < 1) return 'آخر تحديث دلوقتي';
+        if (mins < 60) return `آخر تحديث ${String(refreshedAt.getHours()).padStart(2, '0')}:${String(refreshedAt.getMinutes()).padStart(2, '0')}`;
+        if (mins < 60 * 24) return `آخر تحديث من ${Math.floor(mins / 60)} ساعة`;
+        return `آخر تحديث من ${Math.floor(mins / (60 * 24))} يوم`;
+    }
+    const refreshedLabel = refreshLabel();
     const browser = useMemo(() => inAppBrowser(), []);
     const link = useMemo(() => appLink(), []);
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
@@ -766,6 +808,7 @@ export function App() {
                 count={liveTotal}
                 onRefresh={refreshNow}
                 refreshedLabel={refreshedLabel}
+                refreshError={refreshFailed}
                 busy={refreshing}
                 bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); setNotifOpen(true); }} />}
             />

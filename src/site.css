@@ -980,3 +980,4 @@ html[data-theme='dark'] .area-opt.is-on { background: #1E3A55; }
 .made-text { font-size: 12px; color: #8b9aa9; }
 html[data-theme='dark'] .made-by { background: #14293D; border-color: #1E3A55; }
 html[data-theme='dark'] .made-word { color: #E8EEF5; }
+.file-refresh-when.is-error { color: #FFB4AD; font-weight: 700; }

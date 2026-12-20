@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await (await b.createBrowserContext()).newPage();
+p.on('pageerror', e=>console.log('PAGEERROR:', String(e).slice(0,150)));
+await p.setViewport({ width:360, height:800, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+const wait = (ms=600)=>new Promise(r=>setTimeout(r,ms));
+await p.goto('http://localhost:4203/', { waitUntil:'networkidle0' });
+await wait(1000);
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await wait(700);
+const label = ()=>p.evaluate(()=>{ const el=document.querySelector('.file-refresh-when'); return el ? {text: el.textContent, color: getComputedStyle(el).color} : null; });
+console.log('first open:', JSON.stringify(await label()));
+await p.screenshot({ path:'/downloads/rezq/D1-refresh-first.png', clip:{x:0,y:0,width:360,height:200} });
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='تحديث'); if(b) b.click(); });
+await wait(1500);
+console.log('after refresh:', JSON.stringify(await label()));
+await p.screenshot({ path:'/downloads/rezq/D2-refresh-ok.png', clip:{x:0,y:0,width:360,height:200} });
+// فشل: اقطع الطلب
+await p.setRequestInterception(true);
+p.on('request', req => { if (req.url().includes('approved-jobs.json')) req.abort(); else req.continue(); });
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='تحديث'); if(b) b.click(); });
+await wait(1800);
+console.log('after fail:', JSON.stringify(await label()));
+await p.screenshot({ path:'/downloads/rezq/D3-refresh-fail.png', clip:{x:0,y:0,width:360,height:200} });
+await b.close();
