@@ -380,8 +380,12 @@ function JobsPage({ home }: { home?: boolean }) {
         const PREF = ['أمن', 'قيادة وتوصيل', 'محاسبة ومالية', 'فني', 'ضيافة ومطاعم', 'مبيعات', 'حرف وصناعة', 'لوجستيات وتخليص', 'إنتاج وتشغيل', 'سلامة وصحة مهنية', 'جودة', 'مشتريات ومخازن', 'هندسة', 'تعليم', 'صحة', 'موارد بشرية', 'برمجة وشبكات', 'مقاولات', 'خياطة وغزل'];
         const names = categories.filter((name) => name !== ALL);
         const ordered = [...PREF.filter((name) => names.includes(name)), ...names.filter((name) => !PREF.includes(name))];
-        return [ALL, ...ordered].map((name) => ({ name, count: categoryCounts[name] ?? 0 }));
-    }, [categories, categoryCounts]);
+        // الشرائح اللي عددها صفر بتختفي، وأول ما تنزل وظيفة في المجال بترجع لوحدها.
+        // «الكل» بتفضل دايمًا، والشريحة المختارة بتفضل ظاهرة عشان الاختيار ما يضيعش.
+        return [ALL, ...ordered]
+            .map((name) => ({ name, count: categoryCounts[name] ?? 0 }))
+            .filter((chip) => chip.name === ALL || chip.count > 0 || chip.name === category);
+    }, [categories, categoryCounts, category]);
 
     function reset() {
         setQuery('');
