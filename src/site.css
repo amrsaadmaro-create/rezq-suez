@@ -951,3 +951,23 @@ html[data-theme='dark'] .notif-row p, html[data-theme='dark'] .notif-empty { col
 html[data-theme='dark'] .hchip { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
 html[data-theme='dark'] .hchip.is-on { background: var(--rzq-gold); border-color: var(--rzq-gold); color: #0B1F33; }
 html[data-theme='dark'] .hchip-count { background: #1E3A55; color: #9FC6FF; }
+
+/* شريط المنطقة فوق الرئيسية. */
+.area-bar { position: relative; margin: 0 0 10px; }
+.area-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.area-name { flex: 1 1 auto; text-align: start; }
+.area-menu { position: absolute; inset-inline: 0; top: 50px; z-index: 30; background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; box-shadow: 0 12px 28px rgba(14,42,68,.14); padding: 6px; display: grid; gap: 4px; }
+.area-opt { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--rzq-navy); font: inherit; font-size: 15px; font-weight: 600; text-align: start; padding: 0 12px; cursor: pointer; }
+.area-opt.is-on { background: #fbf3dd; font-weight: 800; }
+
+/* البانر الواحد اللي بيتحرك. */
+.home-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 96px; margin: 4px 0 18px; padding: 16px; border: 0; border-radius: 16px; background: linear-gradient(160deg, #12324f 0%, #0e2a44 62%, #0b2135 100%); color: #fff; font: inherit; text-align: start; cursor: pointer; box-shadow: 0 6px 18px rgba(14,42,68,.18); }
+.hb-main { display: grid; gap: 4px; }
+.hb-text { font-family: 'Tajawal', 'Cairo', sans-serif; font-size: 20px; font-weight: 700; line-height: 28px; color: #fff; }
+.hb-sub { font-size: 13px; font-weight: 700; color: var(--rzq-gold); }
+.hb-dots { display: flex; gap: 4px; align-items: center; }
+.hb-dot { width: 8px; height: 8px; border-radius: 3px; background: rgba(255,255,255,.32); }
+.hb-dot.is-on { background: var(--rzq-gold); width: 18px; }
+html[data-theme='dark'] .area-btn, html[data-theme='dark'] .area-menu { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
+html[data-theme='dark'] .area-opt { color: #E8EEF5; }
+html[data-theme='dark'] .area-opt.is-on { background: #1E3A55; }

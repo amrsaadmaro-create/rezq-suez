@@ -260,6 +260,70 @@ function HomeStrip({ total }: { total: number }) {
     );
 }
 
+
+// شريط المنطقة: بيقول اسم المنطقة اللي في «بياناتي» وبيفتح قايمة المناطق.
+function AreaBar({ area, onChange }: { area: string; onChange: (value: string) => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="area-bar">
+            <button type="button" className="area-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" /><circle cx="12" cy="10" r="2.4" />
+                </svg>
+                <span className="area-name">{area} - محافظة السويس - مصر</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={open ? 'M6 14l6-6 6 6' : 'M6 10l6 6 6-6'} />
+                </svg>
+            </button>
+            {open ? (
+                <div className="area-menu" role="listbox" aria-label="المنطقة">
+                    {AREA_LIST.map((name) => (
+                        <button
+                            key={name}
+                            type="button"
+                            role="option"
+                            aria-selected={name === area}
+                            className={name === area ? 'area-opt is-on' : 'area-opt'}
+                            onClick={() => { onChange(name); setOpen(false); }}
+                        >
+                            {name}
+                        </button>
+                    ))}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+// بانر واحد في النص، بيتحرك كل ٤ ثواني بين ٣ رسايل قصيرة، بألوان الهوية بس.
+const BANNERS: { text: string; sub: string; path: string }[] = [
+    { text: 'انشر وظيفتك مجانًا', sub: 'للشركات', path: '/employer' },
+    { text: 'تابع تقديمك بالكود', sub: 'تقديماتي', path: '/follow' },
+    { text: 'وظايف جديدة كل يوم', sub: 'شوف الوظايف', path: '/jobs' },
+];
+
+function HomeBanner() {
+    const [index, setIndex] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => setIndex((value) => (value + 1) % BANNERS.length), 4000);
+        return () => clearInterval(timer);
+    }, []);
+    const item = BANNERS[index];
+    return (
+        <button type="button" className="home-banner" onClick={() => go(item.path)} aria-label={`${item.text} — ${item.sub}`}>
+            <span className="hb-main">
+                <span className="hb-text">{item.text}</span>
+                <span className="hb-sub">{item.sub}</span>
+            </span>
+            <span className="hb-dots" aria-hidden="true">
+                {BANNERS.map((banner, dot) => (
+                    <span key={banner.path} className={dot === index ? 'hb-dot is-on' : 'hb-dot'} />
+                ))}
+            </span>
+        </button>
+    );
+}
+
 function JobsPage({ home }: { home?: boolean }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
@@ -268,7 +332,7 @@ function JobsPage({ home }: { home?: boolean }) {
     const [category, setCategory] = useState(ALL);
     const [edu, setEdu] = useState(ALL);
     const [salaryOnly, setSalaryOnly] = useState(ALL);
-    const [profile] = useProfile();
+    const [profile, setProfile] = useProfile();
     const suggestions = useMemo(
         () => (canSuggest(profile) ? rankJobs(profile, apps, { limit: 5 }) : []),
         [profile, apps],
@@ -401,6 +465,8 @@ function JobsPage({ home }: { home?: boolean }) {
 
             {home ? (
                 <>
+                    <AreaBar area={myArea} onChange={(value) => setProfile({ ...profile, area: value })} />
+
                     <Group label="دوّر على شغل" heading>
                         <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
                         <div className="chip-strip" role="group" aria-label="المجالات">
@@ -418,6 +484,8 @@ function JobsPage({ home }: { home?: boolean }) {
                             ))}
                         </div>
                     </Group>
+
+                    {searching ? null : <HomeBanner />}
 
                     {searching ? (
                         <Group label="نتيجة البحث" heading>
