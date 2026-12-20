@@ -227,6 +227,7 @@ function JobsPage() {
         const out: Record<string, number> = {};
         for (const option of [ALL, ...AREA_LIST]) out[option] = 0;
         for (const job of numbered) {
+            if (job.status === 'closed') continue;
             if (!matches(job, 'area')) continue;
             out[ALL] += 1;
             for (const name of job.areas) if (name in out) out[name] += 1;
@@ -238,6 +239,7 @@ function JobsPage() {
         const out: Record<string, number> = {};
         for (const option of categories) out[option] = 0;
         for (const job of numbered) {
+            if (job.status === 'closed') continue;
             if (!matches(job, 'category')) continue;
             out[ALL] += 1;
             if (job.category in out) out[job.category] += 1;
@@ -249,6 +251,7 @@ function JobsPage() {
         const out: Record<string, number> = {};
         for (const option of edus) out[option] = 0;
         for (const job of numbered) {
+            if (job.status === 'closed') continue;
             if (!matches(job, 'edu')) continue;
             out[ALL] += 1;
             if (job.edu in out) out[job.edu] += 1;
@@ -269,6 +272,7 @@ function JobsPage() {
     const salaryCounts = useMemo(() => {
         const out: Record<string, number> = { [ALL]: 0, 'براتب مذكور فقط': 0 };
         for (const job of numbered) {
+            if (job.status === 'closed') continue;
             if (!matches(job, 'salary')) continue;
             out[ALL] += 1;
             if (job.salaryKnown) out['براتب مذكور فقط'] += 1;
