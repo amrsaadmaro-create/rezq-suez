@@ -15,6 +15,8 @@ export type Profile = {
     gender: string;
     experience: string;
     years: string;
+    // الراتب اللي محتاجه بالجنيه. فاضي معناه ما حددهوش.
+    salary: string;
     roles: string;
     skills: string;
     languages: string;
@@ -33,6 +35,7 @@ export const emptyProfile: Profile = {
     gender: '',
     experience: '',
     years: '',
+    salary: '',
     roles: '',
     skills: '',
     languages: '',

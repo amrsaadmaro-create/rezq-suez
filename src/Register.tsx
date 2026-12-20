@@ -67,7 +67,7 @@ export function Register() {
     const [attempted, setAttempted] = useState(false);
 
     function set<K extends keyof Profile>(key: K, value: Profile[K]) {
-        const next = key === 'phone' || key === 'years' ? (toEnglishDigits(String(value)) as Profile[K]) : value;
+        const next = key === 'phone' || key === 'years' || key === 'salary' ? (toEnglishDigits(String(value)) as Profile[K]) : value;
         setProfile({ ...profile, [key]: next });
         setErrors((current) => ({ ...current, [key]: undefined }));
     }
@@ -127,6 +127,7 @@ export function Register() {
             gender: profile.gender,
             experience: profile.experience,
             years: clean(profile.years),
+            salary: toEnglishDigits(clean(profile.salary)).replace(/[^0-9]/g, ''),
             area: profile.area,
             date: dateTimeText(at),
         };
@@ -144,6 +145,7 @@ export function Register() {
             'النوع': profile.gender,
             'الخبرة': profile.experience,
             'سنين الخبرة': clean(profile.years),
+            'الراتب المطلوب': toEnglishDigits(clean(profile.salary)).replace(/[^0-9]/g, '') || 'غير مذكور',
             'السكن': profile.area,
             'التاريخ': dateTimeText(at),
         }, `${SUBMIT_SUBJECT} — ${ref}`, clean(profile.email) || undefined);
@@ -251,10 +253,15 @@ export function Register() {
                 {errors.experience ? <Caption>{errors.experience}</Caption> : null}
             </div>
             {profile.experience === 'عندي خبرة' ? (
-                <div className="sj-field" data-field="years">
-                    <SecretField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
-                    {errors.years ? <Caption>{errors.years}</Caption> : null}
-                </div>
+                <>
+                    <div className="sj-field" data-field="years">
+                        <SecretField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
+                        {errors.years ? <Caption>{errors.years}</Caption> : null}
+                    </div>
+                    <div className="sj-field" data-field="salary">
+                        <SecretField label="الراتب اللي محتاجه (جنيه، اختياري)" value={profile.salary} onChange={(value) => set('salary', value)} />
+                    </div>
+                </>
             ) : null}
             <div className="sj-field" data-field="area">
                 <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} />
