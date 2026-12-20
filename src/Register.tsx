@@ -383,7 +383,7 @@ export function Register() {
                 {errors.age ? <Caption>{errors.age}</Caption> : null}
             </div>
             <div className="sj-field" data-field="specialty">
-                <ChoiceRow label="المجال (مطلوب)" options={FIELD_LIST.map((value) => ({ value, label: value }))} value={profile.specialty} onChange={(value) => set('specialty', value)} />
+                <ChoiceRow label="المجال (مطلوب)" options={FIELD_LIST.map((value) => ({ value, label: value }))} value={profile.specialty} onChange={(value) => set('specialty', value)} twoColumns />
                 {errors.specialty ? <Caption>{errors.specialty}</Caption> : null}
             </div>
             <div className="sj-field" data-field="qualification">
@@ -412,7 +412,7 @@ export function Register() {
                 </>
             ) : null}
             <div className="sj-field" data-field="area">
-                <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} />
+                <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} twoColumns />
             </div>
             <div className="sj-field" data-field="roles">
                 <label className="file-label" htmlFor="exp-roles">الخبرة العملية (مطلوب للسيرة، اكتبها بالتفصيل)</label>

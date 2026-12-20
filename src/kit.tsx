@@ -192,11 +192,11 @@ export function Bullets({ items }: { items: React.ReactNode[] }) {
     );
 }
 
-export function ChoiceRow({ label, options, value, onChange }: { label?: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void }) {
+export function ChoiceRow({ label, options, value, onChange, twoColumns }: { label?: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void; twoColumns?: boolean }) {
     return (
         <div className="file-field">
             {label ? <span className="file-label">{label}</span> : null}
-            <div className="sj-chips" role="group" aria-label={label}>
+            <div className={twoColumns ? 'sj-chips sj-choice two-col' : 'sj-chips'} role="group" aria-label={label}>
                 {options.map((option) => (
                     <button
                         key={option.value}

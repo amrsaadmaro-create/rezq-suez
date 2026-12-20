@@ -70,6 +70,7 @@ function FilterTable({
     counts,
     onChange,
     withIcons,
+    twoColumns,
 }: {
     label: string;
     options: string[];
@@ -77,12 +78,13 @@ function FilterTable({
     counts: Record<string, number>;
     onChange: (next: string) => void;
     withIcons?: boolean;
+    twoColumns?: boolean;
 }) {
     // الفلتر جدول صفوف: اسم الاختيار في اليمين وعدد وظايفه في الشمال، مش صناديق.
     return (
         <div className="sj-field">
             <span className="sj-label">{label}</span>
-            <div className="sj-ftable" role="group" aria-label={label}>
+            <div className={twoColumns ? 'sj-ftable two-col' : 'sj-ftable'} role="group" aria-label={label}>
                 {options.map((option) => {
                     const on = value === option;
                     return (
@@ -91,7 +93,7 @@ function FilterTable({
                             type="button"
                             role="radio"
                             aria-checked={on}
-                            className={on ? 'sj-frow is-on' : 'sj-frow'}
+                            className={`${on ? 'sj-frow is-on' : 'sj-frow'}${twoColumns && option === ALL ? ' full' : ''}`}
                             onClick={() => onChange(option)}
                         >
                             <span className="sj-frow-name">
@@ -353,8 +355,8 @@ function JobsPage() {
                             ))}
                         </div>
                     ) : null}
-                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} />
-                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons />
+                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} twoColumns />
+                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons twoColumns />
                     <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} />
                     <FilterTable
                         label="الراتب"
