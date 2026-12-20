@@ -708,3 +708,19 @@ body { padding: 0; }
 .on-list li::marker { color: var(--rzq-gold); }
 .on-actions { display: flex; gap: 10px; margin-top: 18px; }
 .on-actions > * { flex: 1 1 0; }
+
+/* المربعات جوه الفلتر: كارت مربع بحدود مدورة، مش دواير. */
+.sj-filter .sj-tile,
+.sj-filter button.sj-tile {
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid var(--rzq-line);
+    padding: 8px 4px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.sj-filter .sj-tile.is-on,
+.sj-filter button.sj-tile.is-on {
+    background: var(--rzq-navy);
+    border-color: var(--rzq-navy);
+    color: #ffffff;
+}
