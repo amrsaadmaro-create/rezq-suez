@@ -264,6 +264,19 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
                         </div>
                     </>
+                ) : job.sourceIsSheet ? (
+                    // الإعلان جاي من شيت الشركات ومفيهوش رقم ولا إيميل ولا لينك:
+                    // بنعرض طريقة التقديم المكتوبة في الإعلان، ومفيش زرار فاضي.
+                    <>
+                        <Callout title="التقديم من صفحة الشركة" tone="note">
+                            {job.apply && job.apply !== 'من التطبيق'
+                                ? `طريقة التقديم المكتوبة في الإعلان: ${job.apply}.`
+                                : 'الإعلان مش فيه رقم ولا إيميل ولا لينك تقديم.'} لو الإعلان على فيسبوك، ابعت رسالة على صفحة الشركة، والرسالة الجاهزة تحت تنسخها معاك.
+                        </Callout>
+                        <div className="sj-actions">
+                            <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
+                        </div>
+                    </>
                 ) : (
                     <>
                         <Callout title="التقديم من صفحة الإعلان" tone="note">
@@ -277,12 +290,24 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 )}
                 {job.status === 'closed' ? null : (
                     <div className="sj-actions">
-                        <FileButton variant="secondary" compact onClick={() => setStep(0)}>قدّم من التطبيق خطوة بخطوة</FileButton>
+                        <FileButton
+                            variant="secondary"
+                            compact
+                            onClick={() => {
+                                setStep(0);
+                                const box = document.getElementById('apply-steps');
+                                if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
+                        >
+                            قدّم من التطبيق خطوة بخطوة
+                        </FileButton>
                     </div>
                 )}
             </Group>
 
             {job.status === 'closed' ? null : (
+            <>
+            <div id="apply-steps" />
             <Group label={`خطوة ${step + 1} من 3`} heading={steps[step]}>
                 {step === 0 ? (
                     <div className="sj-form">
@@ -399,6 +424,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     </div>
                 ) : null}
             </Group>
+            </>
             )}
 
             {job ? (

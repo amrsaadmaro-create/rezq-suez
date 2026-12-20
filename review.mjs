@@ -1,0 +1,31 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 430, height: 932, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+const errs=[]; p.on('console', m=>{ if(m.type()==='warning'||m.type()==='error') errs.push(m.text().slice(0,120)); });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout: 45000 });
+await new Promise(r=>setTimeout(r,10000));
+const head = await p.evaluate(()=>{ const t=document.body.innerText.replace(/\s+/g,' '); const m=t.match(/(\d+)\s*وظيفة/); return {total:m?m[1]:null, label:(t.match(/آخر تحديث[^·]{0,16}/)||[''])[0]}; });
+console.log('FRESH', JSON.stringify(head));
+await p.evaluate(()=>{ const el=[...document.querySelectorAll('button,a')].find(e=>e.innerText.trim()==='الوظايف'); if(el) el.click(); });
+await new Promise(r=>setTimeout(r,1500));
+const groups = await p.evaluate(()=>[...document.querySelectorAll('.sj-field')].map(f=>({label:(f.querySelector('.sj-label')||{}).textContent, opts:[...f.querySelectorAll('.sj-tile')].map(e=>e.innerText.replace(/\s+/g,' ').trim())})));
+console.log('AREAS', JSON.stringify(groups[0]));
+console.log('CATS', JSON.stringify(groups[1]));
+await p.evaluate(()=>window.scrollTo(0,0));
+await p.screenshot({ path:'/downloads/rezq/P1-review-top.png' });
+await p.evaluate(()=>window.scrollBy(0,330));
+await new Promise(r=>setTimeout(r,400));
+await p.screenshot({ path:'/downloads/rezq/P2-review-filters.png' });
+// بحث عن آخر إضافة
+let inp=null; for(let i=0;i<8 && !inp;i++){ inp = await p.$('input[type="text"]'); if(!inp) await new Promise(r=>setTimeout(r,600)); }
+await inp.click(); await inp.type('ذهب سيناء', { delay: 55 });
+await new Promise(r=>setTimeout(r,1600));
+const found = await p.evaluate(()=>{ const t=document.body.innerText.replace(/\s+/g,' '); const i=t.indexOf('ذهب سيناء'); return i>=0 ? t.slice(Math.max(0,i-200), i+260) : 'MISSING'; });
+console.log('SEARCH', found);
+await p.evaluate(()=>window.scrollBy(0,900));
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({ path:'/downloads/rezq/P3-review-gold.png' });
+console.log('WARN', JSON.stringify(errs.slice(0,5)));
+await b.close();

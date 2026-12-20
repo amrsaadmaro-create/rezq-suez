@@ -497,10 +497,28 @@ export function mapSheetJob(row: any): Job | null {
     const rawPlace = String(row.place || '').trim();
     const place = (AREA_LIST as readonly string[]).includes(rawPlace) ? rawPlace : PLACE_UNKNOWN;
     const rawDate = String(row.date || '');
+    // طريقة التقديم بتتقرا من كل خانات الصف: خانة التواصل، الموبايل، الإيميل،
+    // وكمان الشروط (كتير من الصفوف بيحطوا «التقديم: …» جوه الشروط). من غير كده
+    // كان الزرار بيطلع من غير أي طريقة تقديم.
+    const rowPhone = String(row.phone || '').trim();
+    const rowEmail = String(row.email || '').trim();
+    const rowContact = String(row.contact || '').trim();
+    const reqText = String(row.req || '').trim();
+    const haystack = [rowContact, rowPhone, rowEmail, reqText].join(' \n ');
+    const emailFound = rowEmail || (haystack.match(/[\w.\-+]+@[\w.\-]+\.\w+/) || [''])[0];
+    const phoneFound = rowPhone
+        || (rowContact.match(/01\d{9}/) || [''])[0]
+        || (reqText.match(/01\d{9}/) || [''])[0];
+    const urlFound = (haystack.match(/https?:\/\/[^\s،]+/) || [''])[0];
+    const applyInReq = (reqText.match(/التقديم\s*:\s*([^—\n]+)/) || ['', ''])[1].trim();
+    const applyLine = phoneFound
+        ? `كلّم الشركة على ${phoneFound}`
+        : emailFound
+            ? `ابعت السيرة على ${emailFound}`
+            : applyInReq || 'من التطبيق';
     const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
     if (!iso) return null;
     const salary = String(row.salary || '').trim() || 'غير مذكور';
-    const contact = String(row.contact || '').trim() || String(row.phone || '').trim();
     return {
         id: 'emp-' + (String(row.ref || '').trim() || `${company}-${title}-${iso}`),
         title,
@@ -511,14 +529,16 @@ export function mapSheetJob(row: any): Job | null {
         salaryKnown: /[0-9]/.test(salary),
         req: String(row.req || '').trim() || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
         edu: 'غير محدد',
-        apply: contact ? `كلّم الشركة على ${contact}` : 'من التطبيق',
+        apply: applyLine,
+        applyEmail: emailFound || undefined,
         posted: iso,
         postedLabel: monthLabel(iso),
-        sourceName: 'صفحة الشركات في رزق السوايسة',
-        sourceUrl: SHEET_SOURCE,
-        cta: 'قدّم من التطبيق',
+        sourceName: urlFound ? 'صفحة الإعلان' : 'صفحة الشركات في رزق السوايسة',
+        // لينك الإعلان لو موجود في الصف؛ وإلا الشيت نفسه (ومش بنعرضه للناس).
+        sourceUrl: urlFound || SHEET_SOURCE,
+        cta: urlFound ? 'افتح الإعلان' : 'قدّم من التطبيق',
         status: 'open',
-        sourceIsSheet: true,
+        sourceIsSheet: !urlFound,
     };
 }
 
