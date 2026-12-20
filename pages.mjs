@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:800, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await new Promise(r=>setTimeout(r,300));
+// open menu -> contact
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('.bottom-nav .bn')].find(n=>n.textContent.includes('القائمة')); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,400));
+await p.evaluate(()=>{ const r=[...document.querySelectorAll('.menu-row')].find(n=>n.textContent.trim()==='تواصل معنا'); if(r) r.click(); });
+await new Promise(r=>setTimeout(r,600));
+const contact = await p.evaluate(()=>document.body.innerText.replace(/\n+/g,' / ').slice(0,400));
+console.log('CONTACT:', contact);
+await p.screenshot({ path:'/downloads/rezq/73-contact.png' });
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('.info-row')].find(n=>n.textContent.includes('سياسة الخصوصية')); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,600));
+await p.screenshot({ path:'/downloads/rezq/74-privacy.png' });
+const links = await p.evaluate(()=>[...document.querySelectorAll('a')].map(a=>a.getAttribute('href')).filter(h=>h && (h.startsWith('tel:')||h.startsWith('mailto:')||h.includes('wa.me'))));
+console.log('LINKS:', JSON.stringify(links));
+await b.close();

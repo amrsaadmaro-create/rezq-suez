@@ -860,3 +860,20 @@ html[data-theme='dark'] .menu-row { border-bottom-color: #1E3A55; }
 html[data-theme='dark'] .info-card { background: #14293D; border-color: #1E3A55; }
 html[data-theme='dark'] .info-name, html[data-theme='dark'] .info-title, html[data-theme='dark'] .info-section h3, html[data-theme='dark'] .info-row { color: #E8EEF5; }
 html[data-theme='dark'] .info-lead, html[data-theme='dark'] .info-tag { color: #9FB2C6; }
+
+/* ثبّت التطبيق: خطوات مرقّمة وزرار رجوع. */
+.info-steps { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 22px; color: var(--rzq-navy); }
+.info-steps li::marker { color: var(--rzq-gold); font-weight: 800; }
+.btn-outline-wide { width: 100%; margin-top: 18px; min-height: 50px; border-radius: 14px; border: 1.5px solid var(--rzq-navy); background: #fff; color: var(--rzq-navy); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* أسئلة شائعة: أكورديون كارت لكل سؤال، واحد مفتوح في المرة. */
+.faq-list { display: grid; gap: 10px; }
+.faq-card { background: #fff; border: 1px solid var(--rzq-line); border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.05); overflow: hidden; }
+.faq-q { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; background: none; border: 0; padding: 16px 14px; font: inherit; font-size: 16px; font-weight: 700; color: var(--rzq-navy); text-align: start; cursor: pointer; }
+.faq-mark { color: var(--rzq-gold); font-size: 22px; line-height: 1; }
+.faq-a { padding: 0 14px 16px; font-size: 14px; line-height: 23px; color: #5b6b7c; }
+.faq-card.is-open { border-color: #e6d9b0; }
+html[data-theme='dark'] .faq-card { background: #14293D; border-color: #1E3A55; }
+html[data-theme='dark'] .faq-q { color: #E8EEF5; }
+html[data-theme='dark'] .faq-a { color: #9FB2C6; }
+html[data-theme='dark'] .btn-outline-wide { background: transparent; color: #E8EEF5; border-color: #2A6EA8; }
