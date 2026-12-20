@@ -45,6 +45,33 @@ export function registrationRef(phone: string, at: Date) {
     return stampRef('RZ', phone, at);
 }
 
+// عدّاد السنة: أزرار - و + وقايمة سنين، مش كتابة حرة عشان مفيش سنة غلط.
+function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
+    const now = new Date().getFullYear();
+    const years: string[] = [];
+    for (let year = now; year >= now - 50; year -= 1) years.push(String(year));
+    const current = String(value || '');
+    const index = years.indexOf(current);
+    function step(delta: number) {
+        const start = index >= 0 ? index : 0;
+        const next = Math.min(years.length - 1, Math.max(0, start + delta));
+        onChange(years[next]);
+    }
+    return (
+        <div className="sj-stepper">
+            <span className="file-label">{label}</span>
+            <div className="sj-stepper-row">
+                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أقل`} onClick={() => step(1)}>−</button>
+                <select className="sj-stepper-select" value={current} onChange={(event) => onChange(event.target.value)} aria-label={label}>
+                    <option value="">—</option>
+                    {years.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+                <button type="button" className="sj-stepper-btn" aria-label={`${label}: أكثر`} onClick={() => step(-1)}>+</button>
+            </div>
+        </div>
+    );
+}
+
 export function Register() {
     const [profile, setProfile, saved] = useProfile();
     const [code, setCode] = useCode();
@@ -122,6 +149,7 @@ export function Register() {
             age: ageNumber(profile.age),
             email: clean(profile.email),
             specialty: clean(profile.specialty),
+            notes: [clean(profile.roles), [clean(profile.expFrom), clean(profile.expTo)].filter(Boolean).join(' - ')].filter(Boolean).join(' | '),
             qualification: profile.qualification,
             military: profile.military,
             gender: profile.gender,
@@ -262,7 +290,19 @@ export function Register() {
                 <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} />
             </div>
             <div className="sj-field" data-field="roles">
-                <SecretField label="الخبرة العملية (مطلوب للسيرة، وظيفة في كل سطر)" value={profile.roles} onChange={(value) => set('roles', value)} />
+                <label className="file-label" htmlFor="exp-roles">الخبرة العملية (مطلوب للسيرة، اكتبها بالتفصيل)</label>
+                <textarea
+                    id="exp-roles"
+                    className="sj-textarea"
+                    rows={4}
+                    value={profile.roles}
+                    onChange={(event) => set('roles', event.target.value)}
+                    placeholder="مثال: فني كهرباء في شركة النيل من 2019 لـ 2023، ومسؤول صيانة في مصنع السويس من 2023 لحد دلوقتي"
+                />
+                <div className="sj-years">
+                    <YearStepper label="من سنة" value={profile.expFrom} onChange={(value) => set('expFrom', value)} />
+                    <YearStepper label="لسنة" value={profile.expTo} onChange={(value) => set('expTo', value)} />
+                </div>
             </div>
             <div className="sj-field" data-field="skills">
                 <SecretField label="المهارات (مطلوب للسيرة)" value={profile.skills} onChange={(value) => set('skills', value)} />

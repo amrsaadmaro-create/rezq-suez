@@ -179,3 +179,11 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 /* مساحة لمس مريحة للنجوم وللينكات النصية اللي بتتدوس. */
 .sj-star { min-height: 40px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; }
 .sj-link { display: inline-block; padding: 6px 0; }
+
+/* الخبرة العملية: خانة نص كبيرة + عدّادات السنة. */
+.sj-textarea { width: 100%; font: inherit; font-size: 15px; line-height: 22px; color: #0e2a44; border: 1px solid #e3dccd; border-radius: 10px; padding: 10px 12px; background: #fff; resize: vertical; min-height: 96px; }
+.sj-years { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.sj-stepper { display: flex; flex-direction: column; gap: 6px; }
+.sj-stepper-row { display: flex; align-items: center; gap: 6px; }
+.sj-stepper-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid #e3dccd; background: #fff; color: #0e2a44; font-size: 20px; line-height: 1; cursor: pointer; }
+.sj-stepper-select { flex: 1 1 auto; min-height: 44px; font: inherit; border-radius: 10px; border: 1px solid #e3dccd; padding: 0 10px; background: #fff; color: #0e2a44; }

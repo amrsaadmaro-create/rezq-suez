@@ -16,6 +16,9 @@ export type Profile = {
     experience: string;
     years: string;
     roles: string;
+    // فترة الخبرة: من سنة كذا لسنة كذا.
+    expFrom: string;
+    expTo: string;
     skills: string;
     languages: string;
     courses: string;
@@ -34,6 +37,8 @@ export const emptyProfile: Profile = {
     experience: '',
     years: '',
     roles: '',
+    expFrom: '',
+    expTo: '',
     skills: '',
     languages: '',
     courses: '',
@@ -228,7 +233,12 @@ export function applyMessage(profile: Profile, job: Job) {
         `الخبرة: ${experienceLine(profile)}`,
     );
     if (clean(profile.area)) lines.push(`السكن: ${clean(profile.area)}`);
-    if (clean(profile.roles)) lines.push('', 'الخبرة العملية:', clean(profile.roles));
+    const period = [clean(profile.expFrom), clean(profile.expTo)].filter(Boolean).join(' - ');
+    if (clean(profile.roles) || period) {
+        lines.push('', 'الخبرة العملية:');
+        if (period) lines.push(`الفترة: من سنة ${clean(profile.expFrom) || '—'} لسنة ${clean(profile.expTo) || '—'}`);
+        if (clean(profile.roles)) lines.push(clean(profile.roles));
+    }
     if (clean(profile.skills)) lines.push('', 'المهارات:', clean(profile.skills));
     if (clean(profile.languages)) lines.push('', 'اللغات:', clean(profile.languages));
     // الرسالة الجاهزة بتحتوي السيرة اللي التطبيق بناها، في قطعة واحدة، عشان
