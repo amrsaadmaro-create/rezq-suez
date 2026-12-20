@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { FileButton } from './kit';
-import { useLocalState } from './kit';
+import { FileButton, useLocalState } from './kit';
 
 // شاشة تعريف بتظهر أول مرة بس: تلات خطوات، كل خطوة عنوان كبير وفقرة قصيرة
 // وكارت محتوى، وزرارين تحت ورقم الخطوة، وزرار تخطي.
@@ -10,19 +9,15 @@ type Step = {
     title: string;
     lead: string;
     card: React.ReactNode;
+    bell?: boolean;
 };
 
 const STEPS: Step[] = [
     {
-        title: 'الإشعارات والتنبيهات',
-        lead: 'هنبلّغك أول ما تنزل وظيفة في مجالك أو منطقتك، وأول ما يتغير حال تقديمك.',
-        card: (
-            <ul className="on-list">
-                <li>وظيفة جديدة في مجالك أو منطقتك</li>
-                <li>تقديمك اتشاف أو اتقبل أو اترفض</li>
-                <li>رد الشركة عليك</li>
-            </ul>
-        ),
+        title: 'متنساش تفعّل الإشعارات عشان يوصلك كل جديد',
+        lead: 'عشان توصلك وظيفة جديدة في مجالك، وأول ما يتغير حال تقديمك.',
+        bell: true,
+        card: <NotificationChoices />,
     },
     {
         title: 'تتبّع تقديماتك بالكود',
@@ -48,6 +43,32 @@ const STEPS: Step[] = [
     },
 ];
 
+
+// خانتين اختيار بسيطة لتفعيل الإشعارات، والاختيار بيتحفظ على الجهاز.
+function NotificationChoices() {
+    const [newJobs, setNewJobs] = useLocalState<boolean>('rezq.notify.jobs.v1', true);
+    const [statusChanges, setStatusChanges] = useLocalState<boolean>('rezq.notify.status.v1', true);
+    return (
+        <div className="on-choices">
+            <label className="on-choice">
+                <input type="checkbox" checked={newJobs} onChange={(event) => setNewJobs(event.target.checked)} />
+                <span>
+                    <b>وظايف جديدة في مجالي</b>
+                    <em>هنبلّغك أول ما تنزل وظيفة تناسب مجالك ومنطقتك.</em>
+                </span>
+            </label>
+            <label className="on-choice">
+                <input type="checkbox" checked={statusChanges} onChange={(event) => setStatusChanges(event.target.checked)} />
+                <span>
+                    <b>تغيّر حالة تقديماتي</b>
+                    <em>لما شركة تشوف ملفك أو تقبلك أو ترفضك.</em>
+                </span>
+            </label>
+            <p className="on-fine">تقدر توقفهم أو تعدّلهم في أي وقت من «القائمة» ← «إعدادات الإشعارات».</p>
+        </div>
+    );
+}
+
 export function Onboarding() {
     const [done, setDone] = useLocalState<boolean>(KEY, false);
     const [step, setStep] = useState(0);
@@ -70,6 +91,14 @@ export function Onboarding() {
                     <button type="button" className="on-close" aria-label="تخطي" onClick={finish}>×</button>
                     <span className="on-step">{step + 1} / {STEPS.length}</span>
                 </div>
+                {current.bell ? (
+                    <div className="on-bell" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C9A227" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7" />
+                            <path d="M10.3 19a2 2 0 0 0 3.4 0" />
+                        </svg>
+                    </div>
+                ) : null}
                 <h2 className="on-title">{current.title}</h2>
                 <p className="on-lead">{current.lead}</p>
                 <div className="on-card">{current.card}</div>

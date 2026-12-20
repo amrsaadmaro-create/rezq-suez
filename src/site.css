@@ -724,3 +724,18 @@ body { padding: 0; }
     border-color: var(--rzq-navy);
     color: #ffffff;
 }
+
+/* خطوة الإشعارات في التعريف: جرس في دايرة فاتحة وخانتين اختيار. */
+.on-bell {
+    width: 76px; height: 76px; border-radius: 50%;
+    background: #fdf6e3; border: 1px solid #f0e2b8;
+    display: flex; align-items: center; justify-content: center;
+    margin: 6px auto 14px;
+}
+.on-choices { display: grid; gap: 14px; }
+.on-choice { display: flex; align-items: flex-start; gap: 12px; background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 12px; }
+.on-choice input { width: 24px; height: 24px; accent-color: var(--rzq-navy); margin-top: 2px; flex: 0 0 24px; }
+.on-choice span { display: flex; flex-direction: column; gap: 4px; }
+.on-choice b { font-size: 15px; color: var(--rzq-navy); }
+.on-choice em { font-style: normal; font-size: 13px; color: #6b7b8c; line-height: 20px; }
+.on-fine { margin: 4px 0 0; font-size: 12px; color: #7b8b9c; line-height: 18px; }
