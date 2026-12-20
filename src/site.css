@@ -336,3 +336,6 @@ body { margin: 0; padding: 12px; box-sizing: border-box; }
 .sj-hero-mid { min-width: 0; }
 .sj-hero .file-title { overflow-wrap: anywhere; }
 .sj-hero .file-refresh-when { white-space: normal; text-align: right; }
+
+/* حماية أخيرة: مفيش سكرول أفقي على الموبايل. */
+html, body { overflow-x: hidden; }
