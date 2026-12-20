@@ -25,10 +25,12 @@ import { Rating } from './Rating';
 import { Seekers } from './Seekers';
 import { Employer } from './Employer';
 import { canSuggest, foldArabic, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
+import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
+import { Menu } from './Menu';
 
 const ALL = 'الكل';
 
@@ -412,7 +414,14 @@ function JobsPage() {
     );
 }
 
-// الترتيب زي ما الشخص بيستخدم التطبيق: بياناته الأول، بعدها سيرته، وبعدها الوظايف.
+// الشريط السفلي: خمس عناصر بس، والباقي جوّه «القائمة».
+const BOTTOM = [
+    { path: '/', label: 'الرئيسية', icon: 'home' },
+    { path: '/jobs', label: 'الوظايف', icon: 'jobs' },
+    { path: '/seekers', label: 'شغلني', icon: 'plus', center: true },
+    { path: '/follow', label: 'تقديماتي', icon: 'docs' },
+];
+
 const TABS = [
     { path: '/register', label: 'بياناتي' },
     { path: '/cv', label: 'سيرتي' },
@@ -432,6 +441,12 @@ export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
     // التحديث بيسحب آخر قايمة الوظايف من غير ما يقفل التطبيق، وبيقول آخر مرة اتحدّثت امتى.
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [info, setInfo] = useState<{ title: string; body: string } | null>(null);
+    const [dark, setDark] = useLocalState<boolean>('rezq.dark.v1', false);
+    React.useEffect(() => {
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    }, [dark]);
     const [refreshing, setRefreshing] = useState(false);
     const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => getLastLoadedAt());
 
@@ -523,23 +538,54 @@ export function App() {
                     <CopyButton text={link} label="انسخ لينك التطبيق" />
                 </Callout>
             ) : null}
-            <nav className="sj-nav" aria-label="صفحات التطبيق">
-                {TABS.map((item) => (
+
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            <Rating />
+
+            <Menu
+                open={menuOpen}
+                onClose={() => setMenuOpen(false)}
+                onInfo={(title, body) => { setMenuOpen(false); setInfo({ title, body }); }}
+            />
+            {info ? (
+                <div className="menu-overlay" role="dialog" aria-modal="true" aria-label={info.title} onClick={() => setInfo(null)}>
+                    <div className="menu-sheet" onClick={(event) => event.stopPropagation()}>
+                        <div className="menu-grab" aria-hidden="true" />
+                        <h2 className="on-title" style={{ marginTop: 6 }}>{info.title}</h2>
+                        <p className="on-lead">{info.body}</p>
+                        <button type="button" className="menu-close" onClick={() => setInfo(null)}>تمام</button>
+                    </div>
+                </div>
+            ) : null}
+            <nav className="bottom-nav" aria-label="الشريط السفلي">
+                {BOTTOM.map((item) => (
                     <button
                         key={item.path}
                         type="button"
-                        className={tab === item.path ? 'sj-nav-link is-active' : 'sj-nav-link'}
-                        onClick={() => {
-                            setTab(item.path);
-                            window.scrollTo({ top: 0, behavior: 'auto' });
-                        }}
+                        className={`${tab === item.path ? 'bn is-on' : 'bn'}${item.center ? ' center' : ''}`}
+                        onClick={() => { setTab(item.path); window.scrollTo({ top: 0, behavior: 'auto' }); }}
                     >
-                        {item.label}
+                        <span className="bn-icon" aria-hidden="true">
+                            {item.icon === 'home' ? (
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10.5 12 4l8 6.5V20H4z" /></svg>
+                            ) : item.icon === 'jobs' ? (
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="7.4" width="18" height="12.4" rx="2" /><path d="M9 7.4V5.8A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.8v1.6" /></svg>
+                            ) : item.icon === 'plus' ? (
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#21180A" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                            ) : (
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="3.6" width="14" height="16.8" rx="2" /><path d="M8.6 9h6.8M8.6 13h6.8M8.6 17h4" /></svg>
+                            )}
+                        </span>
+                        <span className="bn-label">{item.label}</span>
                     </button>
                 ))}
+                <button type="button" className="bn" onClick={() => setMenuOpen(true)}>
+                    <span className="bn-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+                    </span>
+                    <span className="bn-label">القائمة</span>
+                </button>
             </nav>
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
-            <Rating />
         </FileCard>
     );
 }

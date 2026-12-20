@@ -739,3 +739,104 @@ body { padding: 0; }
 .on-choice b { font-size: 15px; color: var(--rzq-navy); }
 .on-choice em { font-style: normal; font-size: 13px; color: #6b7b8c; line-height: 20px; }
 .on-fine { margin: 4px 0 0; font-size: 12px; color: #7b8b9c; line-height: 18px; }
+
+/* شيت القائمة: سطور بسيطة، خط كبير، فواصل رفيعة. */
+.menu-overlay { position: fixed; inset: 0; background: rgba(14, 42, 68, 0.42); display: flex; align-items: flex-end; justify-content: center; z-index: 55; }
+.menu-sheet { width: 100%; max-width: 520px; max-height: 86vh; overflow-y: auto; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(14, 42, 68, 0.25); }
+.menu-grab { width: 44px; height: 4px; border-radius: 2px; background: #e3e7ec; margin: 6px auto 10px; }
+.menu-group { margin: 10px 0 4px; font-size: 12px; color: #7b8b9c; font-weight: 700; }
+.menu-row {
+    display: block; width: 100%; text-align: start; background: none; border: 0;
+    border-bottom: 1px solid var(--rzq-line); padding: 16px 4px; font: inherit;
+    font-size: 17px; font-weight: 600; color: var(--rzq-navy); cursor: pointer;
+}
+.menu-row:active { background: #f6f7f9; }
+.menu-close { width: 100%; margin-top: 14px; min-height: 48px; border-radius: 14px; border: 1.5px solid var(--rzq-navy); background: #fff; color: var(--rzq-navy); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* الشريط السفلي: خمس عناصر، الأوسط دايرة ذهبية مرتفعة. */
+.bottom-nav {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 4px;
+    background: #ffffff;
+    border-top: 1px solid var(--rzq-line);
+    border-radius: 18px 18px 0 0;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    margin: 18px -14px -28px;
+    box-shadow: 0 -6px 18px rgba(14, 42, 68, 0.08);
+    z-index: 40;
+}
+.bn {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    font: inherit;
+    font-size: 11px;
+    color: #7b8b9c;
+    cursor: pointer;
+}
+.bn.is-on { color: var(--rzq-navy); font-weight: 800; }
+.bn-icon { display: flex; align-items: center; justify-content: center; height: 26px; }
+.bn.center { margin-top: -26px; }
+.bn.center .bn-icon {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: var(--rzq-gold);
+    box-shadow: 0 8px 18px rgba(201, 162, 39, 0.35);
+}
+.bn.center .bn-label { margin-top: 2px; color: var(--rzq-navy); font-weight: 800; }
+
+/* الوضع الداكن: خلفية كحلي غامق، كروت أفتح درجة، نص فاتح، والذهبي والأزرق والأحمر مقروئين. */
+html[data-theme='dark'] {
+    --rzq-navy: #0B1F33;
+    --rzq-line: #1E3A55;
+    --rzq-bg: #0B1B2B;
+    --rzq-blue: #6FB0FF;
+    --rzq-red: #FF7A70;
+}
+html[data-theme='dark'] body { background: #0B1B2B; color: #E8EEF5; }
+html[data-theme='dark'] .file-card { color: #E8EEF5; }
+html[data-theme='dark'] .sj-card,
+html[data-theme='dark'] .sk-card,
+html[data-theme='dark'] .file-card .sj-cv,
+html[data-theme='dark'] .sj-ftable .sj-frow,
+html[data-theme='dark'] .sj-tile,
+html[data-theme='dark'] .sj-stepper,
+html[data-theme='dark'] .sj-skill-card,
+html[data-theme='dark'] .file-callout,
+html[data-theme='dark'] .menu-sheet,
+html[data-theme='dark'] .on-sheet,
+html[data-theme='dark'] .sj-nav,
+html[data-theme='dark'] .bottom-nav {
+    background: #14293D;
+    border-color: #1E3A55;
+    color: #E8EEF5;
+}
+html[data-theme='dark'] .sj-list .sj-title,
+html[data-theme='dark'] .file-group-label,
+html[data-theme='dark'] .file-label,
+html[data-theme='dark'] .sj-k,
+html[data-theme='dark'] .sj-v,
+html[data-theme='dark'] .on-title,
+html[data-theme='dark'] .menu-row { color: #E8EEF5; }
+html[data-theme='dark'] .sj-company,
+html[data-theme='dark'] .file-fact,
+html[data-theme='dark'] .on-lead,
+html[data-theme='dark'] .on-choice em { color: #9FB2C6; }
+html[data-theme='dark'] .sj-tag { background: #1B3348; color: #C7D6E5; }
+html[data-theme='dark'] .file-card input,
+html[data-theme='dark'] .file-card select,
+html[data-theme='dark'] .file-card textarea,
+html[data-theme='dark'] .sj-skill-input { background: #0F2233; border-color: #24445F; color: #E8EEF5; }
+html[data-theme='dark'] .sj-tile-count { background: #1B3348; color: var(--rzq-blue); }
+html[data-theme='dark'] .sj-tile.is-on { background: #1D4E7A; border-color: #2A6EA8; }
+html[data-theme='dark'] .on-card { background: #14293D; border-color: #24445F; }
+html[data-theme='dark'] .on-choice { background: #0F2233; border-color: #24445F; }
+html[data-theme='dark'] .menu-row { border-bottom-color: #1E3A55; }
