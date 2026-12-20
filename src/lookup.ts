@@ -258,6 +258,7 @@ export type SheetJob = {
     salary?: string;
     req?: string;
     date?: string;
+    posted?: string;
     category?: string;
 };
 

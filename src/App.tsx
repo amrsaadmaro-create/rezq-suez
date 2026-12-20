@@ -435,17 +435,6 @@ function JobsPage({ home }: { home?: boolean }) {
 
     const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
 
-    if (openJob) {
-        return (
-            <JobPage
-                jobId={openJob}
-                onBack={() => setOpenJob(null)}
-                apps={apps}
-                onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
-            />
-        );
-    }
-
     // الرئيسية: منطقة الشخص من «بياناتي»، ولو مفيش تبقى السويس.
     const myArea = profile.area && (AREA_LIST as readonly string[]).includes(profile.area) ? profile.area : 'السويس';
     const nearby = useMemo(
@@ -471,6 +460,19 @@ function JobsPage({ home }: { home?: boolean }) {
         setCategory(ALL);
         setEdu(ALL);
         setSalaryOnly(ALL);
+    }
+
+    // صفحة الوظيفة بعد كل الـhooks: أي return قبل hook بيخلّي ترتيب الـhooks
+    // يتغيّر، والصفحة كانت بتقع فاضية لما حد يفتح وظيفة.
+    if (openJob) {
+        return (
+            <JobPage
+                jobId={openJob}
+                onBack={() => setOpenJob(null)}
+                apps={apps}
+                onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
+            />
+        );
     }
 
     return (

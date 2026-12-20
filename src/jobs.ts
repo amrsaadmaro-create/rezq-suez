@@ -496,7 +496,8 @@ export function mapSheetJob(row: any): Job | null {
     // تتشال. الوظيفة نفسها متتحذفش أبدًا بسبب المكان.
     const rawPlace = String(row.place || '').trim();
     const place = (AREA_LIST as readonly string[]).includes(rawPlace) ? rawPlace : PLACE_UNKNOWN;
-    const rawDate = String(row.date || '');
+    // تاريخ النشر الحقيقي للإعلان لو موجود، وإلا تاريخ الإضافة.
+    const rawDate = String(row.posted || row.date || '');
     // طريقة التقديم بتتقرا من كل خانات الصف: خانة التواصل، الموبايل، الإيميل،
     // وكمان الشروط (كتير من الصفوف بيحطوا «التقديم: …» جوه الشروط). من غير كده
     // كان الزرار بيطلع من غير أي طريقة تقديم.

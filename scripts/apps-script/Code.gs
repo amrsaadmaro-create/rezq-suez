@@ -379,28 +379,60 @@ function findJobSheet() {
     return book().getSheetByName(JOB_TAB);
 }
 
+// أعمدة تاب الوظايف بتتقرا بالاسم مش بالحرف: لو اتضاف عمود جديد أو اتحرك
+// عمود، القراية بتفضل صح. «طريقة التقديم» و«تاريخ نشر الإعلان» في آخر الشيت.
+function jobColumns(tab) {
+    var last = Math.max(tab.getLastColumn(), 16);
+    var head = tab.getRange(1, 1, 1, last).getValues()[0].map(function (h) { return String(h || '').trim(); });
+    function find(names, fallback) {
+        for (var i = 0; i < names.length; i += 1) {
+            var at = head.indexOf(names[i]);
+            if (at >= 0) return at;
+        }
+        return fallback;
+    }
+    return {
+        width: last,
+        time: find(['التاريخ والوقت'], 0),
+        ref: find(['المرجع'], 1),
+        company: find(['اسم الشركة'], 2),
+        phone: find(['الموبايل'], 4),
+        email: find(['الإيميل', 'الايميل'], 5),
+        title: find(['الوظيفة'], 6),
+        place: find(['المكان'], 7),
+        salary: find(['الراتب'], 8),
+        req: find(['الشروط'], 9),
+        category: find(['المجال'], 12),
+        publish: find(['حالة النشر'], 13),
+        contact: find(['طريقة التقديم', 'التواصل'], 14),
+        posted: find(['تاريخ نشر الإعلان'], 15)
+    };
+}
+
 function listJobs() {
     var tab = findJobSheet();
     if (!tab) return { ok: false, error: 'no-tab', tab: JOB_TAB, jobs: [] };
     ensureJobHeaders(tab);
+    var col = jobColumns(tab);
     var out = [];
     if (tab.getLastRow() >= 2) {
-        var rows = tab.getRange(2, 1, tab.getLastRow() - 1, 14).getValues();
+        var rows = tab.getRange(2, 1, tab.getLastRow() - 1, col.width).getValues();
         for (var i = 0; i < rows.length; i += 1) {
-            var publish = String(rows[i][13] || '').trim();
+            var publish = String(rows[i][col.publish] || '').trim();
             if (publish !== 'منشورة') continue;
             out.push({
-                ref: String(rows[i][1] || ''),
-                company: String(rows[i][2] || ''),
-                contact: String(rows[i][3] || ''),
-                phone: String(rows[i][4] || ''),
-                email: String(rows[i][5] || ''),
-                title: String(rows[i][6] || ''),
-                place: String(rows[i][7] || ''),
-                salary: String(rows[i][8] || ''),
-                req: String(rows[i][9] || ''),
-                date: String(rows[i][0] || ''),
-                category: String(rows[i][12] || '')
+                ref: String(rows[i][col.ref] || ''),
+                company: String(rows[i][col.company] || ''),
+                contact: String(rows[i][col.contact] || ''),
+                phone: String(rows[i][col.phone] || ''),
+                email: String(rows[i][col.email] || ''),
+                title: String(rows[i][col.title] || ''),
+                place: String(rows[i][col.place] || ''),
+                salary: String(rows[i][col.salary] || ''),
+                req: String(rows[i][col.req] || ''),
+                date: String(rows[i][col.time] || ''),
+                posted: String(rows[i][col.posted] || ''),
+                category: String(rows[i][col.category] || '')
             });
         }
     }
