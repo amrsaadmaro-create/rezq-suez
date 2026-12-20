@@ -12,3 +12,10 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .sj-nav { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #e3dccd; margin: 0 0 14px; }
 .sj-nav-link { flex: 0 0 auto; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 10px 8px; font: inherit; font-size: 14px; color: rgba(14,42,68,.6); cursor: pointer; }
 .sj-nav-link.is-active { color: #0e2a44; border-bottom-color: #0e2a44; }
+
+/* رسالة «مفيش وظايف» بتتكتب بالأحمر عشان تبان على طول. */
+.sj-empty-red {
+    color: #b3261e;
+    font-weight: 700;
+    margin: 0 0 8px;
+}

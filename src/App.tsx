@@ -251,7 +251,7 @@ function JobsPage() {
 
             <Group label="الفلترة" heading>
                 <div className="sj-filter">
-                    <TextField label="ابحث بكلمة" value={query} onChange={setQuery} />
+                    <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
                     <Chips label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} onChange={setArea} />
                     <Chips label="المجال" options={categories} value={category} onChange={setCategory} />
                     <Chips label="المؤهل" options={edus} value={edu} onChange={setEdu} />
@@ -272,9 +272,12 @@ function JobsPage() {
 
             <Group label="الوظائف" heading>
                 {visible.length === 0 ? (
-                    <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
-                        جرّب تختار «الكل» في المنطقة أو المجال أو المؤهل، أو تمسح كلمة البحث.
-                    </Callout>
+                    <>
+                        <p className="sj-empty-red">مفيش وظايف متاحة في المجال ده دلوقتي</p>
+                        <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
+                            جرّب تختار «الكل» في المنطقة أو المجال أو المؤهل، أو تمسح كلمة البحث.
+                        </Callout>
+                    </>
                 ) : (
                     <div className="sj-list">
                         {visible.map((job) => (
