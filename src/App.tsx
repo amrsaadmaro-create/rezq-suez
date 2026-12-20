@@ -160,16 +160,8 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
                 </div>
                 <div className="sj-fact">
-                    <span className="sj-k">المؤهل والخبرة</span>
-                    <span className="sj-v">{job.req}</span>
-                </div>
-                <div className="sj-fact">
-                    <span className="sj-k">طريقة التقديم</span>
-                    <span className="sj-v">{job.apply}</span>
-                </div>
-                <div className="sj-fact">
-                    <span className="sj-k">النشر والتحقق</span>
-                    <span className="sj-v">نُشر {job.postedLabel} · آخر تحقق {checkedOf(job).label}</span>
+                    <span className="sj-k">آخر تحقق</span>
+                    <span className="sj-v">{checkedOf(job).label}</span>
                 </div>
             </div>
             <div className="sj-actions">
@@ -179,9 +171,6 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>
                 )}
                 <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>
-                <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
-                <span className="sj-source">المصدر: {job.sourceName}</span>
-                {asked ? <span className="sj-source">هنراجع الإعلان تاني ونحدّثه. الزر مش معناه إن الوظيفة لسه شغالة.</span> : null}
             </div>
         </article>
     );

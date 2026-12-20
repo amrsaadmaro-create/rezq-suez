@@ -426,3 +426,180 @@ html, body { overflow-x: hidden; }
 .sj-stepper .file-label { margin-bottom: 6px; display: block; }
 .sj-stepper-value { flex: 1 1 auto; text-align: center; font-weight: 700; font-size: 15px; color: #0e2a44; }
 .sj-years { gap: 12px; }
+
+/* ============================================================
+   الشكل الاحترافي: خلفية فاتحة نضيفة، كروت بيضا بحدود ناعمة وظل خفيف،
+   مسافات واسعة، أيقونات كبيرة في مربعات، وبانر واحد قوي فوق.
+   الهوية كحلي وذهبي زي ما هي.
+   ============================================================ */
+:root {
+    --rzq-navy: #0e2a44;
+    --rzq-gold: #c9a227;
+    --rzq-line: #eef0f3;
+    --rzq-bg: #f6f7f9;
+}
+html, body { background: var(--rzq-bg); }
+body { padding: 0; }
+
+/* الحاوية الرئيسية */
+.file-card {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 14px 14px 28px;
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+/* البانر الواحد فوق */
+.file-header.sj-hero,
+.file-header {
+    background: linear-gradient(160deg, #12324f 0%, #0e2a44 60%, #0b2135 100%);
+    border-radius: 20px;
+    padding: 18px 16px;
+    box-shadow: 0 6px 18px rgba(14, 42, 68, 0.18);
+    margin-bottom: 6px;
+}
+.file-header .file-title { color: #ffffff; font-weight: 800; letter-spacing: 0; }
+.file-header .file-fact { color: rgba(255, 255, 255, 0.72); }
+.file-count {
+    background: var(--rzq-gold);
+    color: #21180a;
+    border: 0;
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-weight: 800;
+}
+.file-refresh-btn {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 12px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-weight: 700;
+}
+
+/* شريط التابات */
+.sj-nav {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 6px;
+    margin: 12px 0 18px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+    border: 1px solid var(--rzq-line);
+    gap: 4px;
+}
+.sj-nav-link {
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5b6b7c;
+    min-height: 42px;
+}
+.sj-nav-link.is-active { background: var(--rzq-navy); color: #ffffff; }
+
+/* العناوين */
+.file-group { margin-bottom: 22px; }
+.file-group-label {
+    font-size: 19px;
+    line-height: 27px;
+    font-weight: 800;
+    color: var(--rzq-navy);
+    margin: 4px 0 12px;
+}
+
+/* الكروت */
+.sj-card, .sk-card, .file-card .sj-cv {
+    background: #ffffff;
+    border: 1px solid var(--rzq-line);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+    padding: 14px;
+}
+.sj-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #f1f4f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--rzq-navy);
+    flex: 0 0 40px;
+}
+.sj-card-icon svg { width: 22px; height: 22px; }
+
+/* النصوص جوه الكارت */
+.sj-list .sj-title { font-size: 15px; font-weight: 800; color: var(--rzq-navy); }
+.sj-list .sj-company { font-size: 12px; color: #6b7b8c; }
+.sj-tag {
+    background: #f4f6f9;
+    border: 0;
+    color: #45596d;
+    border-radius: 9px;
+    font-size: 11px;
+    padding: 4px 9px;
+}
+.sj-status { border-radius: 9px; font-weight: 700; }
+.sj-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sj-k { color: #7b8b9c; font-size: 12px; }
+.sj-v { color: var(--rzq-navy); font-size: 12px; font-weight: 600; text-align: left; }
+
+/* الأزرار */
+.sj-btn, .file-card button.sj-btn, .sj-actions button {
+    border-radius: 12px;
+    min-height: 44px;
+    font-weight: 700;
+    font-size: 14px;
+}
+.sj-link { color: var(--rzq-navy); font-weight: 700; }
+
+/* الحقول */
+.file-card input, .file-card select, .file-card textarea {
+    background: #ffffff;
+    border: 1px solid #e3e7ec;
+    border-radius: 12px;
+    min-height: 46px;
+    font-size: 15px;
+    color: var(--rzq-navy);
+    padding: 0 12px;
+}
+.file-card textarea { padding: 10px 12px; min-height: 100px; }
+.file-label { color: var(--rzq-navy); font-weight: 700; font-size: 13px; }
+
+/* التنبيهات: كارت أبيض بشريط دهبي، من غير ألوان صارخة */
+.file-callout {
+    background: #ffffff;
+    border: 1px solid var(--rzq-line);
+    border-inline-start: 4px solid var(--rzq-gold);
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    padding: 14px;
+}
+.file-callout .file-callout-title { color: var(--rzq-navy); font-weight: 800; }
+
+/* الفلترة ككروت نضيفة */
+.sj-ftable { gap: 10px; }
+.sj-ftable .sj-frow,
+.sj-ftable.two-col .sj-frow {
+    background: #ffffff;
+    border: 1px solid var(--rzq-line);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    min-height: 48px;
+    padding: 12px 12px;
+}
+.sj-ftable .sj-frow.is-on,
+.sj-ftable.two-col .sj-frow.is-on {
+    background: var(--rzq-navy);
+    border-color: var(--rzq-navy);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(14, 42, 68, 0.18);
+}
+.sj-frow-count { color: var(--rzq-navy); font-weight: 800; }
+.sj-ftable .sj-frow.is-on .sj-frow-count { color: var(--rzq-gold); }
+
+/* كروت المهارات */
+.sj-skill-card { border-radius: 12px; border-color: var(--rzq-line); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
+.sj-stepper { background: #ffffff; border-color: var(--rzq-line); box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
