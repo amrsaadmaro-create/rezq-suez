@@ -56,22 +56,40 @@ const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'غير محدد'
 // التقديم مجاني في النسخة الأولى. بوابة الدفع (50 جنيه) بتتحط في مكان واحد:
 // في صفحة الوظيفة قبل خطوات التقديم. الكارت والفلترة مش محتاجين أي تغيير وقتها.
 
-function Chips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (next: string) => void }) {
+function FilterTable({
+    label,
+    options,
+    value,
+    counts,
+    onChange,
+}: {
+    label: string;
+    options: string[];
+    value: string;
+    counts: Record<string, number>;
+    onChange: (next: string) => void;
+}) {
+    // الفلتر جدول صفوف: اسم الاختيار في اليمين وعدد وظايفه في الشمال، مش صناديق.
     return (
         <div className="sj-field">
             <span className="sj-label">{label}</span>
-            <div className="sj-chips" role="group" aria-label={label}>
-                {options.map((option) => (
-                    <button
-                        key={option}
-                        type="button"
-                        aria-pressed={value === option}
-                        className={value === option ? 'sj-chip is-on' : 'sj-chip'}
-                        onClick={() => onChange(option)}
-                    >
-                        {option}
-                    </button>
-                ))}
+            <div className="sj-ftable" role="group" aria-label={label}>
+                {options.map((option) => {
+                    const on = value === option;
+                    return (
+                        <button
+                            key={option}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            className={on ? 'sj-frow is-on' : 'sj-frow'}
+                            onClick={() => onChange(option)}
+                        >
+                            <span className="sj-frow-name">{option}</span>
+                            <span className="sj-frow-count">{counts[option] ?? 0}</span>
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );
@@ -182,17 +200,76 @@ function JobsPage() {
     const categories = useMemo(() => categoryList(allJobs), [allJobs]);
     const total = numbered.length;
 
-    const visible = useMemo(() => {
-        const terms = foldArabic(query).split(' ').filter(Boolean);
-        return numbered.filter((job) => {
-            if (area !== ALL && !job.areas.includes(area as any)) return false;
-            if (category !== ALL && job.category !== category) return false;
-            if (edu !== ALL && job.edu !== edu) return false;
-            if (salaryOnly !== ALL && !job.salaryKnown) return false;
-            if (terms.length === 0) return true;
-            const hay = foldArabic([job.title, job.company, job.category, job.req, areaText(job), job.salary].join(' '));
-            return terms.every((term) => hay.includes(term));
-        });
+    const terms = useMemo(() => foldArabic(query).split(' ').filter(Boolean), [query]);
+
+    // شرط واحد لكل وظيفة، وبنستخدمه في الفلترة وفي عدّ الوظايف جنب كل اختيار،
+    // عشان الأرقام تبقى صادقة مع باقي الفلاتر اللي مختارة.
+    function matches(job: Job, skip?: 'area' | 'category' | 'edu' | 'salary') {
+        if (skip !== 'area' && area !== ALL && !job.areas.includes(area as any)) return false;
+        if (skip !== 'category' && category !== ALL && job.category !== category) return false;
+        if (skip !== 'edu' && edu !== ALL && job.edu !== edu) return false;
+        if (skip !== 'salary' && salaryOnly !== ALL && !job.salaryKnown) return false;
+        if (terms.length === 0) return true;
+        const hay = foldArabic([job.title, job.company, job.category, job.req, areaText(job), job.salary].join(' '));
+        return terms.every((term) => hay.includes(term));
+    }
+
+    const visible = useMemo(
+        () => numbered.filter((job) => matches(job)),
+        [numbered, query, area, category, edu, salaryOnly],
+    );
+
+    const areaCounts = useMemo(() => {
+        const out: Record<string, number> = {};
+        for (const option of [ALL, ...AREA_LIST]) out[option] = 0;
+        for (const job of numbered) {
+            if (!matches(job, 'area')) continue;
+            out[ALL] += 1;
+            for (const name of job.areas) if (name in out) out[name] += 1;
+        }
+        return out;
+    }, [numbered, query, area, category, edu, salaryOnly]);
+
+    const categoryCounts = useMemo(() => {
+        const out: Record<string, number> = {};
+        for (const option of categories) out[option] = 0;
+        for (const job of numbered) {
+            if (!matches(job, 'category')) continue;
+            out[ALL] += 1;
+            if (job.category in out) out[job.category] += 1;
+        }
+        return out;
+    }, [numbered, categories, query, area, category, edu, salaryOnly]);
+
+    const eduCounts = useMemo(() => {
+        const out: Record<string, number> = {};
+        for (const option of edus) out[option] = 0;
+        for (const job of numbered) {
+            if (!matches(job, 'edu')) continue;
+            out[ALL] += 1;
+            if (job.edu in out) out[job.edu] += 1;
+        }
+        return out;
+    }, [numbered, query, area, category, edu, salaryOnly]);
+
+    // نتايج البحث على مستوى المجال: بتظهر كروت في صف أفقي فوق الفلتر،
+    // عشان اللي بيدوّر بكلمة يشوف المجالات المطابقة على طول ويختار منها.
+    const matchedFields = useMemo(() => {
+        if (terms.length === 0) return [];
+        return categories
+            .filter((name) => name !== ALL)
+            .map((name) => ({ name, count: categoryCounts[name] ?? 0 }))
+            .filter((item) => item.count > 0 && (terms.every((term) => foldArabic(item.name).includes(term)) || item.count > 0));
+    }, [categories, categoryCounts, terms]);
+
+    const salaryCounts = useMemo(() => {
+        const out: Record<string, number> = { [ALL]: 0, 'براتب مذكور فقط': 0 };
+        for (const job of numbered) {
+            if (!matches(job, 'salary')) continue;
+            out[ALL] += 1;
+            if (job.salaryKnown) out['براتب مذكور فقط'] += 1;
+        }
+        return out;
     }, [numbered, query, area, category, edu, salaryOnly]);
 
     const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
@@ -252,13 +329,30 @@ function JobsPage() {
             <Group label="الفلترة" heading>
                 <div className="sj-filter">
                     <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
-                    <Chips label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} onChange={setArea} />
-                    <Chips label="المجال" options={categories} value={category} onChange={setCategory} />
-                    <Chips label="المؤهل" options={edus} value={edu} onChange={setEdu} />
-                    <Chips
+                    {matchedFields.length > 0 ? (
+                        <div className="sj-fieldrow" role="group" aria-label="مجالات مطابقة للبحث">
+                            {matchedFields.map((item) => (
+                                <button
+                                    key={item.name}
+                                    type="button"
+                                    aria-pressed={category === item.name}
+                                    className={category === item.name ? 'sj-fcard is-on' : 'sj-fcard'}
+                                    onClick={() => setCategory(category === item.name ? ALL : item.name)}
+                                >
+                                    <span className="sj-fcard-name">{item.name}</span>
+                                    <span className="sj-fcard-count">{item.count} وظيفة</span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} />
+                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} />
+                    <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} />
+                    <FilterTable
                         label="الراتب"
                         options={[ALL, 'براتب مذكور فقط']}
                         value={salaryOnly}
+                        counts={salaryCounts}
                         onChange={setSalaryOnly}
                     />
                 </div>
