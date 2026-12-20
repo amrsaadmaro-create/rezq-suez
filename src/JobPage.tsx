@@ -246,7 +246,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                             <ButtonLink href={`tel:${channel.phone}`} variant="primary" compact>كلّم الرقم</ButtonLink>
                             <ButtonLink href={waLink(channel.phone, message)} variant="primary" compact>ابعتها واتساب</ButtonLink>
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
-                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
                         </div>
                     </>
                 ) : channel.kind === 'email' ? (
@@ -257,7 +256,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         <div className="sj-actions">
                             <ButtonLink href={mailLink(channel.address, subject, message)} variant="primary" compact>افتح الإيميل</ButtonLink>
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
-                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
                         </div>
                     </>
                 ) : (
@@ -268,7 +266,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         <div className="sj-actions">
                             <ButtonLink href={job.sourceUrl} variant="primary" compact>افتح الإعلان الأصلي</ButtonLink>
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
-                            <CopyButton text={cvText(profile)} label="انسخ السيرة بس" />
                         </div>
                     </>
                 )}
