@@ -198,11 +198,13 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         { label: 'طريقة التقديم', value: job.apply },
                     ]}
                 />
-                <Rows>
-                    <Row name={job.sourceName} value={job.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]} />
-                </Rows>
+                {job.sourceIsSheet ? null : (
+                    <Rows>
+                        <Row name={job.sourceName} value={job.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]} />
+                    </Rows>
+                )}
                 <div className="sj-actions">
-                    <ButtonLink href={job.sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>
+                    {job.sourceIsSheet ? null : <ButtonLink href={job.sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
                     <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
                     <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
                 </div>

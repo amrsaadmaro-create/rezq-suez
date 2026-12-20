@@ -221,7 +221,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 ) : (
                     <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>
                 )}
-                <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>
+                {job.sourceIsSheet ? null : <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>}
             </div>
         </article>
     );
@@ -678,6 +678,7 @@ export function App() {
     React.useEffect(() => {
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     }, [dark]);
+    const lastLoadedRef = useRef<Date | null>(null);
     const [refreshing, setRefreshing] = useState(false);
     const [refreshFailed, setRefreshFailed] = useState(false);
     // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
@@ -712,6 +713,7 @@ export function App() {
             if (count > 0 || sheetRows !== null) {
                 const now = new Date();
                 setRefreshedAt(now);
+                lastLoadedRef.current = now;
                 setRefreshFailed(false);
                 try {
                     window.localStorage.setItem('rezq.lastrefresh.v1', String(now.getTime()));
@@ -735,6 +737,20 @@ export function App() {
         if (autoLoaded.current) return;
         autoLoaded.current = true;
         void refreshNow();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // لو التطبيق كان مفتوح في الخلفية ورجع للشاشة، بنقرا الشيت تاني لو آخر قراءة
+    // بقالها أكتر من ١٠ دقايق. من غير كده اللي بيرجع للتطبيق بيفضل على بيانات قديمة.
+    useEffect(() => {
+        function onVisible() {
+            if (document.visibilityState !== 'visible') return;
+            const last = lastLoadedRef.current;
+            if (last && Date.now() - last.getTime() < 10 * 60 * 1000) return;
+            void refreshNow();
+        }
+        document.addEventListener('visibilitychange', onVisible);
+        return () => document.removeEventListener('visibilitychange', onVisible);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

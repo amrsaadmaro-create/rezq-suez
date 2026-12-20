@@ -54,6 +54,9 @@ export type Job = {
     // القديم بدل ما نكتب إننا تحققنا منها وإحنا ما شفناهاش.
     checkedLabel?: string;
     checkedIso?: string;
+    // الوظايف اللي مصدرها شيت الشركات نفسه: مفيش صفحة إعلان عامة نبعتها للناس،
+    // فبنخفي لينك المصدر بدل ما نوديهم على شيت مش متاح لهم.
+    sourceIsSheet?: boolean;
 };
 
 export const CHECKED = '20 ديسمبر 2026';
@@ -504,6 +507,7 @@ export function mapSheetJob(row: any): Job | null {
         sourceUrl: SHEET_SOURCE,
         cta: 'قدّم من التطبيق',
         status: 'open',
+        sourceIsSheet: true,
     };
 }
 
