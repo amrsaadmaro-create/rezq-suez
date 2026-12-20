@@ -339,36 +339,7 @@ function JobsPage() {
 
     return (
         <>
-            <Group label="تقديم من جوه التطبيق">
-                <Callout title="سجّل مرة واحدة، وقدّم على أي وظيفة" tone="note">
-                    بياناتك وسيرتك الذاتية بيتكتبوا مرة واحدة، وكل وظيفة ليها صفحة فيها خطوات التقديم: راجع بياناتك، ابعت الرسالة على إيميل الشركة أو رقمها اللي في الإعلان، وسجّل إنك قدّمت. <button type="button" className="sj-link" onClick={() => go('/register')}>سجّل بياناتك</button>
-                </Callout>
-            </Group>
-
-            {canSuggest(profile) ? (
-                <Group label="مناسب ليك" heading>
-                    {suggestions.length === 0 ? (
-                        <Callout title="مفيش وظيفة مناسبة دلوقتي" tone="note">
-                            كل الوظايف المفتوحة إما قدّمت عليها أو مش مناسبة لبياناتك. القايمة تحت فيها كل الوظايف.
-                        </Callout>
-                    ) : (
-                        <>
-                            <p className="sj-count"><span>مرتّبة على حسب مؤهلك ومجالك وسكنك</span></p>
-                            <div className="sj-list">
-                                {suggestions.map(({ job, reasons }) => (
-                                    <JobCard key={`fit-${job.id}`} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} reasons={reasons} />
-                                ))}
-                            </div>
-                        </>
-                    )}
-                </Group>
-            ) : (
-                <Group label="مناسب ليك" heading>
-                    <Callout title="سجّل بياناتك عشان نرشّح لك" tone="note">
-                        لما تكتب مؤهلك ومجالك وسكنك، التطبيق بيرشّح لك الوظايف المناسبة ويقول لك كل وظيفة مناسبة ليه. <button type="button" className="sj-link" onClick={() => go('/register')}>سجّل بياناتك</button>
-                    </Callout>
-                </Group>
-            )}
+            
 
             <Group label="الفلترة" heading>
                 <div className="sj-filter">

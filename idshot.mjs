@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu','--font-render-hinting=none']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:1240, height:1000, deviceScaleFactor:2 });
+await p.goto('file:///tmp/identity/identity.html', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.screenshot({ path:'/tmp/identity/identity-sheet.png', fullPage:true });
+const dims = await p.evaluate(()=>({w:document.body.scrollWidth,h:document.body.scrollHeight}));
+console.log(JSON.stringify(dims));
+await b.close();
