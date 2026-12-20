@@ -1,41 +1,30 @@
 import React, { useState } from 'react';
 import { Callout, Caption, ChoiceRow, FileButton, Group, Text, TextField } from './kit';
-import { AREA_LIST } from './jobs';
+import { FIELD_LIST } from './jobs';
 import { postToInbox, stampRef } from './send';
+import { employerByPhone, saveEmployerJob, EmployerJob } from './lookup';
 import { clean, phoneDigits } from './store';
 
 // قسم الشركات: الشركة بتنشر وظيفتها مجانًا من هنا، والإعلان بيتراجع قبل النشر.
 // المتقدمين على الوظيفة بياناتهم بتوصل لإدارة التطبيق، وبتتبعت للشركة على إيميلها.
 // مفيش رسوم ومفيش عمولة على التعيين.
 
-const METHODS = ['إيميل الشركة', 'تليفون الشركة'];
-
 type Form = {
     company: string;
-    contact: string;
+    publisher: string;
     phone: string;
     email: string;
     title: string;
-    area: string;
-    salary: string;
-    req: string;
-    openings: string;
-    method: string;
-    methodValue: string;
+    category: string;
 };
 
 const emptyForm: Form = {
     company: '',
-    contact: '',
+    publisher: '',
     phone: '',
     email: '',
     title: '',
-    area: '',
-    salary: '',
-    req: '',
-    openings: '',
-    method: METHODS[0],
-    methodValue: '',
+    category: FIELD_LIST[0],
 };
 
 function stamp(at: Date) {
@@ -46,13 +35,9 @@ function stamp(at: Date) {
 function missing(form: Form) {
     const gaps: string[] = [];
     if (!clean(form.company)) gaps.push('اسم الشركة');
-    if (!clean(form.contact)) gaps.push('اسم المسؤول');
-    if (phoneDigits(form.phone).length < 10) gaps.push('رقم موبايل صح للمسؤول');
-    if (!clean(form.email) || !clean(form.email).includes('@')) gaps.push('إيميل المسؤول');
+    if (phoneDigits(form.phone).length < 10) gaps.push('رقم موبايل صح');
     if (!clean(form.title)) gaps.push('اسم الوظيفة');
-    if (!form.area) gaps.push('المنطقة');
-    if (!clean(form.req)) gaps.push('الشروط والمتطلبات');
-    if (!clean(form.methodValue)) gaps.push(form.method === METHODS[0] ? 'إيميل التقديم' : 'رقم التقديم');
+    if (!form.category) gaps.push('المجال');
     return gaps;
 }
 
@@ -62,6 +47,11 @@ export function Employer() {
     const [error, setError] = useState('');
     const [done, setDone] = useState('');
     const [asked, setAsked] = useState({ company: '', title: '', email: '' });
+    // شاشة الشركة: بنفتحها بموبايل صاحب الشركة، وبنعرض وظايفه والمتقدمين على كل واحدة.
+    const [companyPhone, setCompanyPhone] = useState('');
+    const [companyJobs, setCompanyJobs] = useState<EmployerJob[]>([]);
+    const [companyBusy, setCompanyBusy] = useState(false);
+    const [companyNote, setCompanyNote] = useState('');
     const [askedDone, setAskedDone] = useState('');
     const [askedBusy, setAskedBusy] = useState(false);
 
@@ -80,33 +70,61 @@ export function Employer() {
         setBusy(true);
         const at = new Date();
         const ref = stampRef('RZ-EMP', phoneDigits(form.phone), at);
+        // الوظيفة بتتحفظ في الشيت مربوط بموبايل صاحب الشركة، وبتوصل للإدارة كإيميل كمان.
+        const sheetSaved = await saveEmployerJob({
+            ref,
+            company: clean(form.company),
+            contact: clean(form.publisher),
+            phone: phoneDigits(form.phone),
+            email: clean(form.email),
+            title: clean(form.title),
+            place: form.category,
+            date: stamp(at),
+        });
         const result = await postToInbox(
             {
                 'المرجع': ref,
                 'نوع الطلب': 'وظيفة جديدة من شركة',
                 'اسم الشركة': clean(form.company),
-                'المسؤول': clean(form.contact),
-                'موبايل المسؤول': phoneDigits(form.phone),
-                'إيميل المسؤول': clean(form.email),
+                'ناشر الوظيفة': clean(form.publisher) || 'غير مذكور',
+                'الموبايل أو الواتساب': phoneDigits(form.phone),
+                'الإيميل': clean(form.email) || 'غير مذكور',
                 'الوظيفة': clean(form.title),
-                'المنطقة': form.area,
-                'الراتب': clean(form.salary) || 'غير مذكور',
-                'الشروط والمتطلبات': clean(form.req),
-                'العدد المطلوب': clean(form.openings) || 'غير مذكور',
-                'طريقة التقديم': form.method,
-                'بيانات التقديم': clean(form.methodValue),
+                'المجال': form.category,
                 'التاريخ': stamp(at),
             },
             `وظيفة جديدة من شركة — ${clean(form.company)} — ${clean(form.title)}`,
-            clean(form.email),
+            clean(form.email) || undefined,
         );
         setBusy(false);
-        if (result.ok) {
-            setDone('وصلتنا. هنراجع الإعلان، ولو محتاجين أي توضيح هنكلمك على الرقم اللي كتبته. بعد ما ينشر، كل واحد يقدّم عليه بياناته تروحلك على إيميلك.');
+        if (result.ok && sheetSaved.ok) {
+            setDone('وصلتنا. هنراجع الإعلان، ولو محتاجين أي توضيح هنكلمك على الرقم اللي كتبته. بعد ما ينشر، تقدر تفتح «وظايفي والمتقدمين» بنفس الرقم وتشوف كل واحد قدّم.');
             setForm(emptyForm);
+            setCompanyPhone(phoneDigits(form.phone));
         } else {
             setError(result.message || 'الإرسال مامشيش. جرّب تاني بعد شوية.');
         }
+    }
+
+    async function openCompany() {
+        const digits = phoneDigits(companyPhone);
+        if (digits.length < 10) {
+            setCompanyNote('اكتب رقم الموبايل اللي نشرت بيه.');
+            setCompanyJobs([]);
+            return;
+        }
+        setCompanyBusy(true);
+        setCompanyNote('');
+        const result = await employerByPhone(digits);
+        setCompanyBusy(false);
+        setCompanyJobs(result.jobs);
+        setCompanyNote(
+            result.ok
+                ? result.jobs.length === 0
+                    ? 'مفيش وظايف منشورة بالرقم ده لسه.'
+                    : ''
+                : 'معرفناش نجيب الوظايف دلوقتي. جرّب تاني بعد شوية.',
+        );
     }
 
     async function askApplicants() {
@@ -143,29 +161,23 @@ export function Employer() {
             <Group label="بيانات الوظيفة" heading>
                 <div className="sj-form">
                     <TextField label="اسم الشركة (مطلوب)" value={form.company} onChange={(value) => set('company', value)} />
-                    <TextField label="اسم المسؤول عن التوظيف (مطلوب)" value={form.contact} onChange={(value) => set('contact', value)} />
+                    <TextField label="ناشر الوظيفة (اختياري)" value={form.publisher} onChange={(value) => set('publisher', value)} />
                     <div className="sj-field">
-                        <TextField label="رقم موبايل أو واتساب المسؤول (مطلوب)" value={form.phone} onChange={(value) => set('phone', value)} />
-                        <Caption>الرقم ده مش بيظهر للناس، بنكلمك عليه بس.</Caption>
+                        <TextField label="رقم الموبايل أو واتساب (مطلوب)" value={form.phone} onChange={(value) => set('phone', value)} />
+                        <Caption>الرقم ده بيخصك إنت: بيه تفتح وظايفك والمتقدمين، ومش بيظهر للناس.</Caption>
                     </div>
-                    <TextField label="إيميل المسؤول (مطلوب)" value={form.email} onChange={(value) => set('email', value)} />
-                    <TextField label="اسم الوظيفة (مطلوب)" value={form.title} onChange={(value) => set('title', value)} />
+                    <TextField label="الإيميل (اختياري)" value={form.email} onChange={(value) => set('email', value)} />
                     <div className="sj-field">
-                        <ChoiceRow label="المنطقة (مطلوب)" options={AREA_LIST.map((value) => ({ value, label: value }))} value={form.area} onChange={(value) => set('area', value)} />
-                        <Caption>الوظيفة بتتحط في فلتر المنطقة اللي تختارها.</Caption>
+                        <div className="sj-two">
+                            <TextField label="الوظيفة (مطلوب)" value={form.title} onChange={(value) => set('title', value)} placeholder="مثال: محاسب" />
+                            <div className="sj-select-inline">
+                                <label className="file-label" htmlFor="emp-field">المجال</label>
+                                <select id="emp-field" value={form.category} onChange={(event) => set('category', event.target.value)}>
+                                    {FIELD_LIST.map((item) => <option key={item} value={item}>{item}</option>)}
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <div className="sj-field">
-                        <TextField label="الراتب (اختياري)" value={form.salary} onChange={(value) => set('salary', value)} />
-                        <Caption>لو كتبت رقم، بينشر مع الوظيفة. لو سيبته فاضي، بنكتب «غير مذكور».</Caption>
-                    </div>
-                    <TextField label="الشروط والمتطلبات (مطلوب)" value={form.req} onChange={(value) => set('req', value)} />
-                    <TextField label="العدد المطلوب (اختياري)" value={form.openings} onChange={(value) => set('openings', value)} />
-                    <ChoiceRow label="التقديم يكون على إيه (مطلوب)" options={METHODS.map((value) => ({ value, label: value }))} value={form.method} onChange={(value) => set('method', value)} />
-                    <TextField
-                        label={form.method === METHODS[0] ? 'إيميل التقديم (مطلوب)' : 'رقم التقديم (مطلوب)'}
-                        value={form.methodValue}
-                        onChange={(value) => set('methodValue', value)}
-                    />
                     <FileButton variant="primary" onClick={() => { void submit(); }}>{busy ? 'بنبعت…' : 'ابعت الوظيفة'}</FileButton>
                     {error ? <Caption>{error}</Caption> : null}
                     {done ? (
@@ -174,6 +186,41 @@ export function Employer() {
                         </Callout>
                     ) : null}
                 </div>
+            </Group>
+
+            <Group label="وظايفي والمتقدمين" heading>
+                <Callout title="افتح وظايفك برقمك" tone="note">
+                    اكتب نفس الرقم اللي نشرت بيه، وهتشوف وظايفك وكل واحد قدّم على كل وظيفة، وعددهم.
+                </Callout>
+                <div className="sj-form">
+                    <TextField label="رقم الموبايل أو الواتساب" value={companyPhone} onChange={setCompanyPhone} />
+                    <FileButton variant="secondary" onClick={() => { void openCompany(); }}>{companyBusy ? 'بندوّر…' : 'شوف وظايفي والمتقدمين'}</FileButton>
+                    {companyNote ? <Caption>{companyNote}</Caption> : null}
+                </div>
+                {companyJobs.length > 0 ? (
+                    <div className="sj-list">
+                        {companyJobs.map((job) => (
+                            <article key={job.ref || `${job.title}-${job.date}`} className="sj-card emp-job">
+                                <h3 className="sj-title">{job.title}</h3>
+                                <p className="sj-company">{job.company}</p>
+                                <p className="sj-meta">عدد المتقدمين: <b>{job.applicants.length}</b></p>
+                                {job.applicants.length === 0 ? (
+                                    <p className="sj-meta">لسه محدش قدّم على الوظيفة دي.</p>
+                                ) : (
+                                    <ul className="emp-people">
+                                        {job.applicants.map((person, index) => (
+                                            <li key={`${person.phone}-${index}`}>
+                                                <span>{person.name || 'بدون اسم'}</span>
+                                                <a href={`tel:${person.phone}`} dir="ltr">{person.phone}</a>
+                                                <span className="emp-status">{person.status}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </article>
+                        ))}
+                    </div>
+                ) : null}
             </Group>
 
             <Group label="المتقدمين" heading>

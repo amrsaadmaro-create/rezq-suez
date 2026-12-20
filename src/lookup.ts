@@ -34,7 +34,70 @@ const CALLBACK_NAME = '__rezqStatusCallback';
 const LOOKUP_TIMEOUT_MS = 12000;
 
 type RemoteRow = { job?: string; jobId?: string; title?: string; company?: string; date?: string; status?: string };
-type Payload = { ok?: boolean; registered?: boolean; found?: boolean; code?: string; name?: string; applications?: RemoteRow[]; error?: string };
+type RemoteJob = {
+    ref?: string;
+    company?: string;
+    title?: string;
+    place?: string;
+    salary?: string;
+    date?: string;
+    status?: string;
+    applicants?: { name?: string; phone?: string; date?: string; status?: string }[];
+};
+
+type Payload = {
+    ok?: boolean;
+    registered?: boolean;
+    found?: boolean;
+    code?: string;
+    name?: string;
+    applications?: RemoteRow[];
+    jobs?: RemoteJob[];
+    error?: string;
+};
+
+// شاشة الشركة: وظايف صاحب الشركة والمتقدمين على كل واحدة، بالموبايل.
+export type EmployerJob = {
+    ref: string;
+    company: string;
+    title: string;
+    place: string;
+    salary: string;
+    date: string;
+    status: string;
+    applicants: { name: string; phone: string; date: string; status: string }[];
+};
+
+export async function employerByPhone(phone: string): Promise<{ ok: boolean; jobs: EmployerJob[] }> {
+    const payload = await askServer({ action: 'employer', phone: phoneDigitsOnly(phone) });
+    if (!payload || !payload.ok) return { ok: false, jobs: [] };
+    const jobs = (payload.jobs || []).map((job) => ({
+        ref: String(job.ref || ''),
+        company: String(job.company || ''),
+        title: String(job.title || ''),
+        place: String(job.place || ''),
+        salary: String(job.salary || ''),
+        date: String(job.date || ''),
+        status: String(job.status || ''),
+        applicants: (job.applicants || []).map((person) => ({
+            name: String(person.name || ''),
+            phone: String(person.phone || ''),
+            date: String(person.date || ''),
+            status: String(person.status || ''),
+        })),
+    }));
+    return { ok: true, jobs };
+}
+
+// حفظ وظيفة الشركة في الشيت عشان تفضل مربوطة بموبايل صاحبها.
+export async function saveEmployerJob(fields: Record<string, string>): Promise<{ ok: boolean }> {
+    const payload = await askServer({ action: 'post', ...fields });
+    return { ok: Boolean(payload && payload.ok) };
+}
+
+function phoneDigitsOnly(value: string) {
+    return String(value || '').replace(/[^0-9]/g, '');
+}
 
 function askServer(params: Record<string, string>): Promise<Payload | null> {
     return new Promise((resolve) => {
