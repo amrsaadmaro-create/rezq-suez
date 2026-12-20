@@ -1,27 +1,30 @@
 import puppeteer from 'puppeteer-core';
 const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
-const p = await (await b.createBrowserContext()).newPage();
-await p.setViewport({ width:360, height:900, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
-await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
-await new Promise(r=>setTimeout(r,900));
-// filters
-await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group-label')].find(n=>n.textContent.trim()==='الفلترة'); if(g) g.scrollIntoView({block:'start'}); });
-await new Promise(r=>setTimeout(r,400));
-await p.screenshot({ path:'/downloads/rezq/36-filters-boxes.png' });
-// شغلني form
-await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='شغلني'); if(t) t.click(); });
-await new Promise(r=>setTimeout(r,600));
-await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='اعرض نفسك'); if(b) b.click(); });
-await new Promise(r=>setTimeout(r,700));
-const height = await p.evaluate(()=>document.documentElement.scrollHeight);
-console.log('shaglny height:', height);
-await p.evaluate(()=>window.scrollTo(0,0));
-await new Promise(r=>setTimeout(r,300));
-await p.screenshot({ path:'/downloads/rezq/37-shaglny-1.png' });
-await p.evaluate(()=>window.scrollTo(0, 850));
-await new Promise(r=>setTimeout(r,300));
-await p.screenshot({ path:'/downloads/rezq/38-shaglny-2.png' });
-await p.evaluate(()=>window.scrollTo(0, 1700));
-await new Promise(r=>setTimeout(r,300));
-await p.screenshot({ path:'/downloads/rezq/39-shaglny-3.png' });
+const ctx = await b.createBrowserContext();
+const p = await ctx.newPage();
+await p.setViewport({ width:360, height:800, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+const wait = (ms=500)=>new Promise(r=>setTimeout(r,ms));
+const shot = async (f)=>p.screenshot({ path:'/downloads/rezq/'+f });
+await p.goto('http://localhost:4181/', { waitUntil:'networkidle0' });
+await wait(900);
+await shot('80-onboarding.png');
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await wait(500);
+await shot('81-home.png');
+const nav = async (t)=>{ await p.evaluate((t)=>{ const b=[...document.querySelectorAll('.bottom-nav .bn')].find(n=>n.textContent.includes(t)); if(b) b.click(); }, t); await wait(700); };
+const openMenu = async (item)=>{ await nav('القائمة'); if(!item) return; await p.evaluate((t)=>{ const r=[...document.querySelectorAll('.menu-row')].find(n=>n.textContent.trim()===t); if(r) r.click(); }, item); await wait(750); };
+await openMenu(null); await shot('82-menu.png');
+await p.evaluate(()=>{ const c=document.querySelector('.menu-close'); if(c) c.click(); }); await wait(400);
+await nav('الوظايف'); await shot('83-jobs.png');
+await nav('شغلني'); await shot('84-shaglny.png');
+await nav('تقديماتي'); await shot('85-follow-current.png');
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('.ft-tab')][1]; if(t) t.click(); }); await wait(400); await shot('86-follow-past.png');
+for (const [item, file] of [['أسئلة شائعة','87-faq.png'], ['ثبّت التطبيق','88-install.png'], ['تواصل معنا','89-contact.png'], ['سياسة الخصوصية','91-privacy.png']]) {
+  await openMenu(item); await shot(file);
+}
+await openMenu(null);
+await p.evaluate(()=>{ const r=[...document.querySelectorAll('.menu-row')].find(n=>n.textContent.includes('الوضع الليلي')); if(r) r.click(); }); await wait(500);
+await p.evaluate(()=>{ const c=document.querySelector('.menu-close'); if(c) c.click(); }); await wait(400);
+await nav('الرئيسية'); await shot('92-dark-home.png');
+console.log('shots done');
 await b.close();
