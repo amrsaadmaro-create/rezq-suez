@@ -85,3 +85,38 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 }
 .file-refresh-btn:disabled { opacity: 0.6; cursor: default; }
 .file-refresh-when { color: rgba(255, 255, 255, 0.75); font-size: 12px; }
+
+/* الوظايف كروت في شبكة: اتنين في الصف على الموبايل، وبنسّيب مساحة كفاية
+   للكلام والزراير عشان ما يتقطعش ولا يتداخل، واللمس يبقى مرتاح. */
+.sj-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+}
+.sj-list .sj-card {
+    padding: 12px;
+    border-radius: 14px;
+    margin: 0;
+}
+.sj-list .sj-card + .sj-card { margin-top: 0; }
+.sj-list .sj-title { font-size: 15px; line-height: 21px; margin: 0 0 2px; overflow-wrap: anywhere; }
+.sj-list .sj-company { font-size: 12px; line-height: 17px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.sj-list .sj-tags { gap: 4px; margin-bottom: 8px; }
+.sj-list .sj-tag { font-size: 11px; line-height: 16px; padding: 3px 7px; }
+.sj-list .sj-status { min-height: 22px; font-size: 11px; padding: 2px 8px; }
+.sj-list .sj-facts { gap: 6px; margin-bottom: 8px; }
+.sj-list .sj-fact { font-size: 12px; line-height: 17px; }
+.sj-list .sj-k, .sj-list .sj-v { font-size: 12px; line-height: 17px; }
+.sj-list .sj-card .sj-actions { gap: 6px; }
+.sj-list .sj-card button,
+.sj-list .sj-card a.sj-btn,
+.sj-list .sj-card .sj-btn {
+    min-height: 42px;
+    width: 100%;
+    font-size: 13px;
+    padding: 8px 10px;
+}
+@media (max-width: 330px) {
+    .sj-list { grid-template-columns: 1fr; }
+}
