@@ -401,3 +401,11 @@ html, body { overflow-x: hidden; }
 .sj-ftable .sj-frow.is-on .sj-frow-count,
 .sj-ftable .sj-frow.is-on .sj-frow-name svg { color: #ffffff; }
 .sj-ftable .sj-frow.is-on .sj-frow-name::before { color: #e9c46a; }
+
+/* عدّادات السنة جوّه الكارت: كل عدّاد في نص السطر، والأزرار كلها ظاهرة. */
+.sj-years { grid-template-columns: 1fr 1fr; gap: 8px; }
+.sj-stepper { min-width: 0; }
+.sj-stepper-row { min-width: 0; gap: 4px; }
+.sj-stepper-btn { width: 36px; min-width: 36px; height: 40px; font-size: 18px; padding: 0; }
+.sj-stepper-select { min-width: 0; width: 100%; padding: 0 4px; font-size: 13px; }
+@media (max-width: 330px) { .sj-years { grid-template-columns: 1fr; } }
