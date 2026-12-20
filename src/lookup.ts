@@ -78,6 +78,16 @@ export function stageFromText(value: string): Stage {
     return 'sent';
 }
 
+// التاريخ اللي جاي من الشيت ممكن يكون ISO كامل؛ بنعرضه بصيغة يوم/شهر/سنة.
+function prettyDate(value: string) {
+    const text = String(value || '');
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(text)) return text;
+    const at = new Date(text);
+    if (Number.isNaN(at.getTime())) return text;
+    const pad = (v: number) => String(v).padStart(2, '0');
+    return `${pad(at.getDate())}/${pad(at.getMonth() + 1)}/${at.getFullYear()}`;
+}
+
 function rowsFrom(payload: Payload): ApplicationRow[] {
     const rows = Array.isArray(payload.applications) ? payload.applications : [];
     return rows.map((row) => {
@@ -87,7 +97,7 @@ function rowsFrom(payload: Payload): ApplicationRow[] {
             jobId,
             title: job ? job.title : row.title || 'وظيفة',
             company: job ? job.company : row.company || '',
-            date: row.date || '',
+            date: prettyDate(row.date || ''),
             stage: stageFromText(row.status || ''),
         };
     });
