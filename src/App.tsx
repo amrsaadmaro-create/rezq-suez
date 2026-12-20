@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     ButtonLink,
     Callout,
@@ -727,6 +727,16 @@ export function App() {
             setRefreshing(false);
         }
     }
+
+    // أول ما الصفحة تفتح بنقرا الشيت أوتوماتيك من غير ما حد يدوس «تحديث»،
+    // عشان اللي يفتح جديد يشوف الوظايف الحقيقية على طول. الزرار باقي للتحديث اليدوي.
+    const autoLoaded = useRef(false);
+    useEffect(() => {
+        if (autoLoaded.current) return;
+        autoLoaded.current = true;
+        void refreshNow();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
     function refreshLabel(): string {
