@@ -402,7 +402,19 @@ body { background: var(--ds-page); }
 .file-title { color: #c9a227; font-size: 22px; line-height: 30px; margin: 0; }
 .file-fact { color: rgba(255, 255, 255, 0.78); font-size: 14px; line-height: 22px; margin: 4px 0 0; }
 /* عدّاد الوظايف المفتوحة، في وش الصفحة قبل أي سكرول */
-.file-count { color: #ffffff; font-size: 15px; line-height: 24px; margin: 6px 0 0; font-weight: 700; }
+/* عدد الوظايف في صندوق دهبي جوه الهيدر الكحلي. */
+.file-count {
+    display: inline-block;
+    color: #0e2a44;
+    background: #e9c46a;
+    border: 1px solid #d4ab48;
+    border-radius: 10px;
+    padding: 6px 16px;
+    font-size: 15px;
+    line-height: 24px;
+    margin: 10px 0 0;
+    font-weight: 700;
+}
 .file-count b { font-size: 20px; font-weight: 800; }
 
 /* الحقول: أبيض، حد رفيع، زوايا 12، ارتفاع 56، والتركيز بحد دهبي */
