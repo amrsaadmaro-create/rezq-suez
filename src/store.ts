@@ -257,6 +257,20 @@ export function channelFor(job: Job): Channel {
     return { kind: 'source' };
 }
 
+// تطبيع العربي للبحث والمطابقة: بيتجاهل التشكيل وفروق الهمزة والتاء المربوطة
+// والياء، ويحوّل أي علامة لمسافة. «اداري» و«إداري» بيبقوا نفس الكلمة.
+export function foldArabic(value: string) {
+    return String(value || '')
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/[ىي]/g, 'ي')
+        .replace(/[ؤئء]/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .toLowerCase()
+        .trim();
+}
+
 export function waLink(phone: string, text: string) {
     return `https://wa.me/2${phone}?text=${encodeURIComponent(text)}`;
 }

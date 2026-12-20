@@ -24,7 +24,7 @@ import { Complaint } from './Complaint';
 import { Rating } from './Rating';
 import { Seekers } from './Seekers';
 import { Employer } from './Employer';
-import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
+import { canSuggest, foldArabic, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { NAV_EVENT, go } from './nav';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
@@ -183,21 +183,6 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
             </div>
         </article>
     );
-}
-
-// بحث بالكلمات: بيطابق العنوان والمجال والشركة والشروط، ويقبل الكلمة الناقصة
-// («محاسب» تلاقي «محاسبة»)، وبيتجاهل فروق الهمزة والتاء المربوطة والياء عشان
-// «اداري» تلاقي «إداري».
-function foldArabic(value: string) {
-    return value
-        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
-        .replace(/[أإآٱ]/g, 'ا')
-        .replace(/ة/g, 'ه')
-        .replace(/[ىي]/g, 'ي')
-        .replace(/[ؤئء]/g, '')
-        .replace(/[^\p{L}\p{N}]+/gu, ' ')
-        .toLowerCase()
-        .trim();
 }
 
 function JobsPage() {

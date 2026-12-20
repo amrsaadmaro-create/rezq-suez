@@ -161,3 +161,10 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .emp-people li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; border-top: 1px solid #eee7d9; padding-top: 6px; }
 .emp-people a { color: #0e2a44; text-decoration: none; font-weight: 700; }
 .emp-status { color: #6b6459; font-size: 12px; }
+
+/* وظايف مقترحة حسب الشغل والراتب في «شغلني». */
+.sk-fit { border: 1px solid #e6dfd1; border-radius: 12px; padding: 10px 12px; background: #fbf8f1; }
+.sk-fit-title { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #0e2a44; }
+.sk-fit ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sk-fit li { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 18px; color: #0e2a44; }
+.sk-fit li span { color: #6b6459; font-size: 12px; }

@@ -5,7 +5,8 @@ import { newCode, normalizeCode } from './code';
 import { useLocalState } from './kit';
 import { postToInbox } from './send';
 import { AREA_LIST } from './jobs';
-import { clean, phoneDigits, toEnglishDigits } from './store';
+import { clean, foldArabic, phoneDigits, toEnglishDigits } from './store';
+import { getJobs, Job } from './jobs';
 
 // القسم التاني: «شغلني». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
 // وبياخد كود يشيل بيه إعلانه في أي وقت. الرقم مش ظاهر في القايمة، بيتفتح بالضغط.
@@ -63,6 +64,34 @@ function SeekerCard({ name, specialty, years, salary, area, phone }: { name: str
     );
 }
 
+
+// وظايف تناسب الشخص اللي في «شغلني»: بنطابق الشغل اللي بيعمله مع عنوان الوظيفة
+// ومجالها وشروطها، وبعدين بنشوف الراتب المطلوب قصاد الراتب المعلن.
+function salaryTop(value: string) {
+    const numbers = String(value || '').match(/[0-9][0-9,]{2,}/g);
+    if (!numbers) return 0;
+    const parsed = numbers.map((item) => Number(item.replace(/,/g, ''))).filter((item) => item > 0);
+    return parsed.length > 0 ? Math.max(...parsed) : 0;
+}
+
+function fittingJobs(skill: string, salary: string, limit = 4): Job[] {
+    const terms = foldArabic(skill).split(' ').filter(Boolean);
+    if (terms.length === 0) return [];
+    const needed = Number(String(salary || '').replace(/[^0-9]/g, '')) || 0;
+    const scored = getJobs()
+        .filter((job) => job.status !== 'closed')
+        .map((job) => {
+            const hay = foldArabic([job.title, job.category, job.req, job.salary].join(' '));
+            const hits = terms.filter((term) => hay.includes(term)).length;
+            const top = salaryTop(job.salary);
+            const salaryOk = needed === 0 || !job.salaryKnown || top >= needed;
+            return { job, score: hits * 10 + (salaryOk ? 3 : 0) + (job.salaryKnown && needed && top >= needed ? 2 : 0), salaryOk, hits };
+        })
+        .filter((item) => item.hits > 0 && item.salaryOk)
+        .sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit).map((item) => item.job);
+}
+
 export function Seekers() {
     const [mode, setMode] = useState<Mode>('list');
     const [name, setName] = useState('');
@@ -77,6 +106,11 @@ export function Seekers() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [issued, setIssued] = useState('');
+    const [fits, setFits] = useState<Job[]>([]);
+
+    React.useEffect(() => {
+        setFits(fittingJobs(specialty, salary));
+    }, [specialty, salary]);
 
     function reset() {
         setName('');
@@ -168,6 +202,20 @@ export function Seekers() {
                     <Callout title="قبل ما تبعت" tone="warning">
                         <strong>رقمك هيظهر لأي حد يستخدم التطبيق.</strong> أي حد يقدر يشوف الرقم ويتصل بيك، حتى اللي مش من السويس. لو مش عايز رقمك يبان كده، متبعتش.
                     </Callout>
+                    {fits.length > 0 ? (
+                        <div className="sk-fit">
+                            <p className="sk-fit-title">وظايف تناسبك دلوقتي</p>
+                            <ul>
+                                {fits.map((job) => (
+                                    <li key={job.id}>
+                                        <b>{job.title}</b>
+                                        <span>{job.company}</span>
+                                        <span>{job.salaryKnown ? job.salary : 'الراتب غير مذكور'}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
                     {error ? <p className="sk-error">{error}</p> : null}
                     <FileButton variant="primary" disabled={busy} onClick={() => { void submit(); }}>
                         {busy ? 'بنبعت…' : 'انشر بياناتي'}
@@ -191,6 +239,20 @@ export function Seekers() {
                 </Callout>
                 <CopyButton text={issued} label="انسخ الكود" />
                 <Paragraph>بياناتك بتنزل في القسم بعد مراجعة قصيرة، وبالشكل اللي انت شفته في الاستمارة وبس.</Paragraph>
+                {fits.length > 0 ? (
+                    <div className="sk-fit">
+                        <p className="sk-fit-title">وظايف تناسبك دلوقتي</p>
+                        <ul>
+                            {fits.map((job) => (
+                                <li key={job.id}>
+                                    <b>{job.title}</b>
+                                    <span>{job.company}</span>
+                                    <span>{job.salaryKnown ? job.salary : 'الراتب غير مذكور'}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
                 <FileButton variant="secondary" onClick={() => { reset(); setMode('list'); }}>
                     رجوع للقسم
                 </FileButton>
