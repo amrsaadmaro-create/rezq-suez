@@ -120,3 +120,11 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 @media (max-width: 330px) {
     .sj-list { grid-template-columns: 1fr; }
 }
+
+/* أيقونة المجال جنب كل وظيفة وكل اختيار في الفلتر. */
+.sj-card-icon { color: #0e2a44; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.sj-list .sj-card-title { display: flex; align-items: flex-start; gap: 6px; }
+.sj-frow-name { display: inline-flex; align-items: center; gap: 7px; }
+.sj-frow-name svg { color: #6b6459; }
+.sj-frow.is-on .sj-frow-name svg { color: #0e2a44; }
+.sj-fcard-name { display: inline-flex; align-items: center; gap: 6px; }

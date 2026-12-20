@@ -27,6 +27,7 @@ import { Employer } from './Employer';
 import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { NAV_EVENT, go } from './nav';
 import { appLink, inAppBrowser } from './webview';
+import { FieldIcon } from './icons';
 
 const ALL = 'الكل';
 
@@ -68,12 +69,14 @@ function FilterTable({
     value,
     counts,
     onChange,
+    withIcons,
 }: {
     label: string;
     options: string[];
     value: string;
     counts: Record<string, number>;
     onChange: (next: string) => void;
+    withIcons?: boolean;
 }) {
     // الفلتر جدول صفوف: اسم الاختيار في اليمين وعدد وظايفه في الشمال، مش صناديق.
     return (
@@ -91,7 +94,10 @@ function FilterTable({
                             className={on ? 'sj-frow is-on' : 'sj-frow'}
                             onClick={() => onChange(option)}
                         >
-                            <span className="sj-frow-name">{option}</span>
+                            <span className="sj-frow-name">
+                                {withIcons && option !== ALL ? <FieldIcon category={option} size={17} /> : null}
+                                <span>{option}</span>
+                            </span>
                             <span className="sj-frow-count">{counts[option] ?? 0}</span>
                         </button>
                     );
@@ -125,8 +131,11 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
     return (
         <article className="sj-card">
             <div className="sj-card-title">
-                <h3 className="sj-title">{job.title}</h3>
-                <p className="sj-company">{job.company}</p>
+                <span className="sj-card-icon"><FieldIcon category={job.category} size={20} /></span>
+                <div>
+                    <h3 className="sj-title">{job.title}</h3>
+                    <p className="sj-company">{job.company}</p>
+                </div>
             </div>
             <div className="sj-tags">
                 <span className="sj-tag sj-place">{areaText(job)}</span>
@@ -349,14 +358,14 @@ function JobsPage() {
                                     className={category === item.name ? 'sj-fcard is-on' : 'sj-fcard'}
                                     onClick={() => setCategory(category === item.name ? ALL : item.name)}
                                 >
-                                    <span className="sj-fcard-name">{item.name}</span>
+                                    <span className="sj-fcard-name"><FieldIcon category={item.name} size={16} /> {item.name}</span>
                                     <span className="sj-fcard-count">{item.count} وظيفة</span>
                                 </button>
                             ))}
                         </div>
                     ) : null}
                     <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} />
-                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} />
+                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons />
                     <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} />
                     <FilterTable
                         label="الراتب"
