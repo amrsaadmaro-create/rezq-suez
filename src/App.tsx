@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     ButtonLink,
     Callout,
+    CopyButton,
     FileButton,
     FileCard,
     Group,
@@ -25,6 +26,7 @@ import { Seekers } from './Seekers';
 import { Employer } from './Employer';
 import { canSuggest, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { NAV_EVENT, go } from './nav';
+import { appLink, inAppBrowser } from './webview';
 
 const ALL = 'الكل';
 
@@ -303,6 +305,8 @@ function tabFromPath(path: string) {
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
+    const browser = useMemo(() => inAppBrowser(), []);
+    const link = useMemo(() => appLink(), []);
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
     // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
     const [tab, setTab] = useState(() => {
@@ -356,6 +360,13 @@ export function App() {
     return (
         <FileCard lang="ar" dir="rtl">
             <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} />
+            {browser ? (
+                <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">
+                    المتصفح ده بيمسح بياناتك لما تقفل التطبيق، فتسجيلك مش هيفضل محفوظ. انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّت التطبيق على الشاشة الرئيسية.
+                    <br />
+                    <CopyButton text={link} label="انسخ لينك التطبيق" />
+                </Callout>
+            ) : null}
             <nav className="sj-nav" aria-label="صفحات التطبيق">
                 {TABS.map((item) => (
                     <button
