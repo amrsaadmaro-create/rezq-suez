@@ -312,6 +312,18 @@ export function App() {
     const [tab, setTab] = useState(() => {
         const loc = typeof window !== 'undefined' && window.location ? window.location : null;
         if (!loc) return '/';
+        // اللي سجل خلاص بيفتح على الوظايف على طول، مش على استمارة التسجيل.
+        try {
+            const raw = window.localStorage.getItem('rezq.profile.v2');
+            const saved = raw ? JSON.parse(raw) : null;
+            const code = window.localStorage.getItem('rezq.code.v1');
+            if (saved && code && String(saved.name || '').trim().split(/\s+/).length >= 4 && String(saved.phone || '').replace(/[^0-9]/g, '').length >= 10) {
+                const wantsRegister = loc.pathname.endsWith('/register') || String(loc.hash || '').includes('register');
+                if (!wantsRegister) return '/';
+            }
+        } catch {
+            // لو القراءة فشلت بنكمل عادي.
+        }
         const exact = (path: string) => TABS.find((item) => item.path === path)?.path;
         const fromPath = exact(loc.pathname);
         if (fromPath) return fromPath;

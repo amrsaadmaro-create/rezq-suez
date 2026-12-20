@@ -1,3 +1,4 @@
+import React from 'react';
 import { go } from './nav';
 import { newCode, useCode } from './code';
 import React, { useMemo, useState } from 'react';
@@ -48,8 +49,19 @@ export function Register() {
     const [profile, setProfile, saved] = useProfile();
     const [code, setCode] = useCode();
     const [errors, setErrors] = useState<Partial<Record<keyof Profile, string>>>({});
-    const [sent, setSent] = useState(false);
-    const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+    // اللي سجل قبل كده بيفتح على بياناته المحفوظة على طول: مش بنسأله تاني.
+    const alreadyRegistered = Boolean(code) && Object.keys(profileErrors(profile)).length === 0;
+    const [sent, setSent] = useState(alreadyRegistered);
+    const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>(alreadyRegistered ? 'sent' : 'idle');
+    // البيانات بتتحمّل بعد أول رسم، فبنفتح الملخص أول ما تتأكد مرة واحدة بس.
+    const autoOpened = React.useRef(false);
+    React.useEffect(() => {
+        if (!autoOpened.current && alreadyRegistered) {
+            autoOpened.current = true;
+            setSent(true);
+            setStatus('sent');
+        }
+    }, [alreadyRegistered]);
     const [note, setNote] = useState('');
     const [reference, setReference] = useState('');
     const [attempted, setAttempted] = useState(false);
@@ -143,7 +155,7 @@ export function Register() {
         return (
             <Group label="تم" heading>
                 <Callout
-                    title={status === 'sent' ? 'تم إرسال تسجيلك' : status === 'sending' ? 'بنبعت تسجيلك' : 'التسجيل مابعتش لوحده'}
+                    title={status === 'sent' ? (alreadyRegistered ? 'بياناتك محفوظة' : 'تم إرسال تسجيلك') : status === 'sending' ? 'بنبعت تسجيلك' : 'التسجيل مابعتش لوحده'}
                     tone={status === 'failed' ? 'warning' : 'note'}
                 >
                     {status === 'sent'
