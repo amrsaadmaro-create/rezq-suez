@@ -47,6 +47,7 @@ type RemoteJob = {
 
 type Payload = {
     ok?: boolean;
+    lookupOff?: boolean;
     registered?: boolean;
     found?: boolean;
     code?: string;
@@ -68,8 +69,11 @@ export type EmployerJob = {
     applicants: { name: string; phone: string; date: string; status: string }[];
 };
 
-export async function employerByPhone(phone: string): Promise<{ ok: boolean; jobs: EmployerJob[] }> {
+export async function employerByPhone(phone: string): Promise<{ ok: boolean; jobs: EmployerJob[]; message?: string }> {
     const payload = await askServer({ action: 'employer', phone: phoneDigitsOnly(phone) });
+    if (payload && payload.lookupOff) {
+        return { ok: false, jobs: [], message: 'عرض المتقدمين بالموبايل متوقف مؤقتًا لحد ما نضيف خطوة تحقق من الرقم. بيانات المتقدمين مش بتظهر بالرقم لوحده.' };
+    }
     if (!payload || !payload.ok) return { ok: false, jobs: [] };
     const jobs = (payload.jobs || []).map((job) => ({
         ref: String(job.ref || ''),
@@ -229,6 +233,10 @@ export async function byPhone(phone: string): Promise<LookupResult> {
     if (!LOOKUP_URL) return { ok: false, message: 'المتابعة بالرقم مش متاحة دلوقتي. جرّب بالكود.' };
     const payload = await askServer({ action: 'byphone', phone: digits });
     if (!payload) return { ok: false, message: 'مش قادرين نوصل لبيانات التقديم دلوقتي. جرّب تاني بعد شوية.' };
+    // البحث بالموبايل متوقف لحد ما يبقى فيه تحقق إن اللي بيدوّر صاحب الرقم.
+    if (payload.lookupOff) {
+        return { ok: false, message: 'المتابعة بالموبايل متوقفة مؤقتًا. تابع تقديماتك بكود التسجيل اللي ظهرلك وقت التسجيل، أو من «بياناتي».' };
+    }
     // الخدمة بترجّع registered للسجل الموجود، وfound للتوافق مع النسخة القديمة.
     if (!payload.found && !payload.registered) {
         return { ok: false, message: 'الرقم ده مش مسجل عندنا. سجّل بياناتك الأول من «بياناتي»، وبعدها تقديماتك هتظهر هنا.' };

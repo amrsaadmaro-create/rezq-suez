@@ -3,6 +3,12 @@ import { useSyncExternalStore } from 'react';
 // مناطق السويس اللي التطبيق بيفلتر بيها. الترتيب هنا هو ترتيب ظهورها في الفلتر.
 export const AREA_LIST = ['السويس', 'السخنة', 'الأدبية', 'رأس سدر', 'الأربعين', 'عتاقة', 'فيصل', 'الجناين'] as const;
 
+// وظايف الإعلان مش كاتب مكانها: بتظهر عادي في «الكل» وتحت فلتر لوحده،
+// بدل ما تتشال من التطبيق.
+export const PLACE_UNKNOWN = 'مكان غير مذكور';
+// خيارات فلتر المنطقة: المناطق الحقيقية + اللي مكانه غير مذكور.
+export const AREA_FILTERS: string[] = [...AREA_LIST, PLACE_UNKNOWN];
+
 // مجالات الشغل اللي الشركة بتختار منها وقت النشر، والفلتر بيعرضها كلها
 // حتى اللي مفيهاش وظايف دلوقتي.
 export const FIELD_LIST = [
@@ -25,8 +31,11 @@ export const FIELD_LIST = [
     'صحة',
     'موارد بشرية',
     'برمجة وشبكات',
+    'إداري/إدارة',
+    'صيانة',
+    'خدمات ومعاونة',
 ];
-export type Area = (typeof AREA_LIST)[number];
+export type Area = (typeof AREA_LIST)[number] | typeof PLACE_UNKNOWN;
 export type Edu = 'مؤهل عالي' | 'مؤهل متوسط' | 'غير محدد';
 
 export type Job = {
@@ -383,7 +392,7 @@ export function isCompleteJob(value: any): value is Job {
         if (typeof value[key] !== 'string' || !value[key].trim()) return false;
     }
     if (!Array.isArray(value.areas) || value.areas.length === 0) return false;
-    if (!value.areas.every((area: string) => (AREA_LIST as readonly string[]).includes(area))) return false;
+    if (!value.areas.every((area: string) => AREA_FILTERS.includes(area))) return false;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value.posted)) return false;
     if (!/^https?:\/\//.test(value.sourceUrl)) return false;
     if (typeof value.salaryKnown !== 'boolean') return false;
@@ -483,8 +492,10 @@ export function mapSheetJob(row: any): Job | null {
     const title = String(row.title || '').trim();
     const company = String(row.company || '').trim();
     if (!title || !company) return null;
-    const place = String(row.place || '').trim();
-    if (!(AREA_LIST as readonly string[]).includes(place)) return null;
+    // المكان: أي قيمة مش من مناطق السويس بتتحسب «مكان غير مذكور» بدل ما الوظيفة
+    // تتشال. الوظيفة نفسها متتحذفش أبدًا بسبب المكان.
+    const rawPlace = String(row.place || '').trim();
+    const place = (AREA_LIST as readonly string[]).includes(rawPlace) ? rawPlace : PLACE_UNKNOWN;
     const rawDate = String(row.date || '');
     const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
     if (!iso) return null;

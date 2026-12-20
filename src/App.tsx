@@ -14,7 +14,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchSheetJobs } from './lookup';
 import { Cv } from './Cv';
@@ -59,6 +59,9 @@ const EXTRA_FIELDS = [
     'صحة',
     'موارد بشرية',
     'برمجة وشبكات',
+    'إداري/إدارة',
+    'صيانة',
+    'خدمات ومعاونة',
 ];
 function categoryList(list: Job[]) {
     return [ALL, ...Array.from(new Set([...list.map((job) => job.category), ...EXTRA_FIELDS]))];
@@ -341,7 +344,17 @@ function JobsPage({ home }: { home?: boolean }) {
 
     const allJobs = useJobs();
     const numbered = useMemo(() => newestFirst(allJobs), [allJobs]);
-    const categories = useMemo(() => categoryList(allJobs), [allJobs]);
+    // المجالات: كل مجال في الشيت بيظهر لوحده، والأكثر وظايف الأول.
+    const categories = useMemo(() => {
+        const base = categoryList(allJobs).filter((name) => name !== ALL);
+        const counts = new Map<string, number>();
+        for (const job of allJobs) {
+            if (job.status === 'closed') continue;
+            counts.set(job.category, (counts.get(job.category) || 0) + 1);
+        }
+        base.sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+        return [ALL, ...base];
+    }, [allJobs]);
     const total = numbered.length;
 
     const terms = useMemo(() => foldArabic(query).split(' ').filter(Boolean), [query]);
@@ -365,7 +378,7 @@ function JobsPage({ home }: { home?: boolean }) {
 
     const areaCounts = useMemo(() => {
         const out: Record<string, number> = {};
-        for (const option of [ALL, ...AREA_LIST]) out[option] = 0;
+        for (const option of [ALL, ...AREA_FILTERS]) out[option] = 0;
         for (const job of numbered) {
             if (job.status === 'closed') continue;
             if (!matches(job, 'area')) continue;
@@ -557,8 +570,25 @@ function JobsPage({ home }: { home?: boolean }) {
                             ))}
                         </div>
                     ) : null}
-                    <FilterTable label="المنطقة" options={[ALL, ...AREA_LIST]} value={area} counts={areaCounts} onChange={setArea} tiles />
-                    <FilterTable label="المجال" options={categories} value={category} counts={categoryCounts} onChange={setCategory} withIcons tiles />
+                    <FilterTable
+                        label="المنطقة"
+                        // المناطق الثمانية بتفضل ظاهرة كلها؛ «مكان غير مذكور» بيظهر بس لما يبقى فيه وظايف.
+                        options={[ALL, ...AREA_LIST, ...(areaCounts[PLACE_UNKNOWN] > 0 ? [PLACE_UNKNOWN] : [])]}
+                        value={area}
+                        counts={areaCounts}
+                        onChange={setArea}
+                        tiles
+                    />
+                    <FilterTable
+                        label="المجال"
+                        // مفيش فلتر مجال فاضي: أي مجال مفيهوش ولا وظيفة مبيظهرش.
+                        options={categories.filter((name) => name === ALL || (categoryCounts[name] || 0) > 0)}
+                        value={category}
+                        counts={categoryCounts}
+                        onChange={setCategory}
+                        withIcons
+                        tiles
+                    />
                     <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
                     <FilterTable
                         label="الراتب"
