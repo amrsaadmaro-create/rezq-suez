@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Callout, Caption, ChoiceRow, FileButton, Group, Text, TextField } from './kit';
-import { FIELD_LIST } from './jobs';
+import { AREA_LIST, FIELD_LIST } from './jobs';
 import { postToInbox, stampRef } from './send';
 import { employerByPhone, saveEmployerJob, EmployerJob } from './lookup';
 import { clean, phoneDigits } from './store';
@@ -16,7 +16,14 @@ type Form = {
     email: string;
     title: string;
     category: string;
+    area: string;
+    salary: string;
+    req: string;
+    method: string;
+    methodValue: string;
 };
+
+const METHODS = ['إيميل الشركة', 'تليفون الشركة'];
 
 const emptyForm: Form = {
     company: '',
@@ -25,6 +32,11 @@ const emptyForm: Form = {
     email: '',
     title: '',
     category: FIELD_LIST[0],
+    area: AREA_LIST[0],
+    salary: '',
+    req: '',
+    method: METHODS[0],
+    methodValue: '',
 };
 
 function stamp(at: Date) {
@@ -38,6 +50,7 @@ function missing(form: Form) {
     if (phoneDigits(form.phone).length < 10) gaps.push('رقم موبايل صح');
     if (!clean(form.title)) gaps.push('اسم الوظيفة');
     if (!form.category) gaps.push('المجال');
+    if (!form.area) gaps.push('المنطقة');
     return gaps;
 }
 
@@ -78,7 +91,11 @@ export function Employer() {
             phone: phoneDigits(form.phone),
             email: clean(form.email),
             title: clean(form.title),
-            place: form.category,
+            place: form.area,
+            salary: clean(form.salary),
+            req: [clean(form.req), `طريقة التقديم: ${form.method}${clean(form.methodValue) ? ` — ${clean(form.methodValue)}` : ''}`]
+                .filter(Boolean)
+                .join('\n'),
             date: stamp(at),
         });
         const result = await postToInbox(
@@ -91,6 +108,10 @@ export function Employer() {
                 'الإيميل': clean(form.email) || 'غير مذكور',
                 'الوظيفة': clean(form.title),
                 'المجال': form.category,
+                'المنطقة': form.area,
+                'الراتب': clean(form.salary) || 'غير مذكور',
+                'الشروط': clean(form.req) || 'غير مذكور',
+                'طريقة التقديم': `${form.method}${clean(form.methodValue) ? ` — ${clean(form.methodValue)}` : ''}`,
                 'التاريخ': stamp(at),
             },
             `وظيفة جديدة من شركة — ${clean(form.company)} — ${clean(form.title)}`,
@@ -178,6 +199,17 @@ export function Employer() {
                             </div>
                         </div>
                     </div>
+                    <div className="sj-field">
+                        <ChoiceRow label="المنطقة (مطلوب)" options={AREA_LIST.map((value) => ({ value, label: value }))} value={form.area} onChange={(value) => set('area', value)} />
+                    </div>
+                    <TextField label="الراتب (اختياري)" value={form.salary} onChange={(value) => set('salary', value)} />
+                    <TextField label="الشروط والمتطلبات (اختياري)" value={form.req} onChange={(value) => set('req', value)} />
+                    <ChoiceRow label="طريقة التقديم (اختياري)" options={METHODS.map((value) => ({ value, label: value }))} value={form.method} onChange={(value) => set('method', value)} />
+                    <TextField
+                        label={form.method === METHODS[0] ? 'إيميل التقديم (اختياري)' : 'رقم التقديم (اختياري)'}
+                        value={form.methodValue}
+                        onChange={(value) => set('methodValue', value)}
+                    />
                     <FileButton variant="primary" onClick={() => { void submit(); }}>{busy ? 'بنبعت…' : 'ابعت الوظيفة'}</FileButton>
                     {error ? <Caption>{error}</Caption> : null}
                     {done ? (
@@ -221,19 +253,6 @@ export function Employer() {
                         ))}
                     </div>
                 ) : null}
-            </Group>
-
-            <Group label="المتقدمين" heading>
-                <Callout title="المتقدمين بيوصلوك على إيميلك" tone="note">
-                    كل واحد يقدّم على وظيفتك من التطبيق بيوافق صراحة إن بياناته تروح لك، وإحنا بنبعتلك على إيميلك قائمة باللي وافقوا بس — الاسم والرقم والمؤهل والسكن والخبرة — وتقدر تكلم كل واحد على طول. اللي مش موافق بياناته مبتطلعلكش.
-                </Callout>
-                <div className="sj-form">
-                    <TextField label="اسم الشركة" value={asked.company} onChange={(value) => setAsked({ ...asked, company: value })} />
-                    <TextField label="اسم الوظيفة" value={asked.title} onChange={(value) => setAsked({ ...asked, title: value })} />
-                    <TextField label="الإيميل اللي تبعتها عليه" value={asked.email} onChange={(value) => setAsked({ ...asked, email: value })} />
-                    <FileButton variant="secondary" onClick={() => { void askApplicants(); }}>{askedBusy ? 'بنبعت…' : 'ابعتلي قائمة المتقدمين'}</FileButton>
-                    {askedDone ? <Caption>{askedDone}</Caption> : null}
-                </div>
             </Group>
 
             <Group label="قبل ما تنشر" heading>

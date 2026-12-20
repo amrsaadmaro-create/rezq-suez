@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1000, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+p.on('console', m=>console.log('PAGE:', m.text().slice(0,120)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='للشركات'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{
+  const fields=[...document.querySelectorAll('.sj-field')];
+  const f=fields[fields.length-1];
+  const inp=f.querySelector('input');
+  const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(inp,'01000009999'); inp.dispatchEvent(new Event('input',{bubbles:true}));
+});
+await new Promise(r=>setTimeout(r,300));
+const clicked = await p.evaluate(()=>{ const btn=[...document.querySelectorAll('button')].find(n=>n.textContent.includes('شوف وظايفي')); if(btn){btn.click(); return btn.textContent.trim();} return null; });
+console.log('clicked:', clicked);
+await new Promise(r=>setTimeout(r,12000));
+const tail = await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group')].find(n=>n.textContent.includes('وظايفي والمتقدمين')); return g ? g.innerText.replace(/\n+/g,' / ').slice(0,300) : 'no-group'; });
+console.log('GROUP:', tail);
+await b.close();

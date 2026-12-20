@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1000, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='للشركات'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+const set = await p.evaluate(()=>{
+  const g=[...document.querySelectorAll('.file-group')].find(n=>n.textContent.includes('وظايفي والمتقدمين'));
+  const inp=g.querySelector('input');
+  const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(inp,'01000009999'); inp.dispatchEvent(new Event('input',{bubbles:true}));
+  return inp.value;
+});
+console.log('set value:', set);
+await new Promise(r=>setTimeout(r,300));
+await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group')].find(n=>n.textContent.includes('وظايفي والمتقدمين')); const btn=[...g.querySelectorAll('button')].find(n=>n.textContent.includes('شوف وظايفي')); btn.click(); });
+await new Promise(r=>setTimeout(r,12000));
+const txt = await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group')].find(n=>n.textContent.includes('وظايفي والمتقدمين')); return g.innerText.replace(/\n+/g,' / ').slice(0,400); });
+console.log('GROUP:', txt);
+await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group-label')].find(n=>n.textContent.includes('وظايفي')); if(g) g.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,300));
+await p.screenshot({ path:'/downloads/rezq/18-employer-360.png' });
+await b.close();
