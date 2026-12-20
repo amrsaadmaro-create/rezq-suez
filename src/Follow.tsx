@@ -5,6 +5,7 @@ import { clean, useApplications, useProfile } from './store';
 import { useCode } from './code';
 import { go } from './nav';
 import { useJobs } from './jobs';
+import { statusNotifs } from './Notifications';
 
 // المراحل: نقطة على خط واحد. اللي وصلها مليانة وكحلي، اللي بعده فاضي ورصاصي،
 // والخط كحلي لحد آخر مرحلة وصلها. آخر نقطة بتبقى خضرا أو حمرا لما القرار ينزل.
@@ -123,6 +124,9 @@ export function Follow() {
                 applied: apps,
             });
         setResult(answer);
+        if (answer.ok) {
+            statusNotifs(answer.applications.map((row) => ({ jobId: row.jobId, title: row.title, stage: row.stage })));
+        }
         setBusy(false);
     }
 

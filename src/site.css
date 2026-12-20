@@ -902,3 +902,41 @@ html[data-theme='dark'] .ft-title { color: #E8EEF5; }
 html[data-theme='dark'] .ft-empty-title { color: #E8EEF5; }
 html[data-theme='dark'] .ft-bar { background: rgba(11,27,43,.96); }
 html[data-theme='dark'] .ft-cta { background: transparent; color: #E8EEF5; }
+
+/* الرئيسية: اختصارات ٢×٢ مربعة، أيقونة في مربع دهبي فاتح. */
+.home-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 12px; background: #fff; border: 1px solid var(--rzq-line); border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.05); font: inherit; text-align: start; cursor: pointer; }
+.home-tile-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: #fbf3dd; color: var(--rzq-navy); }
+.home-tile-label { font-size: 15px; font-weight: 800; color: var(--rzq-navy); }
+.home-tile-note { font-size: 12px; color: #7b8b9c; }
+html[data-theme='dark'] .home-tile { background: #14293D; border-color: #1E3A55; }
+html[data-theme='dark'] .home-tile-label { color: #E8EEF5; }
+html[data-theme='dark'] .home-tile-icon { background: #1E3A55; color: var(--rzq-gold); }
+
+/* جرس الإشعارات وشيت الإشعارات وإعداداته. */
+.notif-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.14); color: #fff; cursor: pointer; }
+.notif-dot { position: absolute; top: -5px; left: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--rzq-gold); color: #21180A; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+.notif-sheet { max-height: 82vh; overflow: auto; }
+.notif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.notif-title { margin: 0; font-size: 20px; color: var(--rzq-navy); }
+.menu-close-x { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font-size: 20px; line-height: 1; cursor: pointer; }
+.notif-empty { margin: 8px 0; font-size: 14px; line-height: 22px; color: #6b7c8d; }
+.notif-list { display: grid; gap: 8px; }
+.notif-row { border: 1px solid var(--rzq-line); border-radius: 14px; padding: 12px; background: #fff; }
+.notif-row.is-new { border-color: #e6d9b0; background: #fffdf5; }
+.notif-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--rzq-navy); }
+.notif-row p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: #5b6b7c; }
+.notif-time { font-size: 12px; color: #8b9aa9; }
+.notif-actions { display: grid; gap: 8px; margin-top: 12px; }
+.notif-opts { display: grid; gap: 10px; margin: 12px 0 4px; }
+.notif-opt { display: flex; align-items: flex-start; gap: 10px; padding: 14px 12px; border: 1px solid var(--rzq-line); border-radius: 14px; background: #fff; font: inherit; text-align: start; cursor: pointer; }
+.notif-opt.is-on { border-color: var(--rzq-gold); }
+.notif-box { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid #c6d0da; color: #fff; font-size: 15px; font-weight: 800; line-height: 21px; text-align: center; }
+.notif-opt.is-on .notif-box { background: var(--rzq-navy); border-color: var(--rzq-navy); }
+.notif-opt-text { display: grid; gap: 2px; }
+.notif-opt-text b { font-size: 15px; color: var(--rzq-navy); }
+.notif-opt-text small { font-size: 12px; color: #7b8b9c; }
+html[data-theme='dark'] .notif-row, html[data-theme='dark'] .notif-opt, html[data-theme='dark'] .menu-close-x { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
+html[data-theme='dark'] .notif-row.is-new { background: #1A3145; }
+html[data-theme='dark'] .notif-row-head, html[data-theme='dark'] .notif-title, html[data-theme='dark'] .notif-opt-text b { color: #E8EEF5; }
+html[data-theme='dark'] .notif-row p, html[data-theme='dark'] .notif-empty { color: #9FB2C6; }

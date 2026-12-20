@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await (await b.createBrowserContext()).newPage();
+p.on('console', m=>console.log('CONSOLE:', m.type(), m.text().slice(0,200)));
+p.on('pageerror', e=>console.log('PAGEERROR:', String(e).slice(0,300)));
+await p.setViewport({ width:360, height:800, isMobile:true, deviceScaleFactor:2 });
+await p.goto('http://localhost:4187/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await new Promise(r=>setTimeout(r,700));
+console.log('tiles?', await p.evaluate(()=>document.querySelectorAll('.home-tile').length));
+const labels = await p.evaluate(()=>[...document.querySelectorAll('.bottom-nav .bn')].map(n=>n.textContent.trim()));
+console.log('nav labels:', JSON.stringify(labels));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('.bottom-nav .bn')].find(n=>n.textContent.trim().startsWith('الوظايف')); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,900));
+console.log('after click tiles?', await p.evaluate(()=>document.querySelectorAll('.home-tile').length), 'labels:', await p.evaluate(()=>[...document.querySelectorAll('.file-group-label')].map(n=>n.textContent.trim())));
+await b.close();

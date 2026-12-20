@@ -89,7 +89,7 @@ export function Onboarding() {
             <div className="on-sheet">
                 <div className="on-top">
                     <button type="button" className="on-close" aria-label="تخطي" onClick={finish}>×</button>
-                    <span className="on-step">{step + 1} / {STEPS.length}</span>
+                    <span className="on-step" dir="ltr">{step + 1} / {STEPS.length}</span>
                 </div>
                 {current.bell ? (
                     <div className="on-bell" aria-hidden="true">

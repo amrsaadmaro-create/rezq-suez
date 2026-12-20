@@ -32,6 +32,7 @@ import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
 import { Menu } from './Menu';
 import { Contact, Faq, Install, Privacy } from './Info';
+import { NotifBell, NotifSettings, NotifSheet, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
 
 const ALL = 'الكل';
 
@@ -225,7 +226,41 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
     );
 }
 
-function JobsPage() {
+
+// أيقونات مربعة الشكل للاختصارات، بنفس خط الشريط السفلي.
+function Glyph({ icon, size = 22 }: { icon: string; size?: number }) {
+    const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+    if (icon === 'jobs') return <svg {...common}><rect x="3" y="7.4" width="18" height="12.4" rx="2" /><path d="M9 7.4V5.8A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.8v1.6" /></svg>;
+    if (icon === 'plus') return <svg {...common}><path d="M12 5v14M5 12h14" /></svg>;
+    if (icon === 'docs') return <svg {...common}><rect x="5" y="3.6" width="14" height="16.8" rx="2" /><path d="M8.6 9h6.8M8.6 13h6.8M8.6 17h4" /></svg>;
+    if (icon === 'building') return <svg {...common}><path d="M4 20V6.4L12 4l8 2.4V20" /><path d="M9 20v-5h6v5" /></svg>;
+    return <svg {...common}><path d="M4 10.5 12 4l8 6.5V20H4z" /></svg>;
+}
+
+// الرئيسية: اختصارات سريعة وأحدث الوظايف، والفلترة كلها في صفحة «الوظايف».
+function HomeStrip({ total }: { total: number }) {
+    const tiles = [
+        { label: 'الوظايف', note: `${total} وظيفة متاحة`, path: '/jobs', icon: 'jobs' },
+        { label: 'شغلني', note: 'كارت CV كامل', path: '/seekers', icon: 'plus' },
+        { label: 'تقديماتي', note: 'تتبع طلباتك', path: '/follow', icon: 'docs' },
+        { label: 'للشركات', note: 'انشر وظيفتك مجانًا', path: '/employer', icon: 'building' },
+    ];
+    return (
+        <Group label="ابدأ من هنا" heading>
+            <div className="home-tiles">
+                {tiles.map((tile) => (
+                    <button key={tile.path} type="button" className="home-tile" onClick={() => go(tile.path)}>
+                        <span className="home-tile-icon" aria-hidden="true"><Glyph icon={tile.icon} /></span>
+                        <span className="home-tile-label">{tile.label}</span>
+                        <span className="home-tile-note">{tile.note}</span>
+                    </button>
+                ))}
+            </div>
+        </Group>
+    );
+}
+
+function JobsPage({ home }: { home?: boolean }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
@@ -345,6 +380,7 @@ function JobsPage() {
         <>
             
 
+            {home ? <HomeStrip total={total} /> : (
             <Group label="الفلترة" heading>
                 <div className="sj-filter">
                     <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
@@ -383,8 +419,10 @@ function JobsPage() {
                 </p>
             </Group>
 
-            <Group label="الوظائف" heading>
-                {visible.length === 0 ? (
+            )}
+
+            <Group label={home ? 'أحدث وظايف' : 'الوظائف'} heading>
+                {(home ? numbered.slice(0, 5) : visible).length === 0 ? (
                     <>
                         <p className="sj-empty-red">مفيش وظايف متاحة في المجال ده دلوقتي</p>
                         <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
@@ -393,11 +431,14 @@ function JobsPage() {
                     </>
                 ) : (
                     <div className="sj-list">
-                        {visible.map((job) => (
+                        {(home ? numbered.slice(0, 5) : visible).map((job) => (
                             <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
                         ))}
                     </div>
                 )}
+                {home ? (
+                    <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
+                ) : null}
             </Group>
 
 
@@ -435,6 +476,7 @@ const TABS = [
     { path: '/privacy', label: 'سياسة الخصوصية' },
     { path: '/install', label: 'ثبّت التطبيق' },
     { path: '/faq', label: 'أسئلة شائعة' },
+    { path: '/notif-settings', label: 'إعدادات الإشعارات' },
 ];
 
 function tabFromPath(path: string) {
@@ -445,8 +487,22 @@ function tabFromPath(path: string) {
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
+    const [notifs, setNotifs] = useNotifs();
+    const [notifPrefs] = useNotifPrefs();
+    const [profileForNotifs] = useProfile();
+    const unread = notifs.filter((item) => !item.read).length;
+
+    // إشعار وظيفة جديدة: بيتولد لما ملف الوظايف يظهر فيه رقم جديد مش موجود قبل كده.
+    useEffect(() => {
+        if (allJobs.length === 0) return;
+        seedJobNotifs(allJobs, profileForNotifs.area || '', notifPrefs, (items) => {
+            setNotifs([...items, ...notifs].slice(0, 40));
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [allJobs.length, notifPrefs.newJobs, notifPrefs.areaJobs]);
     // التحديث بيسحب آخر قايمة الوظايف من غير ما يقفل التطبيق، وبيقول آخر مرة اتحدّثت امتى.
     const [menuOpen, setMenuOpen] = useState(false);
+    const [notifOpen, setNotifOpen] = useState(false);
     const [info, setInfo] = useState<{ title: string; body: string } | null>(null);
     const [dark, setDark] = useLocalState<boolean>('rezq.dark.v1', false);
     React.useEffect(() => {
@@ -535,7 +591,15 @@ export function App() {
     return (
         <FileCard lang="ar" dir="rtl">
             <Onboarding />
-            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} onRefresh={refreshNow} refreshedLabel={refreshedLabel} busy={refreshing} />
+            <Header
+                title="رزق السوايسة"
+                fact="وظايف السويس · نسخة تجريبية"
+                count={liveTotal}
+                onRefresh={refreshNow}
+                refreshedLabel={refreshedLabel}
+                busy={refreshing}
+                bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); setNotifOpen(true); }} />}
+            />
             {browser ? (
                 <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">
                     المتصفح ده بيمسح بياناتك لما تقفل التطبيق، فتسجيلك مش هيفضل محفوظ. انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّت التطبيق على الشاشة الرئيسية.
@@ -544,14 +608,22 @@ export function App() {
                 </Callout>
             ) : null}
 
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/complaint' ? <Complaint /> : <JobsPage />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} />}
             <Rating />
 
             <Menu
                 open={menuOpen}
                 onClose={() => setMenuOpen(false)}
                 onInfo={(title, body) => { setMenuOpen(false); setInfo({ title, body }); }}
+                onNotifs={() => { setMenuOpen(false); setNotifs(readNotifs()); setNotifOpen(true); }}
             />
+            {notifOpen ? (
+                <NotifSheet
+                    items={notifs}
+                    onClose={() => setNotifOpen(false)}
+                    onRead={() => setNotifs(notifs.map((item) => ({ ...item, read: true })))}
+                />
+            ) : null}
             {info ? (
                 <div className="menu-overlay" role="dialog" aria-modal="true" aria-label={info.title} onClick={() => setInfo(null)}>
                     <div className="menu-sheet" onClick={(event) => event.stopPropagation()}>

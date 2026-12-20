@@ -5,7 +5,7 @@ import { useLocalState } from './kit';
 // شيت «القائمة»: سطور بسيطة بخط كبير، من غير أيقونات ولا زحمة، وسطر فاصل رفيع.
 type Row = { label: string; action: () => void; hint?: string };
 
-export function Menu({ open, onClose, onInfo }: { open: boolean; onClose: () => void; onInfo: (title: string, body: string) => void }) {
+export function Menu({ open, onClose, onInfo, onNotifs }: { open: boolean; onClose: () => void; onInfo: (title: string, body: string) => void; onNotifs: () => void }) {
     const [dark, setDark] = useLocalState<boolean>('rezq.dark.v1', false);
 
     if (!open) return null;
@@ -24,7 +24,8 @@ export function Menu({ open, onClose, onInfo }: { open: boolean; onClose: () => 
     ];
 
     const app: Row[] = [
-        { label: 'إعدادات الإشعارات', action: () => onInfo('إعدادات الإشعارات', 'الإشعارات بتتظبط من شاشة التعريف أول مرة، وتقدر توقفها أو ترجّعها في أي وقت.') },
+        { label: 'الإشعارات', action: onNotifs },
+        { label: 'إعدادات الإشعارات', action: () => nav('/notif-settings') },
         { label: dark ? 'الوضع الداكن: مفتوح' : 'الوضع الداكن', action: () => setDark(!dark) },
         { label: 'ثبّت التطبيق', action: () => nav('/install') },
         { label: 'إزاي تقدّم', action: () => onInfo('إزاي تقدّم', 'سجّل بياناتك مرة واحدة، افتح الوظيفة، دوس «قدّم من التطبيق»، وابعت الرسالة الجاهزة للشركة.') },

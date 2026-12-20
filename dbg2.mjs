@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await (await b.createBrowserContext()).newPage();
+p.on('pageerror', e=>console.log('PAGEERROR:', String(e).slice(0,200)));
+await p.setViewport({ width:360, height:800, isMobile:true, deviceScaleFactor:2 });
+await p.goto('http://localhost:4188/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+console.log('labels before close:', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.file-group-label')].map(n=>n.textContent.trim()))));
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await new Promise(r=>setTimeout(r,700));
+console.log('labels after close:', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.file-group-label')].map(n=>n.textContent.trim()))));
+console.log('active nav:', await p.evaluate(()=>[...document.querySelectorAll('.bottom-nav .bn')].filter(n=>n.className.includes('is-on')).map(n=>n.textContent.trim())));
+await p.screenshot({ path:'/downloads/rezq/81-home.png' });
+await b.close();

@@ -17,7 +17,9 @@ export function Header({
     onRefresh,
     refreshedLabel,
     busy,
+    bell,
 }: {
+    bell?: React.ReactNode;
     title: string;
     fact?: string;
     count?: number;
@@ -44,6 +46,7 @@ export function Header({
                 {fact ? <p className="file-fact">{fact}</p> : null}
             </div>
             <div className="sj-hero-side sj-hero-count">
+                {bell}
                 {typeof count === 'number' ? (
                     <span className="file-count">
                         <b>{count}</b> وظيفة متاحة
@@ -246,12 +249,34 @@ export function useLocalState<T>(key: string, initial: T): [T, (value: T) => voi
             setReady(true);
         }
     }, [key]);
+    // نفس المفتاح بيتقرا في أكتر من مكان (زي الوضع الليلي في القائمة والهيدر)،
+    // فاللي بيتغيّر في مكان لازم يبان في التاني على طول من غير ما نعمل ريلود.
+    useEffect(() => {
+        function onChange(event: Event) {
+            const detail = (event as CustomEvent<{ key: string }>).detail;
+            if (!detail || detail.key !== key) return;
+            try {
+                const raw = window.localStorage.getItem(key);
+                if (raw) setValue(JSON.parse(raw) as T);
+            } catch {
+                /* ignore */
+            }
+        }
+        window.addEventListener('rezq-local-change', onChange);
+        return () => window.removeEventListener('rezq-local-change', onChange);
+    }, [key]);
+
     function update(next: T) {
         setValue(next);
         try {
             window.localStorage.setItem(key, JSON.stringify(next));
         } catch {
             /* التخزين مقفول: البيانات بتفضل في الصفحة بس */
+        }
+        try {
+            window.dispatchEvent(new CustomEvent('rezq-local-change', { detail: { key } }));
+        } catch {
+            /* ignore */
         }
     }
     return [value, update, { ready, message: '' }];
