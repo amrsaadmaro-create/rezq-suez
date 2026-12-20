@@ -387,7 +387,7 @@ export function Register() {
                 {errors.specialty ? <Caption>{errors.specialty}</Caption> : null}
             </div>
             <div className="sj-field" data-field="qualification">
-                <ChoiceRow label="المؤهل (مطلوب)" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} />
+                <ChoiceRow label="المؤهل (مطلوب)" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} twoColumns />
                 {errors.qualification ? <Caption>{errors.qualification}</Caption> : null}
             </div>
             <div className="sj-field" data-field="military">
