@@ -14,7 +14,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs, Job } from './jobs';
+import { AREA_LIST, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { Cv } from './Cv';
 import { JobPage } from './JobPage';
@@ -425,6 +425,23 @@ function tabFromPath(path: string) {
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
+    // التحديث بيسحب آخر قايمة الوظايف من غير ما يقفل التطبيق، وبيقول آخر مرة اتحدّثت امتى.
+    const [refreshing, setRefreshing] = useState(false);
+    const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => getLastLoadedAt());
+
+    async function refreshNow() {
+        setRefreshing(true);
+        try {
+            await loadApprovedJobs();
+            setRefreshedAt(new Date());
+        } finally {
+            setRefreshing(false);
+        }
+    }
+
+    const refreshedLabel = refreshedAt
+        ? `آخر تحديث ${String(refreshedAt.getHours()).padStart(2, '0')}:${String(refreshedAt.getMinutes()).padStart(2, '0')}`
+        : 'لسه ما اتحدّثش';
     const browser = useMemo(() => inAppBrowser(), []);
     const link = useMemo(() => appLink(), []);
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
@@ -491,7 +508,7 @@ export function App() {
 
     return (
         <FileCard lang="ar" dir="rtl">
-            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} />
+            <Header title="رزق السوايسة" fact="وظايف السويس · نسخة تجريبية" count={liveTotal} onRefresh={refreshNow} refreshedLabel={refreshedLabel} busy={refreshing} />
             {browser ? (
                 <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">
                     المتصفح ده بيمسح بياناتك لما تقفل التطبيق، فتسجيلك مش هيفضل محفوظ. انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّت التطبيق على الشاشة الرئيسية.

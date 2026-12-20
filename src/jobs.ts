@@ -395,6 +395,12 @@ function publish(next: Job[]) {
 
 // بتتنادى مرة واحدة وقت فتح التطبيق. لو الملف مش موجود أو فيه غلط، التطبيق
 // بيفضل على القايمة المكتوبة في الكود ومش بيقف.
+let lastLoadedAt: Date | null = null;
+
+export function getLastLoadedAt() {
+    return lastLoadedAt;
+}
+
 export async function loadApprovedJobs(): Promise<number> {
     if (typeof fetch !== 'function' || typeof document === 'undefined') return 0;
     try {
@@ -405,6 +411,7 @@ export async function loadApprovedJobs(): Promise<number> {
         if (!Array.isArray(list)) return 0;
         const valid = list.filter(isCompleteJob);
         publish(mergeJobs(jobs, valid));
+        lastLoadedAt = new Date();
         return valid.length;
     } catch {
         return 0;

@@ -10,7 +10,21 @@ export function FileCard({ children, lang, dir }: { children: React.ReactNode; l
     return <div className="file-card" lang={lang} dir={dir}>{children}</div>;
 }
 
-export function Header({ title, fact, count }: { title: string; fact?: string; count?: number }) {
+export function Header({
+    title,
+    fact,
+    count,
+    onRefresh,
+    refreshedLabel,
+    busy,
+}: {
+    title: string;
+    fact?: string;
+    count?: number;
+    onRefresh?: () => void;
+    refreshedLabel?: string;
+    busy?: boolean;
+}) {
     return (
         <header className="file-header">
             <h1 className="file-title">{title}</h1>
@@ -19,6 +33,14 @@ export function Header({ title, fact, count }: { title: string; fact?: string; c
                 <p className="file-count">
                     <b>{count}</b> وظيفة متاحة دلوقتي
                 </p>
+            ) : null}
+            {onRefresh ? (
+                <div className="file-refresh">
+                    <button type="button" className="file-refresh-btn" onClick={onRefresh} disabled={busy}>
+                        {busy ? 'بنحدّث…' : 'تحديث'}
+                    </button>
+                    {refreshedLabel ? <span className="file-refresh-when">{refreshedLabel}</span> : null}
+                </div>
             ) : null}
         </header>
     );
