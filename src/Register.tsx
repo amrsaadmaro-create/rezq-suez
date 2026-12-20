@@ -4,6 +4,7 @@ import { newCode, useCode } from './code';
 import React, { useMemo, useState } from 'react';
 import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
 import { SecretField } from './kit';
+import { FIELD_LIST } from './jobs';
 import { saveRegistration } from './lookup';
 import { SkillItem } from './store';
 import { postToInbox, stampRef } from './send';
@@ -141,6 +142,22 @@ function LicenseChips({ value, onChange }: { value: string[]; onChange: (next: s
                     </button>
                 );
             })}
+        </div>
+    );
+}
+
+// عدّاد رقمي بسيط (0 لـ 50) للسنين: أزرار - و + وقايمة، مش كتابة حرة.
+function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+    const current = Number(String(value || '').replace(/[^0-9]/g, '')) || 0;
+    return (
+        <div className="sj-stepper-row">
+            <button type="button" className="sj-stepper-btn" aria-label="أقل" onClick={() => onChange(String(Math.max(0, current - 1)))}>−</button>
+            <select className="sj-stepper-select" value={String(current)} onChange={(event) => onChange(event.target.value)} aria-label="سنين الخبرة">
+                {Array.from({ length: 51 }, (_, index) => String(index)).map((year) => (
+                    <option key={year} value={year}>{year}</option>
+                ))}
+            </select>
+            <button type="button" className="sj-stepper-btn" aria-label="أكثر" onClick={() => onChange(String(Math.min(50, current + 1)))}>+</button>
         </div>
     );
 }
@@ -366,7 +383,8 @@ export function Register() {
                 {errors.age ? <Caption>{errors.age}</Caption> : null}
             </div>
             <div className="sj-field" data-field="specialty">
-                <SecretField label="التخصص (اختياري، مثال: محاسبة أو كهرباء)" value={profile.specialty} onChange={(value) => set('specialty', value)} />
+                <ChoiceRow label="المجال (مطلوب)" options={FIELD_LIST.map((value) => ({ value, label: value }))} value={profile.specialty} onChange={(value) => set('specialty', value)} />
+                {errors.specialty ? <Caption>{errors.specialty}</Caption> : null}
             </div>
             <div className="sj-field" data-field="qualification">
                 <ChoiceRow label="المؤهل (مطلوب)" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} />
@@ -387,7 +405,8 @@ export function Register() {
             {profile.experience === 'عندي خبرة' ? (
                 <>
                     <div className="sj-field" data-field="years">
-                        <SecretField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
+                        <span className="file-label">سنين الخبرة (مطلوب مع الخبرة)</span>
+                        <NumberStepper value={profile.years} onChange={(value) => set('years', value)} />
                         {errors.years ? <Caption>{errors.years}</Caption> : null}
                     </div>
                 </>

@@ -446,3 +446,20 @@ export function useJobs(): Job[] {
     useSyncExternalStore(subscribeJobs, () => version, () => version);
     return current;
 }
+
+
+// فئات الراتب: اختيار من قايمة بدل كتابة رقم حر.
+export const SALARY_BANDS = [
+    'أقل من 5,000',
+    '5,000 - 8,000',
+    '8,000 - 12,000',
+    '12,000 - 20,000',
+    'أكثر من 20,000',
+];
+
+// أقل رقم في كل فئة، عشان المطابقة والفلترة.
+export function salaryFloor(band: string) {
+    const numbers = String(band || '').match(/[0-9][0-9,]*/g);
+    if (!numbers) return 0;
+    return Number(numbers[0].replace(/,/g, '')) || 0;
+}

@@ -6,7 +6,7 @@ import { useLocalState } from './kit';
 import { postToInbox } from './send';
 import { AREA_LIST } from './jobs';
 import { clean, foldArabic, phoneDigits, toEnglishDigits } from './store';
-import { getJobs, Job } from './jobs';
+import { FIELD_LIST, SALARY_BANDS, salaryFloor, getJobs, Job } from './jobs';
 
 // القسم التاني: «شغلني». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
 // وبياخد كود يشيل بيه إعلانه في أي وقت. الرقم مش ظاهر في القايمة، بيتفتح بالضغط.
@@ -77,7 +77,7 @@ function salaryTop(value: string) {
 function fittingJobs(skill: string, salary: string, limit = 4): Job[] {
     const terms = foldArabic(skill).split(' ').filter(Boolean);
     if (terms.length === 0) return [];
-    const needed = Number(String(salary || '').replace(/[^0-9]/g, '')) || 0;
+    const needed = salaryFloor(salary);
     const scored = getJobs()
         .filter((job) => job.status !== 'closed')
         .map((job) => {
@@ -95,9 +95,9 @@ function fittingJobs(skill: string, salary: string, limit = 4): Job[] {
 export function Seekers() {
     const [mode, setMode] = useState<Mode>('list');
     const [name, setName] = useState('');
-    const [specialty, setSpecialty] = useState('');
+    const [specialty, setSpecialty] = useState(FIELD_LIST[0]);
     const [years, setYears] = useState('');
-    const [salary, setSalary] = useState('');
+    const [salary, setSalary] = useState(SALARY_BANDS[1]);
     const [area, setArea] = useState(AREAS[0]);
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
@@ -141,7 +141,7 @@ export function Seekers() {
                 'الاسم': cleanName,
                 'التخصص': cleanSpecialty,
                 'سنين الخبرة': cleanYears || 'غير مذكور',
-                'الراتب المطلوب': cleanSalary || 'غير مذكور',
+                'الراتب المطلوب': salary || 'غير مذكور',
                 'المنطقة': area,
                 'الموبايل': digits,
                 'الكود': made,
@@ -189,9 +189,19 @@ export function Seekers() {
                 <Paragraph>اكتب اللي محتاجه اللي عنده فرصة يشوفه: تخصصك، خبرتك، مكانك، ورقمك.</Paragraph>
                 <div className="sj-form">
                     <TextField label="الاسم" value={name} onChange={setName} autoComplete="name" />
-                    <TextField label="التخصص" value={specialty} onChange={setSpecialty} placeholder="مثال: محاسب، ويتر، فني تكييف" />
+                    <div className="file-field">
+                        <label className="file-label" htmlFor="sk-field">المجال</label>
+                        <select id="sk-field" value={specialty} onChange={(event) => setSpecialty(event.target.value)}>
+                            {FIELD_LIST.map((item) => <option key={item} value={item}>{item}</option>)}
+                        </select>
+                    </div>
                     <TextField label="سنين الخبرة" value={years} onChange={setYears} inputMode="numeric" placeholder="مثال: 3" />
-                    <TextField label="الراتب اللي محتاجه (جنيه)" value={salary} onChange={setSalary} inputMode="numeric" placeholder="مثال: 8000" />
+                    <div className="file-field">
+                        <label className="file-label" htmlFor="sk-salary">الراتب اللي محتاجه</label>
+                        <select id="sk-salary" value={salary} onChange={(event) => setSalary(event.target.value)}>
+                            {SALARY_BANDS.map((item) => <option key={item} value={item}>{item} جنيه</option>)}
+                        </select>
+                    </div>
                     <div className="file-field">
                         <label className="file-label" htmlFor="sk-area">المنطقة</label>
                         <select id="sk-area" value={area} onChange={(event) => setArea(event.target.value)}>

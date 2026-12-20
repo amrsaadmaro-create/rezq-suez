@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Callout, Caption, ChoiceRow, FileButton, Group, Text, TextField } from './kit';
-import { AREA_LIST, FIELD_LIST } from './jobs';
+import { AREA_LIST, FIELD_LIST, SALARY_BANDS } from './jobs';
 import { postToInbox, stampRef } from './send';
 import { employerByPhone, saveEmployerJob, EmployerJob } from './lookup';
 import { clean, phoneDigits } from './store';
@@ -205,7 +205,13 @@ export function Employer() {
                     <div className="sj-field">
                         <ChoiceRow label="المنطقة (مطلوب)" options={AREA_LIST.map((value) => ({ value, label: value }))} value={form.area} onChange={(value) => set('area', value)} />
                     </div>
-                    <TextField label="الراتب (اختياري)" value={form.salary} onChange={(value) => set('salary', value)} />
+                    <div className="file-field">
+                        <label className="file-label" htmlFor="emp-salary">الراتب (اختياري)</label>
+                        <select id="emp-salary" value={form.salary} onChange={(event) => set('salary', event.target.value)}>
+                            <option value="">غير محدد</option>
+                            {SALARY_BANDS.map((item) => <option key={item} value={item}>{item} جنيه</option>)}
+                        </select>
+                    </div>
                     <TextField label="الشروط والمتطلبات (اختياري)" value={form.req} onChange={(value) => set('req', value)} />
                     <ChoiceRow label="طريقة التقديم (اختياري)" options={METHODS.map((value) => ({ value, label: value }))} value={form.method} onChange={(value) => set('method', value)} />
                     <TextField

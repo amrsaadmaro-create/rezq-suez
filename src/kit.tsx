@@ -25,23 +25,31 @@ export function Header({
     refreshedLabel?: string;
     busy?: boolean;
 }) {
+    // ترتيب الهيدر: اليمين (بداية السطر في RTL) = التحديث ووقته، النص = الاسم،
+    // الشمال = عدد الوظايف في صندوق دهبي.
     return (
-        <header className="file-header">
-            <h1 className="file-title">{title}</h1>
-            {fact ? <p className="file-fact">{fact}</p> : null}
-            {typeof count === 'number' ? (
-                <p className="file-count">
-                    <b>{count}</b> وظيفة متاحة دلوقتي
-                </p>
-            ) : null}
-            {onRefresh ? (
-                <div className="file-refresh">
-                    <button type="button" className="file-refresh-btn" onClick={onRefresh} disabled={busy}>
-                        {busy ? 'بنحدّث…' : 'تحديث'}
-                    </button>
-                    {refreshedLabel ? <span className="file-refresh-when">{refreshedLabel}</span> : null}
-                </div>
-            ) : null}
+        <header className="file-header sj-hero">
+            <div className="sj-hero-side sj-hero-refresh">
+                {onRefresh ? (
+                    <>
+                        <button type="button" className="file-refresh-btn" onClick={onRefresh} disabled={busy}>
+                            {busy ? 'بنحدّث…' : 'تحديث'}
+                        </button>
+                        {refreshedLabel ? <span className="file-refresh-when">{refreshedLabel}</span> : null}
+                    </>
+                ) : null}
+            </div>
+            <div className="sj-hero-mid">
+                <h1 className="file-title">{title}</h1>
+                {fact ? <p className="file-fact">{fact}</p> : null}
+            </div>
+            <div className="sj-hero-side sj-hero-count">
+                {typeof count === 'number' ? (
+                    <span className="file-count">
+                        <b>{count}</b> وظيفة متاحة
+                    </span>
+                ) : null}
+            </div>
         </header>
     );
 }
