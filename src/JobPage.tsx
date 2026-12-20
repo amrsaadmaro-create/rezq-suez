@@ -273,9 +273,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         </div>
                     </>
                 )}
-                <div className="sj-actions">
-                    <FileButton variant="secondary" compact onClick={() => setStep(0)}>قدّم من التطبيق خطوة بخطوة</FileButton>
-                </div>
+                {job.status === 'closed' ? null : (
+                    <div className="sj-actions">
+                        <FileButton variant="secondary" compact onClick={() => setStep(0)}>قدّم من التطبيق خطوة بخطوة</FileButton>
+                    </div>
+                )}
             </Group>
 
             {job.status === 'closed' ? null : (

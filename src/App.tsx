@@ -162,7 +162,11 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 </div>
             </div>
             <div className="sj-actions">
-                {job.status === 'closed' ? null : <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>}
+                {job.status === 'closed' ? (
+                    <FileButton variant="secondary" compact onClick={() => onOpen(job.id)}>شوف التفاصيل</FileButton>
+                ) : (
+                    <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>
+                )}
                 <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>
                 <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
                 <span className="sj-source">المصدر: {job.sourceName}</span>
