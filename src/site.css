@@ -302,3 +302,12 @@ body { margin: 0; padding: 12px; box-sizing: border-box; }
 }
 .sj-cv-section h4::before { content: ''; width: 4px; height: 13px; border-radius: 2px; background: #c9a227; display: inline-block; }
 .sj-cv-section p { font-size: 14px; line-height: 22px; color: #24384d; }
+
+/* منع أي خانة من إنها توسّع الصفحة على الموبايل. */
+.sj-form { grid-template-columns: minmax(0, 1fr); }
+.sj-form > .sj-field { min-width: 0; }
+.sj-field, .file-field { min-width: 0; }
+.sj-cards, .sj-skill-add, .sj-stepper-row, .sj-years, .sj-license-chips { min-width: 0; }
+.sj-skill-add { flex-wrap: wrap; }
+.sj-skill-input, .sj-skill-level, .sj-stepper-select { max-width: 100%; }
+.sj-license-chips { flex-wrap: wrap; }
