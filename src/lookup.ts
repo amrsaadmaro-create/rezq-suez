@@ -229,7 +229,8 @@ export async function byPhone(phone: string): Promise<LookupResult> {
     if (!LOOKUP_URL) return { ok: false, message: 'المتابعة بالرقم مش متاحة دلوقتي. جرّب بالكود.' };
     const payload = await askServer({ action: 'byphone', phone: digits });
     if (!payload) return { ok: false, message: 'مش قادرين نوصل لبيانات التقديم دلوقتي. جرّب تاني بعد شوية.' };
-    if (!payload.found) {
+    // الخدمة بترجّع registered للسجل الموجود، وfound للتوافق مع النسخة القديمة.
+    if (!payload.found && !payload.registered) {
         return { ok: false, message: 'الرقم ده مش مسجل عندنا. سجّل بياناتك الأول من «بياناتي»، وبعدها تقديماتك هتظهر هنا.' };
     }
     return { ok: true, name: payload.name || '', code: payload.code || '', applications: rowsFrom(payload) };

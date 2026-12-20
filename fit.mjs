@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1000, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='شغلني'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{ const btn=[...document.querySelectorAll('button')].find(n=>/انشر بياناتي|اكتب بياناتي|أضف/.test(n.textContent)); if(btn) btn.click(); });
+await new Promise(r=>setTimeout(r,500));
+const inputs = await p.evaluate(()=>[...document.querySelectorAll('input')].filter(n=>n.offsetParent).length);
+console.log('inputs on form:', inputs);
+await p.evaluate(()=>{
+  const fields=[...document.querySelectorAll('.file-field, .sj-field')];
+  const setV=(el,v)=>{ const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(el,v); el.dispatchEvent(new Event('input',{bubbles:true})); };
+  const spec=[...document.querySelectorAll('input')].find(i=>i.closest('.sj-field')?.textContent.includes('التخصص'));
+  const yrs=[...document.querySelectorAll('input')].find(i=>i.closest('.sj-field')?.textContent.includes('سنين الخبرة'));
+  const sal=[...document.querySelectorAll('input')].find(i=>i.closest('.sj-field')?.textContent.includes('الراتب'));
+  if(spec) setV(spec,'محاسب'); if(yrs) setV(yrs,'3'); if(sal) setV(sal,'9000');
+});
+await new Promise(r=>setTimeout(r,800));
+const fit = await p.evaluate(()=>{ const f=document.querySelector('.sk-fit'); return f ? f.innerText.replace(/\n+/g,' / ').slice(0,300) : 'no-fit-block'; });
+console.log('FIT:', fit);
+await p.screenshot({ path:'/downloads/rezq/20-shaglny-fit.png' });
+await b.close();

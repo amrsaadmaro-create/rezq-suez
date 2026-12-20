@@ -1,0 +1,25 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:1000, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='شغلني'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+const btns = await p.evaluate(()=>[...document.querySelectorAll('button')].filter(n=>n.offsetParent).map(n=>n.textContent.trim()).slice(0,12));
+console.log('BUTTONS:', JSON.stringify(btns));
+const opened = await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='اعرض نفسك'); if(b){b.click(); return b.textContent.trim();} return null; });
+console.log('opened:', opened);
+await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{
+  const setV=(el,v)=>{ const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(el,v); el.dispatchEvent(new Event('input',{bubbles:true})); };
+  const pick=(word)=>[...document.querySelectorAll('input')].find(i=>i.offsetParent && (i.closest('.sj-field')||i.parentElement)?.textContent.includes(word));
+  const spec=pick('التخصص'); const yrs=pick('سنين الخبرة'); const sal=pick('الراتب');
+  if(spec) setV(spec,'محاسب'); if(yrs) setV(yrs,'3'); if(sal) setV(sal,'9000');
+  return {spec: !!spec, yrs: !!yrs, sal: !!sal};
+}).then(r=>console.log('filled:', JSON.stringify(r)));
+await new Promise(r=>setTimeout(r,900));
+const fit = await p.evaluate(()=>{ const f=document.querySelector('.sk-fit'); return f ? f.innerText.replace(/\n+/g,' / ').slice(0,320) : 'no-fit-block'; });
+console.log('FIT:', fit);
+await p.screenshot({ path:'/downloads/rezq/20-shaglny-fit.png' });
+await b.close();
