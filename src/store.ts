@@ -27,6 +27,8 @@ export type Profile = {
     computers: SkillItem[];
     // رخص القيادة اللي معاه (ممكن أكتر من واحدة).
     licenses: string[];
+    // الراتب المطلوب: بيظهر في «شغلني» بس.
+    salary: string;
     languages: string;
     courses: string;
 };
@@ -50,6 +52,7 @@ export const emptyProfile: Profile = {
     skillList: [],
     computers: [],
     licenses: [],
+    salary: '',
     languages: '',
     courses: '',
 };

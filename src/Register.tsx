@@ -48,11 +48,11 @@ export function registrationRef(phone: string, at: Date) {
 }
 
 // مستويات المهارة والقايم اللي بتختار منها.
-const LEVELS = ['مبتدئ', 'متوسط', 'متقدم', 'ممتاز'];
-const LICENSE_TYPES = ['مهنية أولى', 'مهنية تانية', 'مهنية تالتة', 'خاصة', 'موتوسيكل'];
+export const LEVELS = ['مبتدئ', 'متوسط', 'متقدم', 'ممتاز'];
+export const LICENSE_TYPES = ['مهنية أولى', 'مهنية تانية', 'مهنية تالتة', 'خاصة', 'موتوسيكل'];
 
 // مهارة واحدة كارت: الاسم + الدرجة + شيلها، وتحتها إضافة مهارة جديدة من مربع فاضي.
-function SkillCards({
+export function SkillCards({
     items,
     onChange,
     suggestions,
@@ -124,7 +124,7 @@ function SkillCards({
 }
 
 // رخصة القيادة: مربعات اختيار متعددة، أي واحدة مش معلّمة معناها مش معاه.
-function LicenseChips({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+export function LicenseChips({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
     const picked = value || [];
     return (
         <div className="sj-license-chips">
@@ -147,7 +147,7 @@ function LicenseChips({ value, onChange }: { value: string[]; onChange: (next: s
 }
 
 // عدّاد رقمي بسيط (0 لـ 50) للسنين: أزرار - و + وقايمة، مش كتابة حرة.
-function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+export function NumberStepper({ value, onChange }: { value: string; onChange: (next: string) => void }) {
     const current = Number(String(value || '').replace(/[^0-9]/g, '')) || 0;
     return (
         <div className="sj-stepper-row">
@@ -163,7 +163,7 @@ function NumberStepper({ value, onChange }: { value: string; onChange: (next: st
 }
 
 // عدّاد السنة: أزرار - و + وقايمة سنين، مش كتابة حرة عشان مفيش سنة غلط.
-function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
+export function YearStepper({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
     const now = new Date().getFullYear();
     const years: string[] = [];
     for (let year = now; year >= now - 50; year -= 1) years.push(String(year));

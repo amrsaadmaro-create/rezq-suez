@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Callout, CopyButton, FileButton, Group, Paragraph, TextField } from './kit';
+import { Callout, ChoiceRow, CopyButton, FileButton, Group, Paragraph, TextField } from './kit';
 import { seekers } from './seekers';
 import { newCode, normalizeCode } from './code';
 import { useLocalState } from './kit';
 import { postToInbox } from './send';
 import { AREA_LIST } from './jobs';
-import { clean, foldArabic, phoneDigits, toEnglishDigits } from './store';
+import { clean, experienceOptions, foldArabic, phoneDigits, qualifications, toEnglishDigits, useProfile } from './store';
+import { LicenseChips, NumberStepper, SkillCards, YearStepper } from './Register';
 import { FIELD_LIST, SALARY_BANDS, salaryFloor, getJobs, Job } from './jobs';
 
 // القسم التاني: «شغلني». الشخص بيكتب تخصصه وسنين خبرته ومكانه ورقمه،
@@ -94,12 +95,15 @@ function fittingJobs(skill: string, salary: string, limit = 4): Job[] {
 
 export function Seekers() {
     const [mode, setMode] = useState<Mode>('list');
-    const [name, setName] = useState('');
-    const [specialty, setSpecialty] = useState(FIELD_LIST[0]);
-    const [years, setYears] = useState('');
-    const [salary, setSalary] = useState(SALARY_BANDS[1]);
-    const [area, setArea] = useState(AREAS[0]);
-    const [phone, setPhone] = useState('');
+    // بيانات الشخص بقت من نفس السجل اللي في «بياناتي»، فالتسجيل والتقديم من هنا.
+    const [profile, setProfile] = useProfile();
+    const set = <K extends keyof typeof profile>(key: K, value: (typeof profile)[K]) => setProfile({ ...profile, [key]: value });
+    const name = profile.name;
+    const phone = profile.phone;
+    const specialty = profile.specialty || FIELD_LIST[0];
+    const years = profile.years;
+    const salary = profile.salary || SALARY_BANDS[1];
+    const area = profile.area || AREAS[0];
     const [code, setCode] = useState('');
     // كود القسم ده مش كود التقديم: مفتاح لوحده عشان الاتنين مايتلخبطوش.
     const [storedCode, setStoredCode] = useLocalState<string>('rezq.seekcode.v1', '');
@@ -113,11 +117,6 @@ export function Seekers() {
     }, [specialty, salary]);
 
     function reset() {
-        setName('');
-        setSpecialty('');
-        setYears('');
-        setSalary('');
-        setPhone('');
         setError('');
         setBusy(false);
     }
@@ -186,32 +185,60 @@ export function Seekers() {
     if (mode === 'form') {
         return (
             <Group label="شغلني" heading>
-                <Paragraph>اكتب اللي محتاجه اللي عنده فرصة يشوفه: تخصصك، خبرتك، مكانك، ورقمك.</Paragraph>
+                <Paragraph>اكتب بياناتك مرة واحدة بشكل سيرة ذاتية، وهنعرضك على الشركات وترشّح لك وظايف على قد شغلك وراتبك.</Paragraph>
                 <div className="sj-form">
-                    <TextField label="الاسم" value={name} onChange={setName} autoComplete="name" />
-                    <div className="file-field">
-                        <label className="file-label" htmlFor="sk-field">المجال</label>
-                        <select id="sk-field" value={specialty} onChange={(event) => setSpecialty(event.target.value)}>
-                            {FIELD_LIST.map((item) => <option key={item} value={item}>{item}</option>)}
-                        </select>
+                    <div className="sj-field">
+                        <label className="file-label" htmlFor="sk-name">الاسم</label>
+                        <input id="sk-name" value={name} onChange={(event) => set('name', event.target.value)} autoComplete="name" />
                     </div>
-                    <TextField label="سنين الخبرة" value={years} onChange={setYears} inputMode="numeric" placeholder="مثال: 3" />
-                    <div className="file-field">
+                    <div className="sj-field">
+                        <label className="file-label" htmlFor="sk-phone">رقم الموبايل</label>
+                        <input id="sk-phone" value={phone} onChange={(event) => set('phone', event.target.value)} inputMode="tel" placeholder="01xxxxxxxxx" dir="ltr" />
+                    </div>
+                    <div className="sj-field">
+                        <ChoiceRow label="المؤهل" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} twoColumns />
+                    </div>
+                    <div className="sj-field">
+                        <ChoiceRow label="الخبرة" options={experienceOptions.map((value) => ({ value, label: value }))} value={profile.experience} onChange={(value) => set('experience', value)} />
+                    </div>
+                    {profile.experience === 'عندي خبرة' ? (
+                        <div className="sj-field">
+                            <span className="file-label">سنين الخبرة</span>
+                            <NumberStepper value={years} onChange={(value) => set('years', value)} />
+                        </div>
+                    ) : null}
+                    <div className="sj-field">
+                        <label className="file-label" htmlFor="sk-roles">الخبرة العملية (اكتبها بالتفصيل)</label>
+                        <textarea id="sk-roles" className="sj-textarea" rows={4} value={profile.roles} onChange={(event) => set('roles', event.target.value)} placeholder="مثال: فني كهرباء في شركة النيل من 2019 لـ 2023" />
+                        <div className="sj-years">
+                            <YearStepper label="من سنة" value={profile.expFrom} onChange={(value) => set('expFrom', value)} />
+                            <YearStepper label="لسنة" value={profile.expTo} onChange={(value) => set('expTo', value)} />
+                        </div>
+                    </div>
+                    <div className="sj-field">
+                        <ChoiceRow label="المجال" options={FIELD_LIST.map((value) => ({ value, label: value }))} value={specialty} onChange={(value) => set('specialty', value)} twoColumns />
+                    </div>
+                    <div className="sj-field">
+                        <span className="file-label">المهارات (اكتب المهارة واختار درجتها)</span>
+                        <SkillCards items={profile.skillList} onChange={(items) => set('skillList', items)} suggestions={['انجليزي', 'عربي', 'قيادة', 'تواصل', 'عمل جماعي']} addLabel="أضف مهارة" />
+                    </div>
+                    <div className="sj-field">
+                        <span className="file-label">الكمبيوتر</span>
+                        <SkillCards items={profile.computers} onChange={(items) => set('computers', items)} suggestions={['أوفيس', 'وورد', 'إكسل', 'بوربوينت']} addLabel="أضف مهارة كمبيوتر" />
+                    </div>
+                    <div className="sj-field">
+                        <span className="file-label">رخصة القيادة (علّم على اللي معاك)</span>
+                        <LicenseChips value={profile.licenses} onChange={(next) => set('licenses', next)} />
+                    </div>
+                    <div className="sj-field">
+                        <ChoiceRow label="السكن" options={AREAS.map((value) => ({ value, label: value }))} value={area} onChange={(value) => set('area', value)} twoColumns />
+                    </div>
+                    <div className="sj-field">
                         <label className="file-label" htmlFor="sk-salary">الراتب</label>
-                        <select id="sk-salary" value={salary} onChange={(event) => setSalary(event.target.value)}>
+                        <select id="sk-salary" value={salary} onChange={(event) => set('salary', event.target.value)}>
                             {SALARY_BANDS.map((item) => <option key={item} value={item}>{item} جنيه</option>)}
                         </select>
                     </div>
-                    <div className="file-field">
-                        <label className="file-label" htmlFor="sk-area">المنطقة</label>
-                        <select id="sk-area" value={area} onChange={(event) => setArea(event.target.value)}>
-                            {AREAS.map((item) => <option key={item} value={item}>{item}</option>)}
-                        </select>
-                    </div>
-                    <TextField label="رقم الموبايل" value={phone} onChange={setPhone} inputMode="tel" placeholder="01xxxxxxxxx" />
-                    <Callout title="قبل ما تبعت" tone="warning">
-                        <strong>رقمك هيظهر لأي حد يستخدم التطبيق.</strong> أي حد يقدر يشوف الرقم ويتصل بيك، حتى اللي مش من السويس. لو مش عايز رقمك يبان كده، متبعتش.
-                    </Callout>
                     {fits.length > 0 ? (
                         <div className="sk-fit">
                             <p className="sk-fit-title">وظايف تناسبك دلوقتي</p>
@@ -226,6 +253,9 @@ export function Seekers() {
                             </ul>
                         </div>
                     ) : null}
+                    <Callout title="قبل ما تبعت" tone="warning">
+                        <strong>رقمك هيظهر لأي حد يستخدم التطبيق.</strong> أي حد يقدر يشوف الرقم ويتصل بيك. لو مش عايز رقمك يبان كده، متبعتش.
+                    </Callout>
                     {error ? <p className="sk-error">{error}</p> : null}
                     <FileButton variant="primary" disabled={busy} onClick={() => { void submit(); }}>
                         {busy ? 'بنبعت…' : 'انشر بياناتي'}
