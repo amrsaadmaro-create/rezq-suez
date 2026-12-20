@@ -233,16 +233,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     <Callout title="الوظيفة دي غير متاحة للتقديم" tone="warning">
                         الإعلان اتقفل أو اتشغل، فالتقديم عليها مقفول من التطبيق. تحت فيه وظايف تانية متاحة.
                     </Callout>
-                ) : !cvReady ? (
-                    <>
-                        <Callout title="السيرة ناقصة" tone="warning">
-                            مش هنطلع رسالة تقديم بسيرة ناقصة. صلّح الحاجات دي الأول:
-                        </Callout>
-                        <Bullets items={cvIssues.map((problem) => `${problem.field}: ${problem.message}`)} />
-                        <div className="sj-actions">
-                            <FileButton variant="primary" compact onClick={() => setStep(0)}>كمّل بياناتك</FileButton>
-                        </div>
-                    </>
                 ) : channel.kind === 'phone' ? (
                     <>
                         <Callout title="التقديم بالتليفون" tone="note">
@@ -308,6 +298,14 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             {job.status === 'closed' ? null : (
             <>
             <div id="apply-steps" />
+            {!cvReady ? (
+                <>
+                    <Callout title="السيرة ناقصة للتقديم من التطبيق" tone="warning">
+                        التقديم المباشر (واتساب/إيميل/لينك الإعلان) شغال زي ما هو. بس لو عايز تبعتها من التطبيق برسالة جاهزة، صلّح الحاجات دي الأول:
+                    </Callout>
+                    <Bullets items={cvIssues.map((problem) => `${problem.field}: ${problem.message}`)} />
+                </>
+            ) : null}
             <Group label={`خطوة ${step + 1} من 3`} heading={steps[step]}>
                 {step === 0 ? (
                     <div className="sj-form">

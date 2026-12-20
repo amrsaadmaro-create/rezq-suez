@@ -516,7 +516,7 @@ export function mapSheetJob(row: any): Job | null {
         ? `كلّم الشركة على ${phoneFound}`
         : emailFound
             ? `ابعت السيرة على ${emailFound}`
-            : applyInReq || 'من التطبيق';
+            : rowContact || applyInReq || 'من التطبيق';
     const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
     if (!iso) return null;
     const salary = String(row.salary || '').trim() || 'غير مذكور';
@@ -531,7 +531,9 @@ export function mapSheetJob(row: any): Job | null {
         req: String(row.req || '').trim() || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
         edu: 'غير محدد',
         apply: applyLine,
-        applyEmail: emailFound || undefined,
+        // الواتساب أسهل على الموبايل، فلو الصف فيه رقم وإيميل مع بعض بنقدّم
+        // الرقم، والإيميل بيفضل مكتوب في نص الإعلان.
+        applyEmail: phoneFound ? undefined : emailFound || undefined,
         posted: iso,
         postedLabel: monthLabel(iso),
         sourceName: urlFound ? 'صفحة الإعلان' : 'صفحة الشركات في رزق السوايسة',

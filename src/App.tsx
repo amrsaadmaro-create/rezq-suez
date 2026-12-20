@@ -25,7 +25,7 @@ import { Complaint } from './Complaint';
 import { Rating } from './Rating';
 import { Seekers } from './Seekers';
 import { Employer } from './Employer';
-import { canSuggest, foldArabic, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
+import { canSuggest, channelFor, foldArabic, mailLink, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
 import { appLink, inAppBrowser } from './webview';
@@ -165,6 +165,7 @@ function FilterTable({
 
 function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: string; onOpen: (id: string) => void; reasons?: string[] }) {
     const [asked, setAsked] = useState(false);
+    const applyChannel = channelFor(job);
     const age = verificationAgeDays(checkedOf(job).iso);
 
     function askForCheck() {
@@ -222,9 +223,27 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 {job.status === 'closed' ? (
                     <FileButton variant="secondary" compact onClick={() => onOpen(job.id)}>شوف التفاصيل</FileButton>
                 ) : (
-                    <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>قدّم من التطبيق</FileButton>
+                    <>
+                        {/* الزرار بيعمل حاجة حقيقية: واتساب بالرقم، أو الإيميل،
+                            أو لينك الإعلان. مفيش زرار بيعمل لا شيء. */}
+                        {applyChannel.kind === 'phone' ? (
+                            <ButtonLink href={`https://wa.me/2${applyChannel.phone}`} variant="primary" compact>
+                                واتساب {applyChannel.phone}
+                            </ButtonLink>
+                        ) : applyChannel.kind === 'email' ? (
+                            <ButtonLink href={mailLink(applyChannel.address, job.title, '')} variant="primary" compact>
+                                ابعت إيميل
+                            </ButtonLink>
+                        ) : job.sourceIsSheet ? null : (
+                            <ButtonLink href={job.sourceUrl} variant="primary" compact>
+                                {job.cta || 'افتح الإعلان'}
+                            </ButtonLink>
+                        )}
+                        <FileButton variant={applyChannel.kind === 'source' && job.sourceIsSheet ? 'primary' : 'secondary'} compact onClick={() => onOpen(job.id)}>
+                            التفاصيل والتقديم
+                        </FileButton>
+                    </>
                 )}
-                {job.sourceIsSheet ? null : <ButtonLink href={job.sourceUrl} variant="ghost" compact>{job.cta}</ButtonLink>}
             </div>
         </article>
     );
