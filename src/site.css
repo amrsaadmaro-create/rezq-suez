@@ -787,7 +787,7 @@ body { padding: 0; }
 .bn-icon { display: flex; align-items: center; justify-content: center; height: 26px; }
 .bn.center { margin-top: -26px; }
 .bn.center .bn-icon {
-    width: 58px; height: 58px; border-radius: 50%;
+    width: 56px; height: 56px; border-radius: 16px;
     background: var(--rzq-gold);
     box-shadow: 0 8px 18px rgba(201, 162, 39, 0.35);
 }
