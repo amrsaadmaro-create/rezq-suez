@@ -368,6 +368,21 @@ function JobsPage({ home }: { home?: boolean }) {
         );
     }
 
+    // الرئيسية: منطقة الشخص من «بياناتي»، ولو مفيش تبقى السويس.
+    const myArea = profile.area && (AREA_LIST as readonly string[]).includes(profile.area) ? profile.area : 'السويس';
+    const nearby = useMemo(
+        () => numbered.filter((job) => job.status !== 'closed' && job.areas.includes(myArea as never)),
+        [numbered, myArea],
+    );
+    const searching = query.trim() !== '' || category !== ALL;
+    // ترتيب شرائح المجالات: اللي طلبه عمرو الأول، وبعده الباقي بالعدد.
+    const homeChips = useMemo(() => {
+        const PREF = ['أمن', 'قيادة وتوصيل', 'محاسبة ومالية', 'فني', 'ضيافة ومطاعم', 'مبيعات', 'حرف وصناعة', 'لوجستيات وتخليص', 'إنتاج وتشغيل', 'سلامة وصحة مهنية', 'جودة', 'مشتريات ومخازن', 'هندسة', 'تعليم', 'صحة', 'موارد بشرية', 'برمجة وشبكات', 'مقاولات', 'خياطة وغزل'];
+        const names = categories.filter((name) => name !== ALL);
+        const ordered = [...PREF.filter((name) => names.includes(name)), ...names.filter((name) => !PREF.includes(name))];
+        return [ALL, ...ordered].map((name) => ({ name, count: categoryCounts[name] ?? 0 }));
+    }, [categories, categoryCounts]);
+
     function reset() {
         setQuery('');
         setArea(ALL);
@@ -380,7 +395,76 @@ function JobsPage({ home }: { home?: boolean }) {
         <>
             
 
-            {home ? <HomeStrip total={total} /> : (
+            {home ? (
+                <>
+                    <Group label="دوّر على شغل" heading>
+                        <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
+                        <div className="chip-strip" role="group" aria-label="المجالات">
+                            {homeChips.map((chip) => (
+                                <button
+                                    key={chip.name}
+                                    type="button"
+                                    aria-pressed={category === chip.name}
+                                    className={category === chip.name ? 'hchip is-on' : 'hchip'}
+                                    onClick={() => setCategory(chip.name)}
+                                >
+                                    <span>{chip.name}</span>
+                                    <span className="hchip-count" dir="ltr">{chip.count}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </Group>
+
+                    {searching ? (
+                        <Group label="نتيجة البحث" heading>
+                            <p className="sj-count">
+                                <span>بيظهر {visible.length} من {total} وظيفة</span>
+                                <button type="button" className="sj-reset" onClick={reset}>امسح البحث</button>
+                            </p>
+                            {visible.length === 0 ? (
+                                <>
+                                    <p className="sj-empty-red">مفيش وظايف متاحة في المجال ده دلوقتي</p>
+                                    <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
+                                        جرّب تختار «الكل» أو تمسح كلمة البحث.
+                                    </Callout>
+                                </>
+                            ) : (
+                                <div className="sj-list">
+                                    {visible.slice(0, 10).map((job) => (
+                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                    ))}
+                                </div>
+                            )}
+                            <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
+                        </Group>
+                    ) : (
+                        <>
+                            <Group label={`وظايف قريبة منك في ${myArea}`} heading>
+                                <p className="sj-count"><span>{nearby.length} وظيفة متاحة في {myArea}</span></p>
+                                {nearby.length === 0 ? (
+                                    <p className="sj-empty-red">مفيش وظايف متاحة في {myArea} دلوقتي</p>
+                                ) : (
+                                    <div className="sj-list">
+                                        {nearby.slice(0, 4).map((job) => (
+                                            <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                        ))}
+                                    </div>
+                                )}
+                            </Group>
+                            <Group label="أحدث وظايف" heading>
+                                <div className="sj-list">
+                                    {numbered.slice(0, 4).map((job) => (
+                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                    ))}
+                                </div>
+                                <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
+                            </Group>
+                        </>
+                    )}
+
+                    <HomeStrip total={total} />
+                </>
+            ) : (
             <Group label="الفلترة" heading>
                 <div className="sj-filter">
                     <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
@@ -418,11 +502,11 @@ function JobsPage({ home }: { home?: boolean }) {
                     ) : null}
                 </p>
             </Group>
-
             )}
 
-            <Group label={home ? 'أحدث وظايف' : 'الوظائف'} heading>
-                {(home ? numbered.slice(0, 5) : visible).length === 0 ? (
+            {home ? null : (
+            <Group label="الوظائف" heading>
+                {visible.length === 0 ? (
                     <>
                         <p className="sj-empty-red">مفيش وظايف متاحة في المجال ده دلوقتي</p>
                         <Callout title="مفيش وظيفة بالمواصفات دي" tone="note">
@@ -431,15 +515,13 @@ function JobsPage({ home }: { home?: boolean }) {
                     </>
                 ) : (
                     <div className="sj-list">
-                        {(home ? numbered.slice(0, 5) : visible).map((job) => (
+                        {visible.map((job) => (
                             <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
                         ))}
                     </div>
                 )}
-                {home ? (
-                    <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
-                ) : null}
             </Group>
+            )}
 
 
             <Group label="قبل ما تقدم">

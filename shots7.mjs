@@ -1,0 +1,21 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await (await b.createBrowserContext()).newPage();
+p.on('pageerror', e=>console.log('PAGEERROR:', String(e).slice(0,200)));
+await p.setViewport({ width:360, height:800, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+const wait = (ms=600)=>new Promise(r=>setTimeout(r,ms));
+await p.goto('http://localhost:4193/', { waitUntil:'networkidle0' });
+await wait(900);
+await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
+await wait(900);
+console.log('chips:', await p.evaluate(()=>document.querySelectorAll('.hchip').length));
+console.log('labels:', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.file-group-label')].map(n=>n.textContent.trim()))));
+await p.screenshot({ path:'/downloads/rezq/95-home-new.png' });
+const strip = await p.$('.chip-strip');
+await strip.screenshot({ path:'/downloads/rezq/96-chips-strip.png' });
+// اضغط شريحة أمن واشوف النتيجة
+await p.evaluate(()=>{ const c=[...document.querySelectorAll('.hchip')].find(n=>n.textContent.includes('أمن')); if(c) c.click(); });
+await wait(700);
+console.log('after chip:', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('.file-group-label')].map(n=>n.textContent.trim()))));
+await p.screenshot({ path:'/downloads/rezq/97-home-chip-filter.png' });
+await b.close();

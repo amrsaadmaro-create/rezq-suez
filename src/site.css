@@ -940,3 +940,14 @@ html[data-theme='dark'] .notif-row, html[data-theme='dark'] .notif-opt, html[dat
 html[data-theme='dark'] .notif-row.is-new { background: #1A3145; }
 html[data-theme='dark'] .notif-row-head, html[data-theme='dark'] .notif-title, html[data-theme='dark'] .notif-opt-text b { color: #E8EEF5; }
 html[data-theme='dark'] .notif-row p, html[data-theme='dark'] .notif-empty { color: #9FB2C6; }
+
+/* شريط شرائح المجالات في الرئيسية: بيتسحب بالعرض. */
+.chip-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; margin: 10px -14px 0; padding-inline: 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chip-strip::-webkit-scrollbar { display: none; }
+.hchip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hchip.is-on { background: var(--rzq-navy); border-color: var(--rzq-navy); color: #fff; }
+.hchip-count { font-size: 12px; font-weight: 800; color: var(--rzq-blue); background: #eef4fc; border-radius: 8px; padding: 1px 6px; }
+.hchip.is-on .hchip-count { background: var(--rzq-gold); color: #21180A; }
+html[data-theme='dark'] .hchip { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
+html[data-theme='dark'] .hchip.is-on { background: var(--rzq-gold); border-color: var(--rzq-gold); color: #0B1F33; }
+html[data-theme='dark'] .hchip-count { background: #1E3A55; color: #9FC6FF; }
