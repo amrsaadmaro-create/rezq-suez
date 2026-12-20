@@ -330,3 +330,9 @@ body { margin: 0; padding: 12px; box-sizing: border-box; }
 .sj-ftable.two-col .sj-frow { padding: 8px 2px; }
 .sj-choice.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sj-choice.two-col .sj-chip { width: 100%; font-size: 13px; padding: 9px 8px; text-align: center; }
+
+/* الهيدر ميتجاوزش عرض الشاشة مهما طول الاسم. */
+.sj-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 0.9fr); }
+.sj-hero-mid { min-width: 0; }
+.sj-hero .file-title { overflow-wrap: anywhere; }
+.sj-hero .file-refresh-when { white-space: normal; text-align: right; }

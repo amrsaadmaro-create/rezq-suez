@@ -197,7 +197,7 @@ export function Seekers() {
                     </div>
                     <TextField label="سنين الخبرة" value={years} onChange={setYears} inputMode="numeric" placeholder="مثال: 3" />
                     <div className="file-field">
-                        <label className="file-label" htmlFor="sk-salary">الراتب اللي محتاجه</label>
+                        <label className="file-label" htmlFor="sk-salary">الراتب</label>
                         <select id="sk-salary" value={salary} onChange={(event) => setSalary(event.target.value)}>
                             {SALARY_BANDS.map((item) => <option key={item} value={item}>{item} جنيه</option>)}
                         </select>
