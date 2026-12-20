@@ -2,6 +2,7 @@ import { go } from './nav';
 import { newCode, useCode } from './code';
 import React, { useMemo, useState } from 'react';
 import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
+import { SecretField } from './kit';
 import { saveRegistration } from './lookup';
 import { postToInbox, stampRef } from './send';
 import {
@@ -202,24 +203,24 @@ export function Register() {
                 </Callout>
             ) : null}
             <div className="sj-field" data-field="name">
-                <TextField label="الاسم الرباعي (مطلوب)" value={profile.name} onChange={(value) => set('name', value)} />
+                <SecretField label="الاسم الرباعي (مطلوب)" value={profile.name} onChange={(value) => set('name', value)} />
                 {errors.name ? <Caption>{errors.name}</Caption> : null}
             </div>
             <div className="sj-field" data-field="phone">
-                <TextField label="رقم الموبايل (مطلوب)" value={profile.phone} onChange={(value) => set('phone', value)} />
+                <SecretField label="رقم الموبايل (مطلوب)" value={profile.phone} onChange={(value) => set('phone', value)} />
                 {errors.phone ? <Caption>{errors.phone}</Caption> : null}
                 <Caption>أرقام إنجليزية فقط</Caption>
             </div>
             <div className="sj-field" data-field="email">
-                <TextField label="الإيميل (اختياري)" value={profile.email} onChange={(value) => set('email', value)} />
+                <SecretField label="الإيميل (اختياري)" value={profile.email} onChange={(value) => set('email', value)} />
                 {errors.email ? <Caption>{errors.email}</Caption> : null}
             </div>
             <div className="sj-field" data-field="age">
-                <TextField label="السن (مطلوب، من 18 لـ 50 سنة)" value={profile.age} onChange={(value) => set('age', value)} />
+                <SecretField label="السن (مطلوب، من 18 لـ 50 سنة)" value={profile.age} onChange={(value) => set('age', value)} />
                 {errors.age ? <Caption>{errors.age}</Caption> : null}
             </div>
             <div className="sj-field" data-field="specialty">
-                <TextField label="التخصص (اختياري، مثال: محاسبة أو كهرباء)" value={profile.specialty} onChange={(value) => set('specialty', value)} />
+                <SecretField label="التخصص (اختياري، مثال: محاسبة أو كهرباء)" value={profile.specialty} onChange={(value) => set('specialty', value)} />
             </div>
             <div className="sj-field" data-field="qualification">
                 <ChoiceRow label="المؤهل (مطلوب)" options={qualifications.map((value) => ({ value, label: value }))} value={profile.qualification} onChange={(value) => set('qualification', value)} />
@@ -239,7 +240,7 @@ export function Register() {
             </div>
             {profile.experience === 'عندي خبرة' ? (
                 <div className="sj-field" data-field="years">
-                    <TextField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
+                    <SecretField label="سنين الخبرة (مطلوب مع الخبرة)" value={profile.years} onChange={(value) => set('years', value)} />
                     {errors.years ? <Caption>{errors.years}</Caption> : null}
                 </div>
             ) : null}
@@ -247,10 +248,10 @@ export function Register() {
                 <ChoiceRow label="ساكن فين (مطلوب للسيرة)" options={areas.map((value) => ({ value, label: value }))} value={profile.area} onChange={(value) => set('area', value)} />
             </div>
             <div className="sj-field" data-field="roles">
-                <TextField label="الخبرة العملية (مطلوب للسيرة، وظيفة في كل سطر)" value={profile.roles} onChange={(value) => set('roles', value)} />
+                <SecretField label="الخبرة العملية (مطلوب للسيرة، وظيفة في كل سطر)" value={profile.roles} onChange={(value) => set('roles', value)} />
             </div>
             <div className="sj-field" data-field="skills">
-                <TextField label="المهارات (مطلوب للسيرة)" value={profile.skills} onChange={(value) => set('skills', value)} />
+                <SecretField label="المهارات (مطلوب للسيرة)" value={profile.skills} onChange={(value) => set('skills', value)} />
             </div>
             <FileButton variant="primary" onClick={() => { void submit(); }}>سجّل بياناتي</FileButton>
             {saved.ready && saved.message ? <Caption>{saved.message}</Caption> : null}
