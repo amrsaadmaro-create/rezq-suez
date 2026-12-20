@@ -370,7 +370,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                 </>
                             ) : null}
                             <ButtonLink href={job.sourceUrl} variant={channel.kind === 'source' ? 'primary' : 'secondary'} compact>افتح الإعلان الأصلي</ButtonLink>
-                            <CopyButton text={message} label="انسخ الرسالة" />
+                            <CopyButton text={message} label="انسخ الرسالة بس (لو الموقع بيطلب ترفع السيرة لوحدها)" />
                         </div>
 
                         <Callout title="بياناتك بتروح فين" tone="note">

@@ -148,6 +148,21 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
     );
 }
 
+// بحث بالكلمات: بيطابق العنوان والمجال والشركة والشروط، ويقبل الكلمة الناقصة
+// («محاسب» تلاقي «محاسبة»)، وبيتجاهل فروق الهمزة والتاء المربوطة والياء عشان
+// «اداري» تلاقي «إداري».
+function foldArabic(value: string) {
+    return value
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .replace(/[أإآٱ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/[ىي]/g, 'ي')
+        .replace(/[ؤئء]/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .toLowerCase()
+        .trim();
+}
+
 function JobsPage() {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
@@ -168,17 +183,15 @@ function JobsPage() {
     const total = numbered.length;
 
     const visible = useMemo(() => {
-        const q = query.trim().toLowerCase();
+        const terms = foldArabic(query).split(' ').filter(Boolean);
         return numbered.filter((job) => {
             if (area !== ALL && !job.areas.includes(area as any)) return false;
             if (category !== ALL && job.category !== category) return false;
             if (edu !== ALL && job.edu !== edu) return false;
             if (salaryOnly !== ALL && !job.salaryKnown) return false;
-            if (!q) return true;
-            return [job.title, job.company, job.req, areaText(job), job.category, job.salary]
-                .join(' ')
-                .toLowerCase()
-                .includes(q);
+            if (terms.length === 0) return true;
+            const hay = foldArabic([job.title, job.company, job.category, job.req, areaText(job), job.salary].join(' '));
+            return terms.every((term) => hay.includes(term));
         });
     }, [numbered, query, area, category, edu, salaryOnly]);
 
