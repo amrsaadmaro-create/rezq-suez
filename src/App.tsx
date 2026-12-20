@@ -32,8 +32,14 @@ const ALL = 'الكل';
 
 // القايمة بتيجي من useJobs عشان الوظايف اللي نزلت من ملف approved-jobs.json
 // تظهر من غير بناء جديد، والعدّاد يتحسب منها وقت الرسم.
+// الأحدث الأول، والوظايف المقفولة بتنزل آخر القايمة عشان ما تزحمش المتاحة.
 function newestFirst(list: Job[]) {
-    return [...list].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
+    return [...list].sort((a, b) => {
+        const closedA = a.status === 'closed' ? 1 : 0;
+        const closedB = b.status === 'closed' ? 1 : 0;
+        if (closedA !== closedB) return closedA - closedB;
+        return a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0;
+    });
 }
 
 // المجالات الجديدة بتظهر في الفلتر من الأول، حتى قبل ما تنزل وظايف فيها.
@@ -128,7 +134,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 {job.openings && job.openings > 1 ? <span className="sj-tag">العدد المطلوب {job.openings}</span> : null}
                 <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                     <span className="sj-dot" aria-hidden="true" />
-                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
                 </span>
                 {age > 14 ? <span className="sj-tag sj-stale">محتاجة تحقق (آخر تحقق من {age} يوم)</span> : null}
             </div>

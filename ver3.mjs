@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:390, height:1200, isMobile:true, hasTouch:true });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+const rows = await p.evaluate(()=>[...document.querySelectorAll('.sj-frow')].map(n=>n.textContent.trim()).slice(0,40));
+console.log('ROWS:', JSON.stringify(rows));
+await p.evaluate(()=>{ const inp=[...document.querySelectorAll('input')].find(n=>n.offsetParent); const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(inp,'محاسب'); inp.dispatchEvent(new Event('input',{bubbles:true})); });
+await new Promise(r=>setTimeout(r,600));
+const cards = await p.evaluate(()=>[...document.querySelectorAll('.sj-fcard')].map(n=>n.textContent.trim()));
+console.log('FIELD CARDS:', JSON.stringify(cards));
+const rowBox = await p.evaluate(()=>{ const el=document.querySelector('.sj-fieldrow'); if(!el) return null; const r=el.getBoundingClientRect(); return {w:Math.round(r.width), scrollW:el.scrollWidth, overflowX:getComputedStyle(el).overflowX, display:getComputedStyle(el).display}; });
+console.log('FIELDROW:', JSON.stringify(rowBox));
+await p.evaluate(()=>{ const g=[...document.querySelectorAll('*')].find(n=>n.textContent.trim()==='الفلترة'); if(g) g.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,300));
+await p.screenshot({ path:'/downloads/rezq/14-filter-table.png' });
+await b.close();

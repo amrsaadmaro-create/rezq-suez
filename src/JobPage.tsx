@@ -185,7 +185,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 <p>
                     <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                         <span className="sj-dot" aria-hidden="true" />
-                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
                     </span>
                 </p>
                 <Facts
@@ -227,7 +227,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             ) : null}
 
             <Group label="قدّم على الوظيفة" heading>
-                {!cvReady ? (
+                {job.status === 'closed' ? (
+                    <Callout title="الوظيفة دي غير متاحة للتقديم" tone="warning">
+                        الإعلان اتقفل أو اتشغل، فالتقديم عليها مقفول من التطبيق. تحت فيه وظايف تانية متاحة.
+                    </Callout>
+                ) : !cvReady ? (
                     <>
                         <Callout title="السيرة ناقصة" tone="warning">
                             مش هنطلع رسالة تقديم بسيرة ناقصة. صلّح الحاجات دي الأول:
@@ -274,6 +278,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 </div>
             </Group>
 
+            {job.status === 'closed' ? null : (
             <Group label={`خطوة ${step + 1} من 3`} heading={steps[step]}>
                 {step === 0 ? (
                     <div className="sj-form">
@@ -390,6 +395,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     </div>
                 ) : null}
             </Group>
+            )}
 
             {job ? (
                 <Group label="وظايف زيها" heading>
@@ -410,7 +416,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                         <span className="sj-tag">{other.category}</span>
                                         <span className={other.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                                             <span className="sj-dot" aria-hidden="true" />
-                                            {other.status === 'closed' ? 'الإعلان اتقفل' : 'متاحة للتقديم'}
+                                            {other.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
                                         </span>
                                     </div>
                                     {reasons.length > 0 ? (
