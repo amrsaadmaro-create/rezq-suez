@@ -353,3 +353,19 @@ html, body { overflow-x: hidden; }
     .sj-hero-count { grid-area: count; align-items: center; }
     .sj-hero .file-title { font-size: 20px; line-height: 27px; }
 }
+
+/* صفوف الفلتر تبقى صفوف جدول مسطحة، مش حبوب مدورة. */
+.sj-ftable .sj-frow,
+.sj-ftable.two-col .sj-frow {
+    border: 0;
+    border-bottom: 1px solid #e3dccd;
+    border-radius: 0;
+    background: transparent;
+    padding: 9px 4px;
+}
+.sj-ftable .sj-frow.is-on,
+.sj-ftable.two-col .sj-frow.is-on {
+    background: #f7f3e8;
+    border-radius: 6px;
+}
+.sj-ftable.two-col { gap: 0 12px; }
