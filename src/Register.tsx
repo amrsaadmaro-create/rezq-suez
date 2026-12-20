@@ -261,6 +261,7 @@ export function Register() {
         // السجل الحقيقي بقى في الشيت: بنكتبه الأول، ومش بنقول «تم» غير لما الخدمة تأكد السطر.
         const sheetFields: Record<string, string> = {
             code: activeCode,
+            ref,
             name: clean(profile.name),
             phone,
             age: ageNumber(profile.age),
