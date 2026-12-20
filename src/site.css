@@ -409,3 +409,8 @@ html, body { overflow-x: hidden; }
 .sj-stepper-btn { width: 36px; min-width: 36px; height: 40px; font-size: 18px; padding: 0; }
 .sj-stepper-select { min-width: 0; width: 100%; padding: 0 4px; font-size: 13px; }
 @media (max-width: 330px) { .sj-years { grid-template-columns: 1fr; } }
+
+/* العدّاد: [−] السنة [+] في سطر واحد جوّه نص العمود. */
+.sj-stepper-row { display: flex; flex-direction: row; align-items: center; gap: 4px; width: 100%; }
+.sj-stepper-select { flex: 1 1 auto; width: auto; min-width: 0; text-align: center; }
+.sj-stepper-btn { flex: 0 0 34px; width: 34px; min-width: 34px; }

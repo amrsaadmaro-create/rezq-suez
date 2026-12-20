@@ -1,0 +1,23 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
+const p = await (await b.createBrowserContext()).newPage();
+await p.setViewport({ width:360, height:900, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const t=[...document.querySelectorAll('button.sj-nav-link')].find(n=>n.textContent.trim()==='شغلني'); if(t) t.click(); });
+await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(n=>n.textContent.trim()==='اعرض نفسك'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,700));
+const box = await p.evaluate(()=>{
+  const y=document.querySelector('.sj-years');
+  if(!y) return null;
+  const r=y.getBoundingClientRect();
+  const btns=[...y.querySelectorAll('button')].map(b=>{const q=b.getBoundingClientRect(); return {right:Math.round(q.right), left:Math.round(q.left), w:Math.round(q.width)};});
+  const sel=[...y.querySelectorAll('select')].map(s=>{const q=s.getBoundingClientRect(); return {right:Math.round(q.right), w:Math.round(q.width)};});
+  return { cardRight: Math.round(r.right), cardLeft: Math.round(r.left), btns, sel };
+});
+console.log(JSON.stringify(box));
+await p.evaluate(()=>{ const el=document.querySelector('.sj-years'); if(el) el.scrollIntoView({block:'center'}); });
+await new Promise(r=>setTimeout(r,300));
+await p.screenshot({ path:'/downloads/rezq/40-steppers-360.png' });
+await b.close();
