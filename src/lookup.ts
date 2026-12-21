@@ -343,3 +343,36 @@ export async function fetchSheetJobs(): Promise<SheetJob[] | null> {
     saveSheetCache(rows);
     return rows;
 }
+
+
+// ===== قسم «شغلني» =====
+// الإعلانات بتتقرا وتتكتب في تاب «شغلني» في نفس الشيت، عن طريق نفس نقطة
+// البيانات. مفيش أي كتابة في تاب الوظايف.
+
+export type SeekerRow = {
+    code: string;
+    name: string;
+    role: string;
+    edu: string;
+    years: string;
+    area: string;
+    phone: string;
+    at: string;
+    status: string;
+};
+
+export async function fetchSeekers(): Promise<SeekerRow[] | null> {
+    const data = await askServer({ action: 'seekers' });
+    if (!data || data.ok !== true || !Array.isArray((data as any).seekers)) return null;
+    return ((data as any).seekers as SeekerRow[]).filter((row) => row && row.code);
+}
+
+export async function publishSeeker(row: Omit<SeekerRow, 'status'>): Promise<boolean> {
+    const data = await askServer({ action: 'publishSeeker', ...row });
+    return Boolean(data && data.ok === true);
+}
+
+export async function removeSeeker(code: string): Promise<boolean> {
+    const data = await askServer({ action: 'removeSeeker', code });
+    return Boolean(data && data.ok === true);
+}

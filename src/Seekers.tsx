@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Callout, Caption, FileButton, Group, Paragraph } from './kit';
 import { useLocalState } from './kit';
 import { newCode, normalizeCode } from './code';
-import { postToInbox } from './send';
+import { fetchSeekers, publishSeeker, removeSeeker, SeekerRow } from './lookup';
 import { seekers, Seeker } from './seekers';
 import { useFit } from './Fit';
 import { cvText, Fit, yearsWord } from './fit';
@@ -36,6 +36,20 @@ export function Seekers() {
     const [storedCode, setStoredCode] = useLocalState<string>('rezq.seekcode.v1', '');
     // إعلاناتي المنشورة محليًا: بتظهر في القايمة على طول، وبتتشال لما أشيلها.
     const [mine, setMine] = useLocalState<Seeker[]>('rezq.seeklist.v1', []);
+    // القايمة بتيجي من الشيت (تاب «شغلني») عشان تبان لكل الناس، والمحلي احتياطي.
+    const [list, setList] = useState<SeekerRow[]>([]);
+    const [loaded, setLoaded] = useState(false);
+    React.useEffect(() => {
+        let alive = true;
+        void fetchSeekers().then((rows) => {
+            if (!alive) return;
+            if (rows) setList(rows);
+            setLoaded(true);
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
     const [published, setPublished] = useLocalState<boolean>('rezq.seekpub.v1', false);
     const [preview, setPreview] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -53,28 +67,22 @@ export function Seekers() {
         setError('');
         const code = newCode();
         const at = new Date();
-        const result = await postToInbox(
-            {
-                'الطلب': 'شغلني — إعلان جديد',
-                'الاسم': fit.name,
-                'المهنة': fit.fields.join('، '),
-                'المؤهل': fit.edu,
-                'سنين الخبرة': fit.years || 'غير مذكور',
-                'المنطقة': fit.area || 'غير مذكور',
-                'الموبايل': fit.phone,
-                'الكود': code,
-                'السيرة': cvText(fit),
-                'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
-            },
-            `شغلني — ${code}`,
-            undefined,
-            { allowPopup: false },
-        );
+        const ok = await publishSeeker({
+            code,
+            name: fit.name,
+            role: fit.fields.join('، '),
+            edu: fit.edu,
+            years: fit.years || 'غير مذكور',
+            area: fit.area || 'غير مذكور',
+            phone: fit.phone,
+            at: at.toISOString(),
+        });
         setBusy(false);
-        if (!result.ok) {
+        if (!ok) {
             setError('الإرسال ماحصلش، جرّب تاني. إعلانك مش اتنشر.');
             return;
         }
+        void fetchSeekers().then((rows) => { if (rows) setList(rows); });
         setStoredCode(code);
         setPublished(true);
         setPreview(false);
@@ -97,17 +105,13 @@ export function Seekers() {
     async function remove() {
         setBusy(true);
         setError('');
-        const result = await postToInbox(
-            { 'الطلب': 'شغلني — شيل الإعلان', 'الكود': normalizeCode(storedCode), 'الاسم': fit.name },
-            `شيل إعلان — ${normalizeCode(storedCode)}`,
-            undefined,
-            { allowPopup: false },
-        );
+        const ok = await removeSeeker(normalizeCode(storedCode));
         setBusy(false);
-        if (!result.ok) {
+        if (!ok) {
             setError('الإرسال ماحصلش، جرّب تاني. إعلانك لسه منشور.');
             return;
         }
+        void fetchSeekers().then((rows) => { if (rows) setList(rows); });
         setPublished(false);
         setMine(mine.filter((item) => normalizeCode(item.code) !== normalizeCode(storedCode)));
         setStoredCode('');
@@ -170,11 +174,11 @@ export function Seekers() {
             </Group>
 
             <Group label="الناس اللي منشورة" heading>
-                {[...mine, ...seekers].length === 0 ? (
+                {[...list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at })), ...mine, ...seekers].length === 0 ? (
                     <p className="seeker-empty">لسه محدش نشر نفسه. أول واحد تنشره يظهر هنا.</p>
                 ) : (
                     <div className="seeker-list">
-                        {[...mine, ...seekers].map((item) => (
+                        {[...list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at })), ...mine, ...seekers].map((item) => (
                             <article className="seeker-card" key={item.id}>
                                 <h3 className="seeker-name">{item.name}</h3>
                                 <p className="seeker-role">{item.specialty}</p>
