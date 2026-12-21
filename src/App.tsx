@@ -28,6 +28,7 @@ import { Employer } from './Employer';
 import { canSuggest, channelFor, foldArabic, mailLink, rankJobs, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
+import { ErrorBoundary } from './ErrorBoundary';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
@@ -506,13 +507,16 @@ function JobsPage({ home }: { home?: boolean }) {
     // صفحة الوظيفة بعد كل الـhooks: أي return قبل hook بيخلّي ترتيب الـhooks
     // يتغيّر، والصفحة كانت بتقع فاضية لما حد يفتح وظيفة.
     if (openJob) {
+        // صفحة الوظيفة ليها حد أخطاء لوحدها: لو وقعت، التطبيق كله ما يقعش معاها.
         return (
-            <JobPage
-                jobId={openJob}
-                onBack={() => setOpenJob(null)}
-                apps={apps}
-                onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
-            />
+            <ErrorBoundary title="صفحة الوظيفة دي حصلت فيها مشكلة">
+                <JobPage
+                    jobId={openJob}
+                    onBack={() => setOpenJob(null)}
+                    apps={apps}
+                    onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
+                />
+            </ErrorBoundary>
         );
     }
 
@@ -857,7 +861,7 @@ export function App() {
 
     // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
     function refreshLabel(): string {
-        if (refreshFailed) return 'التحديث فشل — جرّب تاني';
+        if (refreshFailed) return 'مش قادرين نقرا الشيت — بتشوف آخر نسخة محفوظة';
         if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
         const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
         if (mins < 1) return 'آخر تحديث دلوقتي';
