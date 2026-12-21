@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs } from './jobs';
+import { CHECKED, CHECKED_ISO, areaText, checkedOf, publicSource, useJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
@@ -225,7 +225,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
 
     const age = verificationAgeDays(String(checkedOf(job).iso || ''));
     // لينك المصدر ممكن يكون فاضي في صف غريب: بنستخدم نص فاضي بدل ما `.replace` تقع.
-    const sourceUrl = String(job.sourceUrl || '');
+    // لينك الإعلان الأصلي بس — لينك الشيت الخاص مش بيتعرض ولا بيتفتح.
+    const sourceUrl = publicSource(job);
     const channel = channelFor({ ...job, apply: String(job.apply || '') });
     // الصفوف اللي طريقة تقديمها نص: بنعرف من النص إذا كانت فيسبوك/Inbox ولا فرع،
     // عشان نحط زرار حقيقي بدل ما نسيب المستخدم قدام نص بس.
@@ -659,7 +660,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                         </div>
                                     ) : null}
                                     <div className="sj-actions">
-                                        <ButtonLink href={other.sourceUrl} variant="ghost" compact>{other.cta}</ButtonLink>
+                                        {publicSource(other) ? (
+                                            <ButtonLink href={publicSource(other)} variant="ghost" compact>{other.cta}</ButtonLink>
+                                        ) : (
+                                            <FileButton variant="ghost" compact onClick={() => onBack()}>شوف التفاصيل</FileButton>
+                                        )}
                                     </div>
                                 </article>
                             ))}

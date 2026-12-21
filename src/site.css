@@ -101,8 +101,8 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
     margin: 0;
 }
 .sj-list .sj-card + .sj-card { margin-top: 0; }
-.sj-list .sj-title { font-size: 15px; line-height: 21px; margin: 0 0 2px; overflow-wrap: anywhere; }
-.sj-list .sj-company { font-size: 12px; line-height: 17px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.sj-list .sj-title { font-size: 15px; line-height: 21px; margin: 0 0 2px; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.sj-list .sj-company { font-size: 12px; line-height: 17px; margin: 0 0 8px; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .sj-list .sj-tags { gap: 4px; margin-bottom: 8px; }
 .sj-list .sj-tag { font-size: 11px; line-height: 16px; padding: 3px 7px; }
 .sj-list .sj-status { min-height: 22px; font-size: 11px; padding: 2px 8px; }
@@ -1060,3 +1060,13 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 
 /* لينك الإعلان الأصلي: النص كامل ويلف على كذا سطر بدل ما يتقطع. */
 .sj-source-link { color: #1D5AA6; text-decoration: underline; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; line-height: 18px; }
+
+/* الكلام ما يتكسرش جوه الكلمة: الكلمة الطويلة بتنزل سطر جديد كاملة، والعنوان
+   بياخد سطرين وبعدهم نقط. */
+.sj-title, .sj-company, .file-title, .sj-v, .file-row-value {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+}
+.sj-list .sj-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sj-list .sj-company { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

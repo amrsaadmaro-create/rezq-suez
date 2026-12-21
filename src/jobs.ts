@@ -74,6 +74,14 @@ export type Job = {
 export const CHECKED = '20 ديسمبر 2026';
 export const CHECKED_ISO = '2026-12-20';
 
+// اللينك اللي ينفع يتعرض للمستخدم: لينك الإعلان الأصلي بس. لو الصف مفيهوش
+// لينك، بنرجّع نص فاضي — لينك الشيت الخاص مش بيتعرض ولا بيتفتح للناس.
+export function publicSource(job: { sourceUrl?: string; sourceIsSheet?: boolean }) {
+    const url = String(job.sourceUrl || '');
+    if (job.sourceIsSheet) return '';
+    return /^https?:\/\//.test(url) ? url : '';
+}
+
 // تاريخ آخر تحقق لكل وظيفة: تاريخها الخاص لو موجود، وإلا تاريخ آخر مرة اتفتح فيها الكل.
 export function checkedOf(job: Job) {
     return { label: job.checkedLabel || CHECKED, iso: job.checkedIso || CHECKED_ISO };

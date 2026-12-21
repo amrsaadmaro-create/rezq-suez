@@ -14,7 +14,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, publicSource, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -198,7 +198,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 'رقم الوظيفة': job.id,
                 'الوظيفة': job.title,
                 'الشركة': job.company,
-                'لينك الإعلان': job.sourceUrl,
+                'لينك الإعلان': publicSource(job),
                 'آخر تحقق': CHECKED_ISO,
                 'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
             },
@@ -264,7 +264,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                                 </ButtonLink>
                             ) : null
                         ) : (
-                            <ButtonLink href={job.sourceUrl} variant="primary" compact>
+                            <ButtonLink href={publicSource(job)} variant="primary" compact>
                                 {job.cta || 'افتح الإعلان'}
                             </ButtonLink>
                         )}
@@ -1009,7 +1009,7 @@ export function App() {
         if (refreshFailed) return 'مش قادرين نقرا الشيت — بتشوف آخر نسخة محفوظة';
         if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
         const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
-        if (mins < 1) return 'آخر تحديث دلوقتي';
+        if (mins < 1) return 'آخر تحديث: الآن';
         if (mins < 60) return `آخر تحديث ${String(refreshedAt.getHours()).padStart(2, '0')}:${String(refreshedAt.getMinutes()).padStart(2, '0')}`;
         if (mins < 60 * 24) return `آخر تحديث من ${Math.floor(mins / 60)} ساعة`;
         return `آخر تحديث من ${Math.floor(mins / (60 * 24))} يوم`;
