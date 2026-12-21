@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BUILD, checkBuild, reloadNow } from './build';
+import { fitOf } from './fit';
+import { FitScreen, useFit } from './Fit';
 import {
     ButtonLink,
     Callout,
@@ -423,7 +425,12 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         const fromHash = jobIdFromHash();
         if (fromHash) setOpenJob(fromHash);
         window.addEventListener('popstate', onPop);
-        return () => window.removeEventListener('popstate', onPop);
+        // اللينك #/job/<id> اللي جاي من شاشة «مناسب ليك» بيفتح الوظيفة على طول.
+        window.addEventListener('hashchange', onPop);
+        return () => {
+            window.removeEventListener('popstate', onPop);
+            window.removeEventListener('hashchange', onPop);
+        };
     }, []);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
@@ -431,6 +438,9 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     const [category, setCategory] = useState(ALL);
     const [edu, setEdu] = useState(ALL);
     const [salaryOnly, setSalaryOnly] = useState(ALL);
+    // فلتر «المناسب ليّا»: بيعتمد على المؤهلات اللي المستخدم كتبها في شاشة «مناسب ليك».
+    const [fitOnly, setFitOnly] = useState(ALL);
+    const [fitProfile] = useFit();
     const [profile, setProfile] = useProfile();
     useEffect(() => {
         if (onJobView) onJobView(!!openJob);
@@ -469,10 +479,13 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         return terms.every((term) => hay.includes(term));
     }
 
-    const visible = useMemo(
-        () => numbered.filter((job) => matches(job)),
-        [numbered, query, area, category, edu, salaryOnly],
-    );
+    const visible = useMemo(() => {
+        const list = numbered.filter((job) => matches(job));
+        if (fitOnly === ALL || !fitProfile.done) return list;
+        return list
+            .filter((job) => fitOf(job, fitProfile).matched)
+            .sort((a, b) => fitOf(b, fitProfile).score - fitOf(a, fitProfile).score);
+    }, [numbered, query, area, category, edu, salaryOnly, fitOnly, fitProfile]);
 
     const areaCounts = useMemo(() => {
         const out: Record<string, number> = {};
@@ -726,6 +739,14 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     />
                     <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
                     <FilterTable
+                        label="الترشيح"
+                        options={[ALL, 'المناسب ليّا']}
+                        value={fitOnly}
+                        counts={{ [ALL]: 0, 'المناسب ليّا': 0 }}
+                        onChange={setFitOnly}
+                        twoColumns
+                    />
+                    <FilterTable
                         label="الراتب"
                         options={[ALL, 'براتب مذكور فقط']}
                         value={salaryOnly}
@@ -790,6 +811,7 @@ const BOTTOM = [
     { path: '/', label: 'الرئيسية', icon: 'home' },
     { path: '/jobs', label: 'الوظايف', icon: 'jobs' },
     { path: '/seekers', label: 'شغلني', icon: 'plus', center: true },
+    { path: '/fit', label: 'مناسب ليك', icon: 'docs' },
 ];
 
 const TABS = [
@@ -805,6 +827,7 @@ const TABS = [
     { path: '/install', label: 'ثبّت التطبيق' },
     { path: '/faq', label: 'أسئلة شائعة' },
     { path: '/notif-settings', label: 'إعدادات الإشعارات' },
+    { path: '/fit', label: 'مناسب ليك' },
 ];
 
 function tabFromPath(path: string) {
@@ -1150,7 +1173,7 @@ export function App() {
             ) : null}
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + id; }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
             <Menu

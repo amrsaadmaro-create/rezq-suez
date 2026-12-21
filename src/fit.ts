@@ -1,0 +1,106 @@
+// الترشيح حسب المؤهلات: بنستخرج المطلوب من نص الإعلان نفسه، وبنقارنه بالمؤهلات
+// اللي المستخدم كتبها. أي حاجة الإعلان مش ذاكرها بتفضل فاضية، مفيش اختراع.
+import { Job } from './jobs';
+
+export type FitEdu = 'مؤهل عالي' | 'مؤهل متوسط' | 'بدون مؤهل' | '';
+
+export type Fit = {
+    edu: FitEdu;
+    years: string;
+    fields: string[];
+    area: string;
+    done: boolean;
+};
+
+export const emptyFit: Fit = { edu: '', years: '', fields: [], area: '', done: false };
+
+export const EDU_OPTIONS = ['مؤهل عالي', 'مؤهل متوسط', 'بدون مؤهل'];
+
+// الشهادة اللي الإعلان بيطلبها. «غير مذكور» معناها إن الإعلان ساكت.
+export function requiredEdu(text: string): FitEdu | 'غير مذكور' {
+    const t = String(text || '');
+    if (!t.trim()) return 'غير مذكور';
+    if (/بدون مؤهل|لا يشترط مؤهل|أي مؤهل|مش مطلوب مؤهل/.test(t)) return 'بدون مؤهل';
+    if (/بكالوريوس|ليسانس|مؤهل عالي|مؤهل عالٍ|جامعي|خريج جامعة/.test(t)) return 'مؤهل عالي';
+    if (/دبلوم|مؤهل متوسط|ثانوية|إعدادية|ثانوي/.test(t)) return 'مؤهل متوسط';
+    return 'غير مذكور';
+}
+
+const AR_NUM: Record<string, number> = {
+    'واحد': 1, 'سنة': 1, 'سنتين': 2, 'اتنين': 2, 'ثلاث': 3, 'تلات': 3, 'أربع': 4, 'اربع': 4,
+    'خمس': 5, 'ست': 6, 'سبع': 7, 'ثمان': 8, 'تسع': 9, 'عشر': 10,
+};
+
+// أقل عدد سنين خبرة مطلوب. null معناها إن الإعلان مش ذاكر الخبرة.
+export function requiredYears(text: string): number | null {
+    const t = String(text || '');
+    if (!t.trim()) return null;
+    if (/بدون خبرة|مفيش خبرة|لا يشترط خبرة|لا تحتاج خبرة|حديث التخرج/.test(t)) return 0;
+    const cap = (value: number) => (value >= 0 && value <= 15 ? value : null);
+    const range = t.match(/(\d{1,2})\s*(?:-|–|لـ|إلى|الى)\s*(\d{1,2})\s*(?:سنوات|سنة|سنين)/);
+    if (range) {
+        const low = cap(Number(range[1]));
+        if (low !== null) return low;
+    }
+    const direct = t.match(/خبرة\s*(?:من\s*)?(\d{1,2})\s*(?:سنوات|سنة|سنين)/);
+    if (direct) {
+        const low = cap(Number(direct[1]));
+        if (low !== null) return low;
+    }
+    const loose = t.match(/خبرة[^0-9]{0,8}(\d{1,2})/);
+    if (loose) {
+        const low = cap(Number(loose[1]));
+        if (low !== null) return low;
+    }
+    for (const [word, n] of Object.entries(AR_NUM)) {
+        if (new RegExp('خبرة[^.]{0,12}' + word).test(t)) return n;
+    }
+    return null;
+}
+
+export type FitResult = { score: number; reason: string; partial: boolean; matched: boolean };
+
+export function fitOf(job: Job, fit: Fit): FitResult {
+    const hay = [job.req, job.title].join(' ');
+    const needEdu = requiredEdu(hay);
+    const needYears = requiredYears(String(job.req || ''));
+    const myYears = Number(String(fit.years || '').replace(/[^0-9]/g, '')) || 0;
+    const fieldOk = fit.fields.length > 0 && fit.fields.includes(job.category);
+    const eduKnown = needEdu !== 'غير مذكور';
+    const yearsKnown = needYears !== null;
+    let score = 0;
+    let reason = '';
+    if (fieldOk) score += 40;
+    if (yearsKnown && myYears >= (needYears as number)) {
+        score += 35;
+        reason = (needYears as number) === 0 ? 'الإعلان مش طالب خبرة' : `خبرة ${needYears} سنين مطلوبة، عندك ${myYears}`;
+    } else if (yearsKnown) {
+        score += 5;
+    }
+    if (eduKnown && fit.edu && fit.edu === needEdu) {
+        score += 20;
+        if (!reason) reason = `مؤهلك: ${needEdu}`;
+    }
+    if (fit.area && Array.isArray(job.areas) && job.areas.includes(fit.area as never)) score += 10;
+    const partial = !yearsKnown || !eduKnown;
+    if (!reason) {
+        if (fieldOk) reason = `مجالك: ${job.category}`;
+        else if (!yearsKnown && !eduKnown) {
+            score += 12;
+            reason = 'الإعلان مش ذاكر المؤهل ولا الخبرة';
+        } else if (yearsKnown) {
+            reason = `مطلوب خبرة ${needYears} سنين`;
+        } else {
+            reason = `مطلوب ${needEdu}`;
+        }
+    }
+    if (partial) score += 6;
+    return { score, reason, partial, matched: score >= 35 };
+}
+
+// الوظايف مرتبة بالأقرب لمؤهلات المستخدم.
+export function rankJobs(list: Job[], fit: Fit) {
+    return list
+        .map((job) => ({ job, fit: fitOf(job, fit) }))
+        .sort((a, b) => b.fit.score - a.fit.score || a.job.title.localeCompare(b.job.title));
+}
