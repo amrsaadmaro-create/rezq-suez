@@ -71,6 +71,12 @@ export function placeLine(job: { areas?: string[]; placeText?: string }) {
     return `${area} — ${detail}`;
 }
 
+// اسم الدومين بس للشيب اللي بيفتح الإعلان الأصلي (اللينك الكامل في href).
+export function sourceHost(url: string) {
+    const match = String(url || '').match(/^https?:\/\/([^/]+)/i);
+    return match ? match[1].replace(/^www\./, '') : 'الإعلان الأصلي';
+}
+
 // نص الإعلان من غير اللينك الطويل اللي في آخره: اللينك له زرار لوحده.
 export function adDetails(value: string) {
     const text = String(value || '')
@@ -375,7 +381,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                             name="الإعلان الأصلي"
                             value={
                                 <a className="sj-source-link" href={sourceUrl} target="_blank" rel="noreferrer">
-                                    {sourceUrl}
+                                    {sourceHost(sourceUrl)} ↗
                                 </a>
                             }
                         />

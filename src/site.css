@@ -3,7 +3,7 @@
 html, body { margin: 0; padding: 0; background: #f7f3ea; }
 body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0e2a44; }
 /* مساحة تحت كفاية إن آخر عنصر في أي شاشة يبان فوق البار السفلي العايم. */
-#root { max-width: 430px; margin: 0 auto; padding: 10px 10px calc(112px + env(safe-area-inset-bottom)); }
+#root { max-width: 430px; margin: 0 auto; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); }
 .file-card { background: #f7f3ea; padding: 4px 2px 16px; border-radius: 18px; }
 .file-field input, .file-field textarea, .sj-form input, .sj-form textarea, .sj-textarea { width: 100%; }
 .sj-form .file-field, .sj-form .sj-field { width: 100%; }
@@ -769,7 +769,7 @@ body { padding: 0; }
     border-top: 1px solid var(--rzq-line);
     border-radius: 18px 18px 0 0;
     padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-    margin: 18px -14px -28px;
+    margin: 18px -14px 0;
     box-shadow: 0 -6px 18px rgba(14, 42, 68, 0.08);
     z-index: 40;
 }
@@ -1062,7 +1062,12 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .sj-list .sj-card .sj-actions { margin-top: auto; }
 
 /* لينك الإعلان الأصلي: النص كامل ويلف على كذا سطر بدل ما يتقطع. */
-.sj-source-link { color: #1D5AA6; text-decoration: underline; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; line-height: 18px; }
+.sj-source-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #EAF1FB; color: #1D5AA6; text-decoration: none;
+    border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* الكلام ما يتكسرش جوه الكلمة: الكلمة الطويلة بتنزل سطر جديد كاملة، والعنوان
    بياخد سطرين وبعدهم نقط. */
@@ -1080,3 +1085,7 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     #root { max-width: 1120px; }
     .sj-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* الشريط السفلي آخر عنصر في الصفحة (sticky) وملوش هوامش سالبة، فمفيش محتوى
+   بيتغطى في آخر الصفحة، ومفيش فراغ أبيض بعده. */
+.bottom-nav { position: sticky; bottom: 0; margin-bottom: 0; }
