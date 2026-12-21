@@ -1034,3 +1034,13 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+/* على اللابتوب/الديسكتوب التطبيق بيفضل بنفس الشكل، بس بعرض أوسع وشبكة ٣ كروت
+   عشان ما يبقاش شريط ضيق في نص الشاشة. الموبايل زي ما هو. */
+@media (min-width: 900px) {
+    #root { max-width: 760px; }
+    .sj-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* شريط الشرايح بيسحب أفقي: تلاشي خفيف عند الحافة عشان الشريحة اللي بره تبان
+   «في كمان» بدل ما تتقطع فجأة. */
+.chip-strip { -webkit-mask-image: linear-gradient(to left, #000 0, #000 94%, transparent 100%); mask-image: linear-gradient(to left, #000 0, #000 94%, transparent 100%); padding-inline-end: 6px; }
