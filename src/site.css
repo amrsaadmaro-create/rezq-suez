@@ -1040,6 +1040,9 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
    عشان ما يبقاش شريط ضيق في نص الشاشة. الموبايل زي ما هو. */
 @media (min-width: 900px) {
     #root { max-width: 760px; }
+    /* الحاوية الداخلية كانت مقفولة على ٥٢٠ بكسل — دي اللي كانت بتخلي الشاشة
+       شريط ضيق في نص اللابتوب. */
+    .file-card { max-width: 100%; }
     .sj-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* شريط الشرايح بيسحب أفقي: تلاشي خفيف عند الحافة عشان الشريحة اللي بره تبان
