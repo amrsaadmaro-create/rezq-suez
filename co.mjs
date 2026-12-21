@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+const names = await p.evaluate(()=>[...document.querySelectorAll('.sj-list .sj-company')].map(e=>({t:e.innerText, h:Math.round(e.getBoundingClientRect().height)})).slice(0,6));
+console.log(JSON.stringify(names));
+await p.evaluate(()=>window.scrollTo(0,600)); await new Promise(r=>setTimeout(r,500));
+await p.screenshot({path:'/downloads/rezq/AA1-company-cards.png'});
+await b.close();

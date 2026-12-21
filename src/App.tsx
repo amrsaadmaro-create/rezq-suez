@@ -164,6 +164,17 @@ function FilterTable({
     );
 }
 
+// اسم الشركة على الكارت بيتقصّر: القوس الطويل («الاسم مش مذكور في الإعلان»)
+// بيتشال، والاسم الطويل بيتقصّر بسطرين. التفصيل الكامل جوه صفحة الوظيفة.
+export function shortCompany(name: string) {
+    const clean = String(name || '')
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const out = clean || String(name || '').trim();
+    return out.length > 42 ? `${out.slice(0, 40).trim()}…` : out;
+}
+
 function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: string; onOpen: (id: string) => void; reasons?: string[] }) {
     const [asked, setAsked] = useState(false);
     const applyChannel = channelFor(job);
@@ -192,7 +203,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 <span className="sj-card-icon"><FieldIcon category={job.category} size={20} /></span>
                 <div>
                     <h3 className="sj-title">{job.title}</h3>
-                    <p className="sj-company">{job.company}</p>
+                    <p className="sj-company">{shortCompany(job.company)}</p>
                 </div>
             </div>
             <div className="sj-tags">
