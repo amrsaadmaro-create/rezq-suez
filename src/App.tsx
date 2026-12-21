@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, previewSheetJobs, publicSource, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -165,16 +165,6 @@ function FilterTable({
             </div>
         </div>
     );
-}
-
-// الراتب على الكارت بيتكتب مختصر («25,000 – 35,000 ج.م») عشان يبان كامل في سطرين.
-export function shortSalary(value: string) {
-    const text = String(value || '').trim();
-    if (!text) return text;
-    return text
-        .replace(/\s+إلى\s+/g, ' – ')
-        .replace(/\s+جنيه\s*/g, ' ج.م')
-        .replace(/\s+/g, ' ');
 }
 
 // اسم الشركة على الكارت بيتقصّر: القوس الطويل («الاسم مش مذكور في الإعلان»)
@@ -1084,6 +1074,10 @@ export function App() {
         return `آخر تحديث من ${Math.floor(mins / (60 * 24))} يوم`;
     }
     const refreshedLabel = refreshLabel();
+    // شريط «تحديث» مش بيظهر طول الوقت: التطبيق بيحدّث نفسه. بيبان بس لو آخر
+    // تحديث بقى قديم (١٠ دقايق) أو فشل، ووقتها بيبقى زر صغير هادي.
+    const minutesSinceRefresh = refreshedAt ? Math.floor((Date.now() - refreshedAt.getTime()) / 60000) : 999;
+    const showUpdateBar = refreshFailed || minutesSinceRefresh >= 10;
     const browser = useMemo(() => inAppBrowser(), []);
     const link = useMemo(() => appLink(), []);
     // كارت QR للتطبيق (من القائمة) — للمشاركة على الشاشة أو الطباعة.
@@ -1166,7 +1160,9 @@ export function App() {
 
     return (
         <FileCard lang="ar" dir="rtl">
-            <UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />
+            {showUpdateBar ? (
+                <UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />
+            ) : null}
             <Onboarding />
             {jobView ? null : (
             <Header
@@ -1174,10 +1170,6 @@ export function App() {
                 fact="وظايف السويس · نسخة تجريبية"
                 count={shownCount === null ? liveTotal : shownCount}
                 countNote={shownCount === null ? undefined : 'وظيفة بعد الفلتر'}
-                onRefresh={refreshNow}
-                refreshedLabel={refreshedLabel}
-                refreshError={refreshFailed}
-                busy={refreshing}
                 bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); markJobsSeen(allJobs); setUnread(0); setNotifOpen(true); }} />}
             />
             )}

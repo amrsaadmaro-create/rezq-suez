@@ -375,6 +375,17 @@ export const jobs: Job[] = [
 // ---------- الوظايف اللي بتتحدّث كل يوم ----------
 // التطبيق بيقرا approved-jobs.json وقت الفتح (جنب index.html) وبيضيفه على
 // القايمة اللي فوق. كده الخط اليومي بيضيف الجديد ويجدّد المفتوح من غير بناء.
+// الراتب على الكارت بيتكتب مختصر («25,000 – 35,000 ج.م») عشان يبان كامل في سطرين.
+export function shortSalary(value: string) {
+    const text = String(value || '').trim();
+    if (!text) return text;
+    return text
+        .replace(/\s+إلى\s+/g, ' – ')
+        .replace(/\s*جنيه\s*/g, ' ج.م ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 export const STALE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

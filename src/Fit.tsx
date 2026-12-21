@@ -2,7 +2,7 @@
 // منطقة)، والتطبيق يرتب الإعلانات بالأقرب لمؤهلاته ويقول سبب الترشيح في سطر.
 import React from 'react';
 import { Caption, ChoiceRow, FileButton, Group, Paragraph, TextField, useLocalState } from './kit';
-import { AREA_LIST, FIELD_LIST, Job } from './jobs';
+import { AREA_LIST, FIELD_LIST, Job, shortSalary } from './jobs';
 import { EDU_OPTIONS, emptyFit, fitOf, rankJobs, Fit } from './fit';
 
 export function useFit() {
@@ -122,7 +122,7 @@ export function FitScreen({ jobs, onOpen }: { jobs: Job[]; onOpen: (id: string) 
                                     <div className="sj-facts">
                                         <div className="sj-fact">
                                             <span className="sj-k">الراتب</span>
-                                            <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
+                                            <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{shortSalary(job.salary)}</span>
                                         </div>
                                     </div>
                                     <div className="sj-actions">
