@@ -1,25 +1,21 @@
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
-const p = await b.newPage();
-await p.setViewport({ width: 430, height: 932, deviceScaleFactor: 2 });
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4227,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
 await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
-await p.goto('http://localhost:4221/#/jobs', { waitUntil:'domcontentloaded' });
-await new Promise(r=>setTimeout(r,7000));
-const info = await p.evaluate(()=>{
-  const t = document.body.innerText.replace(/\s+/g,' ');
-  const m = t.match(/(\d+)\s*وظيفة/);
-  const groups = [...document.querySelectorAll('.sj-field')].map(f=>({
-    label: (f.querySelector('.sj-label')||{}).textContent,
-    opts: [...f.querySelectorAll('.sj-tile')].map(e=>e.innerText.replace(/\s+/g,' ').trim())
-  }));
-  return { total: m?m[1]:null, groups };
-});
-console.log(JSON.stringify(info,null,1));
-await p.screenshot({ path:'/downloads/rezq/L1-local-filters.png' });
-// البحث باسم Midea
-const input = await p.$('input[type="search"], input[type="text"]');
-if (input) { await input.click(); await input.type('Midea'); await new Promise(r=>setTimeout(r,1200)); }
-const after = await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,600));
-console.log('SEARCH:', after);
-await p.screenshot({ path:'/downloads/rezq/L2-local-midea.png' });
-await b.close();
+await p.goto('http://localhost:4227/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,6500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim()==='الوظايف'); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1200));
+const names = await p.evaluate(()=>[...document.querySelectorAll('.sj-list .sj-company')].slice(0,14).map(e=>e.innerText));
+console.log('NAMES', JSON.stringify(names));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-list .sj-card'); const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
+await new Promise(r=>setTimeout(r,900));
+const bars = await p.evaluate(()=>document.body.innerText.split('\n').filter(l=>l.trim()==='تحديث').length);
+console.log('UPDATE_BAR_COUNT', bars);
+await p.screenshot({path:'/downloads/rezq/S3-jobpage-onebar.png'});
+await b.close(); srv.close(); process.exit(0);

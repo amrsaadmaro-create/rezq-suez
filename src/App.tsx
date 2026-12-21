@@ -167,12 +167,21 @@ function FilterTable({
 // اسم الشركة على الكارت بيتقصّر: القوس الطويل («الاسم مش مذكور في الإعلان»)
 // بيتشال، والاسم الطويل بيتقصّر بسطرين. التفصيل الكامل جوه صفحة الوظيفة.
 export function shortCompany(name: string) {
+    // الكارت بياخد اسم الشركة لوحده. الأقواس والتفاصيل اللي بعد الاسم
+    // («— باستثمار صيني»، «- فرع السخنة») بتتشال، والتفصيل الكامل بيفضل جوه صفحة الوظيفة.
     const clean = String(name || '')
         .replace(/\([^)]*\)/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-    const out = clean || String(name || '').trim();
-    return out.length > 42 ? `${out.slice(0, 40).trim()}…` : out;
+    const out = (clean || String(name || '').trim())
+        .split(/\s*[—–-]\s*|\s+باستثمار\s+|\s+فرع\s+/)[0]
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (out.length <= 34) return out;
+    // أطول من سطرين: بنقص عند آخر كلمة قبل الحد وبنحط «…»، والاسم الكامل في صفحة الوظيفة.
+    const cut = out.slice(0, 34);
+    const at = cut.lastIndexOf(' ');
+    return `${(at > 12 ? cut.slice(0, at) : cut).trim()}…`;
 }
 
 function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: string; onOpen: (id: string) => void; reasons?: string[] }) {
@@ -369,7 +378,7 @@ function HomeBanner() {
     );
 }
 
-function JobsPage({ home, topBar }: { home?: boolean; topBar?: React.ReactNode }) {
+function JobsPage({ home, onJobView }: { home?: boolean; onJobView?: (open: boolean) => void }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
@@ -378,6 +387,9 @@ function JobsPage({ home, topBar }: { home?: boolean; topBar?: React.ReactNode }
     const [edu, setEdu] = useState(ALL);
     const [salaryOnly, setSalaryOnly] = useState(ALL);
     const [profile, setProfile] = useProfile();
+    useEffect(() => {
+        if (onJobView) onJobView(!!openJob);
+    }, [openJob, onJobView]);
     const suggestions = useMemo(
         () => (canSuggest(profile) ? rankJobs(profile, apps, { limit: 5 }) : []),
         [profile, apps],
@@ -530,7 +542,6 @@ function JobsPage({ home, topBar }: { home?: boolean; topBar?: React.ReactNode }
                 title="صفحة الوظيفة دي حصلت فيها مشكلة"
                 fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={() => setOpenJob(null)} />}
             >
-                {topBar}
                 <JobPage
                     jobId={openJob}
                     onBack={() => setOpenJob(null)}
@@ -961,6 +972,8 @@ export function App() {
         // الشغل على طول.
         return '/';
     });
+    // هل المستخدم جوه صفحة وظيفة؟ الهيدر الكبير بيختفي وقتها وشريط التحديث يبقى واحد.
+    const [jobView, setJobView] = useState(false);
 
     useEffect(() => {
         function onClick(event: MouseEvent) {
@@ -1001,6 +1014,7 @@ export function App() {
         <FileCard lang="ar" dir="rtl">
             <UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />
             <Onboarding />
+            {jobView ? null : (
             <Header
                 title="رزق السوايسة"
                 fact="وظايف السويس · نسخة تجريبية"
@@ -1011,6 +1025,7 @@ export function App() {
                 busy={refreshing}
                 bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); markJobsSeen(allJobs); setUnread(0); setNotifOpen(true); }} />}
             />
+            )}
             {browser ? (
                 <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">
                     المتصفح ده بيمسح بياناتك لما تقفل التطبيق، فتسجيلك مش هيفضل محفوظ. انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّت التطبيق على الشاشة الرئيسية.
@@ -1019,7 +1034,7 @@ export function App() {
                 </Callout>
             ) : null}
 
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} topBar={<UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} />}
             <Rating />
 
             <Menu

@@ -64,6 +64,21 @@ function mapsSearch(job: { company: string; areas: string[] }) {
 
 const steps = ['بياناتك', 'السيرة الذاتية', 'ابعت التقديم'];
 
+// تاريخ قصير (20/12/2026) بدل الاسم الطويل، عشان سطر «آخر تحقق» يفضل سطر واحد.
+export function shortDate(iso: string) {
+    const match = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : String(iso || '');
+}
+
+// اللينك في «طريقة التقديم» بيتحوّل لزرار، والنص بيفضل من غير اللينك الطويل.
+export function applyTextOnly(value: string) {
+    return String(value || '')
+        .replace(/https?:\/\/\S+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/[·—\-–,،]\s*$/, '')
+        .trim();
+}
+
 // لو صفحة الوظيفة وقعت لأي سبب، الشاشة دي بتعرض بيانات الوظيفة الأساسية
 // (العنوان والشركة والمكان والراتب والشروط وطريقة التقديم ولينك الإعلان)
 // بدل رسالة خطأ فاضية. كل حقل هنا مقروء بأمان، مفيش أي helper ممكن يقع.
@@ -101,7 +116,7 @@ export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void })
                     { label: 'الراتب', value: text(job && job.salary, 'غير مذكور') },
                     { label: 'المؤهل والخبرة', value: text(job && job.req, 'الشروط مش مكتوبة في الإعلان') },
                     { label: 'تاريخ النشر', value: text(job && job.postedLabel, 'غير مذكور') },
-                    { label: 'طريقة التقديم', value: rawApply || 'اسأل الشركة' },
+                    { label: 'طريقة التقديم', value: applyTextOnly(rawApply) || 'من صفحة الإعلان (الزرار تحت)' },
                 ]}
             />
             <div className="sj-actions">
@@ -280,8 +295,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         { label: 'المجال', value: job.category },
                         { label: 'الراتب', value: job.salary },
                         { label: 'المؤهل والخبرة', value: job.req },
-                        { label: 'تاريخ النشر', value: `${job.postedLabel} · آخر تحقق ${checkedOf(job).label}` },
-                        { label: 'طريقة التقديم', value: job.apply },
+                        { label: 'تاريخ النشر', value: `${job.postedLabel} · تحقق ${shortDate(checkedOf(job).iso)}` },
+                        { label: 'طريقة التقديم', value: applyTextOnly(job.apply) || 'من صفحة الإعلان (الزرار تحت)' },
                     ]}
                 />
                 {job.sourceIsSheet ? null : (
