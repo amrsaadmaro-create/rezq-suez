@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4231,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:360,height:800});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('http://localhost:4231/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,7000));
+console.log('INPUTS', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('input,select,textarea')].map(i=>({tag:i.tagName,ph:i.placeholder||'',type:i.type||'',name:i.name||''})))));
+console.log('HOME_BTNS', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button')].map(b=>b.innerText.replace(/\n/g,'·').slice(0,24)).slice(0,45))));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim()==='القائمة'); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,700));
+console.log('MENU', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button,a,div[role=button]')].map(b=>b.innerText.replace(/\n/g,'·').trim().slice(0,30)).filter(t=>t.length>2).slice(0,40))));
+await b.close(); srv.close(); process.exit(0);

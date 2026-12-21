@@ -1,34 +1,47 @@
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
-const p = await b.newPage();
-await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
 await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
-const errs=[]; p.on('pageerror', e=>errs.push(String(e).slice(0,160)));
-await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout:45000 });
-await new Promise(r=>setTimeout(r,9000));
-await p.evaluate(()=>{ const c=document.querySelector('.sj-card'); const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
-await new Promise(r=>setTimeout(r,1800));
-await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>/خطوة بخطوة/.test(e.innerText)); if(b) b.click(); });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,160)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8000));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim().startsWith('الوظايف')); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1200));
+await p.evaluate(()=>{ const cards=[...document.querySelectorAll('.sj-list .sj-card')]; const c=cards.find(x=>/واتساب/.test(x.innerText))||cards[0]; const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
 await new Promise(r=>setTimeout(r,1000));
-// املا خطوة 1
-async function fill(label, value){
-  const done = await p.evaluate((label, value)=>{
-    const inputs=[...document.querySelectorAll('input,textarea')];
-    const el=inputs.find(i=>{ const f=i.closest('.file-field'); return f && f.innerText.includes(label); });
-    if(!el) return false;
-    const setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
-    setter.call(el, value);
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-    return true;
-  }, label, value);
-  return done;
-}
-console.log('fill name', await fill('الاسم الرباعي','محمد أحمد علي حسن'));
-console.log('fill phone', await fill('رقم الموبايل','01000000000'));
-console.log('fill age', await fill('السن','28'));
+const heading = async ()=> (await p.evaluate(()=>{ const g=[...document.querySelectorAll('h2,h3,.file-group-title,.sj-h')].map(e=>e.innerText.trim()); return g.slice(0,6).join(' / '); }));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/قدّم من التطبيق خطوة بخطوة/.test(x.innerText)); b.click(); });
 await new Promise(r=>setTimeout(r,800));
-const st1 = await p.evaluate(()=>({buttons:[...document.querySelectorAll('button')].map(x=>x.innerText.trim()).filter(Boolean).slice(-8), caption:(document.body.innerText.match(/ناقص[^\n]{0,60}|اكتب[^\n]{0,50}/)||[''])[0]}));
-console.log('STEP1', JSON.stringify(st1));
-await p.screenshot({path:'/downloads/rezq/Y3-step1-filled.png'});
-console.log('ERRS', JSON.stringify(errs.slice(0,3)));
-await b.close();
+const inputs = await p.evaluate(()=>[...document.querySelectorAll('.sj-form input')].map(i=>i.getAttribute('aria-label')||i.name||i.placeholder||i.type));
+console.log('INPUTS', JSON.stringify(inputs));
+const fill = async (i,v)=>p.evaluate((idx,val)=>{ const el=[...document.querySelectorAll('.sj-form input')][idx]; if(!el) return false; const set=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; set.call(el,val); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return el.value; },i,v);
+console.log('fill name', await fill(0,'تجربة اختبار'), 'phone', await fill(1,'01554888862'), 'age', await fill(3,'30'));
+await p.screenshot({path:'/downloads/rezq/U1-step0-filled.png'});
+console.log('HEAD0', await heading());
+console.log('click next1', await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/التالي: السيرة الذاتية/.test(x.innerText)); if(!b) return 'NO'; b.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,700));
+console.log('HEAD1', await heading());
+await p.screenshot({path:'/downloads/rezq/U2-step1.png'});
+console.log('click next2', await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/التالي: ابعت التقديم/.test(x.innerText)); if(!b) return 'NO'; b.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,700));
+console.log('HEAD2', await heading());
+await p.screenshot({path:'/downloads/rezq/U3-step2.png'});
+// (ب) من غير موافقة
+console.log('apply-no-consent', await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/قدّمت خلاص/.test(x.innerText)); if(!b) return 'NO_BTN'; b.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,800));
+console.log('NO_CONSENT_WARNING', await p.evaluate(()=>document.body.innerText.includes('اختار الأول: أوافق ولا مش موافق')));
+await p.screenshot({path:'/downloads/rezq/U4-noconsent.png'});
+// (أ) بموافقة
+console.log('choose consent', await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='أوافق'); if(!b) return 'NO'; b.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,400));
+console.log('apply-with-consent', await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/قدّمت خلاص/.test(x.innerText)); b.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,3000));
+console.log('APPLIED', await p.evaluate(()=>document.body.innerText.includes('قدّمت على الوظيفة دي')||document.body.innerText.includes('تم التسجيل')));
+await p.screenshot({path:'/downloads/rezq/U5-applied.png'});
+// تقديماتي
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim().startsWith('تقديماتي')); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1600));
+console.log('MY_APPS', (await p.evaluate(()=>document.body.innerText)).slice(0,260).replace(/\n+/g,' | '));
+await p.screenshot({path:'/downloads/rezq/U6-applications.png'});
+console.log('ERRS', errs.join('|').slice(0,200));
+await b.close(); process.exit(0);

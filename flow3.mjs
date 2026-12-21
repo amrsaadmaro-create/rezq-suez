@@ -1,20 +1,24 @@
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
-const p = await b.newPage();
-await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4232,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
 await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
-await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout:45000 });
-await new Promise(r=>setTimeout(r,9000));
-await p.evaluate(()=>{ const c=document.querySelector('.sj-card'); const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
-await new Promise(r=>setTimeout(r,1800));
-await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>/خطوة بخطوة/.test(e.innerText)); if(b) b.click(); });
+let msgs=[]; p.on('console',m=>msgs.push(m.type()+': '+m.text().slice(0,300))); p.on('pageerror',e=>msgs.push('PAGEERROR '+String(e).slice(0,300)));
+await p.goto('http://localhost:4232/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,6500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim().startsWith('الوظايف')); if(n) n.click(); });
 await new Promise(r=>setTimeout(r,900));
-const all = await p.evaluate(()=>({
-  steps: (document.body.innerText.match(/خطوة \d من 3[^\n]{0,25}/g)||[]),
-  buttons: [...document.querySelectorAll('button')].map(x=>x.innerText.trim()).filter(Boolean),
-  inputs: [...document.querySelectorAll('input,textarea')].map(i=>{const f=i.closest('.file-field'); return {lab:(f?f.innerText:'').split('\n')[0].slice(0,26), type:i.type};}),
-  groups: [...document.querySelectorAll('.file-group-label')].map(g=>g.innerText.trim())
-}));
-console.log(JSON.stringify(all,null,1).slice(0,2000));
-await p.screenshot({path:'/downloads/rezq/Y4-form-top.png', fullPage:false});
-await b.close();
+await p.evaluate(()=>{ const cards=[...document.querySelectorAll('.sj-list .sj-card')]; const c=cards.find(x=>/واتساب/.test(x.innerText))||cards[0]; const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
+await new Promise(r=>setTimeout(r,800));
+// نسجّل تقديم في التخزين زي ما الزرار بيعمل، وبعدها نفتح تقديماتي
+await p.evaluate(()=>{ const apps={}; apps['emp-RZ-1221-156']=new Date().toISOString(); localStorage.setItem('rezq.apps.v1', JSON.stringify(apps)); });
+msgs=[];
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim().startsWith('تقديماتي')); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1500));
+console.log('BODY', (await p.evaluate(()=>document.body.innerText)).slice(0,200).replace(/\n+/g,' | '));
+console.log('MSGS', msgs.filter(m=>/error|warn|PAGEERROR/i.test(m)).join(' || ').slice(0,600));
+await b.close(); srv.close(); process.exit(0);

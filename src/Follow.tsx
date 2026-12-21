@@ -2,6 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { Callout, Group, Paragraph, Text, TextField } from './kit';
 import { byPhone, lookup, LookupResult, STAGES, Stage } from './lookup';
 import { clean, useApplications, useProfile } from './store';
+import { shortDate } from './JobPage';
+
+// تاريخ التقديم بيتخزن ISO كامل؛ بنعرضه 21/12/2026 بدل النص الخام.
+function appliedDate(value: any) {
+    const text = typeof value === 'string' ? value : '';
+    if (/^\d{4}-\d{2}-\d{2}T/.test(text)) return shortDate(text.slice(0, 10));
+    return text;
+}
 import { useCode } from './code';
 import { go } from './nav';
 import { useJobs } from './jobs';
@@ -71,7 +79,9 @@ export function Follow() {
     const [profile] = useProfile();
     const [apps] = useApplications();
     const [storedCode] = useCode();
-    const [jobs] = useJobs();
+    // useJobs بترجّع القايمة نفسها مش [قايمة]، وكان الفك ده بياخد أول وظيفة بس
+    // فشاشة «تقديماتي» كانت بتقع أول ما يكون فيه تقديم محفوظ.
+    const jobs = useJobs();
     const [code, setCode] = useState('');
     const [phone, setPhone] = useState('');
     const [mode, setMode] = useState<'phone' | 'code'>('phone');
@@ -90,7 +100,7 @@ export function Follow() {
                 key: jobId,
                 title: job ? job.title : 'وظيفة',
                 company: job ? job.company : '',
-                date: typeof date === 'string' ? date : '',
+                date: appliedDate(date),
                 closed: job ? job.status === 'closed' : false,
             });
         });
