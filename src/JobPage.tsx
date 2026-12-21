@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, areaText, checkedOf, publicSource, useJobs } from './jobs';
+import { CHECKED, CHECKED_ISO, areaText, checkedOf, publicSource, useJobs, getJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
@@ -258,9 +258,17 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const errors = profileErrors(profile);
     const appliedOn = apps[job.id];
     // الترشيح مش أساسي في الصفحة: لو حصل فيه أي غلط بنعرض الصفحة من غيره.
+    // «وظايف زيها»: نفس المجال الأول، وبعدها نفس المنطقة لو المجال ملقاش غيرها.
+    // مش محتاجة أي بيانات من المستخدم عشان تشتغل.
     const similar = (() => {
         try {
-            return job && canSuggest(profile) ? rankJobs(profile, apps, { sameAs: job, excludeId: job.id, limit: 3 }) : [];
+            if (!job) return [];
+            const open = getJobs().filter((item) => item.id !== job.id && item.status !== 'closed');
+            const sameField = open.filter((item) => item.category === job.category);
+            const sameArea = open.filter(
+                (item) => item.category !== job.category && Array.isArray(item.areas) && Array.isArray(job.areas) && item.areas.some((area) => job.areas.includes(area)),
+            );
+            return [...sameField, ...sameArea].slice(0, 3).map((item) => ({ job: item, reasons: [] as string[] }));
         } catch {
             return [];
         }

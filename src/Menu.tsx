@@ -27,13 +27,9 @@ export function Menu({ open, onClose, onInfo, onNotifs, onQr }: { open: boolean;
         { label: 'إعدادات الإشعارات', action: () => nav('/notif-settings') },
         { label: dark ? 'الوضع الداكن: مفتوح' : 'الوضع الداكن', action: () => setDark(!dark) },
         { label: 'ثبّت التطبيق', action: () => nav('/install') },
-        { label: 'كارت QR للتطبيق', action: () => { onClose(); if (onQr) onQr(); } },
-        { label: 'إزاي تقدّم', action: () => onInfo('إزاي تقدّم', 'سجّل بياناتك مرة واحدة، افتح الوظيفة، وشوف المصدر وطريقة التواصل اللي في الإعلان (واتساب أو تليفون أو إيميل أو لينك الإعلان). التطبيق بيعرض الإعلان ويرشّح لك، ومش بيبعت بياناتك لأي حد.') },
-        { label: 'الأمان', action: () => onInfo('الأمان', 'بياناتك وسيرتك بيتحفظوا على جهازك بس. مفيش رفع لأي سيرفر، ومفيش إرسال لأي شركة غير لما تدوس انت بنفسك.') },
-        { label: 'أسئلة شائعة', action: () => nav('/faq') },
-        { label: 'تواصل معنا', action: () => nav('/contact') },
         { label: 'سياسة الخصوصية', action: () => nav('/privacy') },
-        { label: 'المساعدة', action: () => onInfo('المساعدة', 'لو حصلت مشكلة في التسجيل أو التقديم، ابعتلنا من «شكوى» واكتب رقم موبايلك.') },
+        { label: 'عن التطبيق', action: () => onInfo('عن التطبيق', 'رزق السوايسة: وظايف السويس في مكان واحد. التطبيق بيعرض الإعلانات ويرشّح لك حسب مؤهلاتك، ومش بيبعت بياناتك لأي حد. البيانات بتتحفظ على جهازك.') },
+        { label: 'تقييم التطبيق', action: () => { onClose(); setTimeout(() => { const el = document.querySelector('.sj-rate'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 150); } },
     ];
 
     return (

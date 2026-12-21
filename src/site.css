@@ -1269,3 +1269,18 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 /* شريط «مناسب ليك»: الكارت ٨٥٪ من العرض والنص ما يتقصش. */
 .fit-strip { grid-auto-columns: 85%; }
 .fit-mini-title, .fit-mini-company, .fit-mini-reason { white-space: normal; overflow-wrap: anywhere; }
+
+/* مسافة فوق «وظايف زيها» عشان ما تلزقش في صف الأزرار. */
+.file-group + .file-group { margin-top: 18px; }
+.job-secondary + .file-group, .job-secondary + * { margin-top: 16px; }
+
+/* شريط «مناسب ليك»: كارت كامل العرض، والنص جوّاه كامل. */
+.fit-strip { grid-auto-columns: 100%; }
+
+/* شيت القائمة: مساحة سفلية بقدر التاب بار عشان آخر سطر يبان كامل. */
+.menu-sheet { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* القائمة كلها تبان من غير سكرول: سطور أقصر شوية ومسافات أقل. */
+.menu-row { min-height: 42px; padding: 8px 12px; font-size: 15px; }
+.menu-group { margin: 8px 0 2px; }
+.menu-sheet { padding-top: 6px; }
