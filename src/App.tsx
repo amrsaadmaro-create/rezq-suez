@@ -479,6 +479,12 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         return terms.every((term) => hay.includes(term));
     }
 
+    // عدد الوظايف اللي بترشح للمستخدم، عشان الفلتر يقول رقم حقيقي.
+    const fitCount = useMemo(() => {
+        if (!fitProfile.done) return 0;
+        return numbered.filter((job) => fitOf(job, fitProfile).matched).length;
+    }, [numbered, fitProfile]);
+
     const visible = useMemo(() => {
         const list = numbered.filter((job) => matches(job));
         if (fitOnly === ALL || !fitProfile.done) return list;
@@ -742,7 +748,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                         label="الترشيح"
                         options={[ALL, 'المناسب ليّا']}
                         value={fitOnly}
-                        counts={{ [ALL]: 0, 'المناسب ليّا': 0 }}
+                        counts={{ [ALL]: total, 'المناسب ليّا': fitCount }}
                         onChange={setFitOnly}
                         twoColumns
                     />

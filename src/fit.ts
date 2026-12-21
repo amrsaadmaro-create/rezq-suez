@@ -58,6 +58,14 @@ export function requiredYears(text: string): number | null {
     return null;
 }
 
+// صيغة السنين بالعربي: سنة، سنتين، سنين.
+export function yearsWord(value: number): string {
+    if (value === 1) return 'سنة';
+    if (value === 2) return 'سنتين';
+    if (value <= 10) return `${value} سنين`;
+    return `${value} سنة`;
+}
+
 export type FitResult = { score: number; reason: string; partial: boolean; matched: boolean };
 
 export function fitOf(job: Job, fit: Fit): FitResult {
@@ -73,7 +81,7 @@ export function fitOf(job: Job, fit: Fit): FitResult {
     if (fieldOk) score += 40;
     if (yearsKnown && myYears >= (needYears as number)) {
         score += 35;
-        reason = (needYears as number) === 0 ? 'الإعلان مش طالب خبرة' : `خبرة ${needYears} سنين مطلوبة، عندك ${myYears}`;
+        reason = (needYears as number) === 0 ? 'الإعلان مش طالب خبرة' : `خبرة ${yearsWord(needYears as number)} مطلوبة، عندك ${myYears}`;
     } else if (yearsKnown) {
         score += 5;
     }
@@ -89,7 +97,7 @@ export function fitOf(job: Job, fit: Fit): FitResult {
             score += 12;
             reason = 'الإعلان مش ذاكر المؤهل ولا الخبرة';
         } else if (yearsKnown) {
-            reason = `مطلوب خبرة ${needYears} سنين`;
+            reason = `مطلوب خبرة ${yearsWord(needYears as number)}`;
         } else {
             reason = `مطلوب ${needEdu}`;
         }
