@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']});
+const p = await b.newPage(); await p.setViewport({width:390,height:844, deviceScaleFactor:2});
+let errs=[]; p.on('pageerror', e=>errs.push('PAGEERROR '+e.message));
+const url='https://amrsaadmaro-create.github.io/rezq-suez/?z='+Date.now();
+await p.goto(url,{waitUntil:'networkidle2',timeout:45000});
+await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>{localStorage.setItem('rezq.skip.v1','1');localStorage.setItem('rezq.onboarded.v1','true');});
+await p.goto(url+'&r=21#/jobs',{waitUntil:'networkidle2',timeout:45000});
+await new Promise(r=>setTimeout(r,6000));
+await p.evaluate(()=>{const x=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='تخطي'); if(x)x.click();});
+await new Promise(r=>setTimeout(r,1200));
+console.log('count line:', await p.evaluate(()=>{const m=document.body.innerText.match(/بيظهر[^\n]*|\\d+ وظيفة/); return m?m[0]:'n/a';}));
+await p.evaluate(async()=>{const inp=document.querySelector('input'); if(inp){inp.focus(); inp.value='FLEX'; inp.dispatchEvent(new Event('input',{bubbles:true}));} await new Promise(r=>setTimeout(r,1500));});
+const res = await p.evaluate(()=>[...document.querySelectorAll('.sj-contact')].map(e=>({t:e.textContent,w:Math.round(e.getBoundingClientRect().width),sw:e.scrollWidth,cw:Math.round(e.closest('.sj-card').getBoundingClientRect().width),right:Math.round(e.getBoundingClientRect().right),cardRight:Math.round(e.closest('.sj-card').getBoundingClientRect().right)})).filter(x=>x.t.includes('@')));
+console.log(JSON.stringify(res));
+const inside = res.every(x=>x.sw<=x.w+1 && x.right<=x.cardRight+1);
+console.log('all emails inside card:', inside);
+// screenshot the FLEX cards area
+await p.evaluate(()=>{const c=[...document.querySelectorAll('.sj-card')].find(e=>/mohamed/.test(e.textContent)); if(c) c.scrollIntoView({block:'center'});});
+await new Promise(r=>setTimeout(r,700));
+await p.screenshot({path:'/downloads/rezq-card-fixed.png'});
+console.log('errors:', errs.join(';')||'none');
+await b.close();

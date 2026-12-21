@@ -259,7 +259,8 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                         {applyChannel.kind === 'phone' ? (
                             <div className="sj-contact" dir="ltr">{applyChannel.phone}</div>
                         ) : applyChannel.kind === 'email' ? (
-                            <div className="sj-contact" dir="ltr">{applyChannel.address}</div>
+                            // الإيميل الطويل بيلفّ عند علامة @ بدل ما يتقطع في نص الكلمة.
+                            <div className="sj-contact" dir="ltr">{applyChannel.address.replace(/@/g, '@\u200B')}</div>
                         ) : null}
                         {!job.sourceIsSheet && publicSource(job) ? (
                             <ButtonLink href={publicSource(job)} variant="secondary" compact>
