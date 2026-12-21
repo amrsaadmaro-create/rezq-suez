@@ -53,7 +53,9 @@ export type Job = {
     posted: string;
     postedLabel: string;
     sourceName: string;
-    sourceUrl: string;
+    // لينك الإعلان الأصلي اختياري: وظايف كتير في الشيت ملهاش لينك، ومينفعش
+    // تتشال عشان كده. لو موجود لازم يكون http(s) وبيتعرض كشيب.
+    sourceUrl?: string;
     cta: string;
     openings?: number;
     // حالة الإعلان بعد آخر تحقق. الفاضي معناه مفتوح. اللي بيتأكد إن الإعلان اتقفل
@@ -398,14 +400,20 @@ const EDU_VALUES = ['مؤهل عالي', 'مؤهل متوسط', 'غير محدد
 // بيمنع وظيفة مخترعة أو ناقصة إنها تظهر للناس.
 export function isCompleteJob(value: any): value is Job {
     if (!value || typeof value !== 'object') return false;
-    const text = ['id', 'title', 'company', 'category', 'salary', 'req', 'apply', 'posted', 'postedLabel', 'sourceName', 'sourceUrl', 'cta'];
+    // الأساس اللي أي إعلان لازم يكون فيه: رقم، عنوان، شركة، تصنيف، مرتب (ولو
+    // «غير مذكور»)، شروط، تاريخ نشر، واسم المصدر. «طريقة التقديم» و«الزرار»
+    // مش إجباريين، ولينك الإعلان الأصلي اختياري كمان.
+    const text = ['id', 'title', 'company', 'category', 'salary', 'req', 'posted', 'postedLabel', 'sourceName'];
     for (const key of text) {
         if (typeof value[key] !== 'string' || !value[key].trim()) return false;
     }
     if (!Array.isArray(value.areas) || value.areas.length === 0) return false;
     if (!value.areas.every((area: string) => AREA_FILTERS.includes(area))) return false;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value.posted)) return false;
-    if (!/^https?:\/\//.test(value.sourceUrl)) return false;
+    // لينك الإعلان اختياري، لكن لو موجود لازم يكون لينك حقيقي http(s).
+    if (value.sourceUrl !== undefined && value.sourceUrl !== null && String(value.sourceUrl).trim() !== '') {
+        if (!/^https?:\/\//.test(String(value.sourceUrl))) return false;
+    }
     if (typeof value.salaryKnown !== 'boolean') return false;
     if (!EDU_VALUES.includes(value.edu)) return false;
     if (value.status && value.status !== 'open' && value.status !== 'closed') return false;
@@ -519,7 +527,9 @@ export function mapSheetJob(row: any): Job | null {
     const phoneFound = rowPhone
         || (rowContact.match(/01\d{9}/) || [''])[0]
         || (reqText.match(/01\d{9}/) || [''])[0];
-    const urlFound = (haystack.match(/https?:\/\/[^\s،]+/) || [''])[0];
+    // اللينك ممكن يكون مدفون جوه خانة التواصل («لينك فرصنا: https://…»)،
+    // فبنشيل علامات الترقيم اللي بتلزق في آخره.
+    const urlFound = ((haystack.match(/https?:\/\/[^\s،]+/) || [''])[0] || '').replace(/[.,،؛;:)\]]+$/, '');
     const applyInReq = (reqText.match(/التقديم\s*:\s*([^—\n]+)/) || ['', ''])[1].trim();
     // خانة التواصل لو مكتوب فيها «غير مذكور» بتتحسب فاضية، وبندوّر في الشروط.
     const contactText = /^(غير مذكور|مفيش|-|—|لا يوجد|\.)$/i.test(rowContact) ? '' : rowContact;
