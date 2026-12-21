@@ -66,6 +66,9 @@ export async function postToInbox(
     payload: Record<string, string>,
     subject: string,
     replyto?: string,
+    // allowPopup=false: ما نعتبرهاش ناجحة غير لو الخدمة ردّت بنجاح فعلي. مستخدمة
+    // في «شغلني» عشان ما نقولش «اتنشر» وإحنا مش متأكدين إن الطلب وصل.
+    options?: { allowPopup?: boolean },
 ): Promise<{ ok: boolean; message: string }> {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = setTimeout(() => controller?.abort(), TIMEOUT_MS);
@@ -86,6 +89,9 @@ export async function postToInbox(
         const data = (await response.json().catch(() => null)) as { success?: boolean; message?: string } | null;
         return { ok: Boolean(data && data.success), message: data?.message || '' };
     } catch {
+        if (options && options.allowPopup === false) {
+            return { ok: false, message: 'الخدمة مردّتش' };
+        }
         // مفيش شبكة من جوه الصفحة: بنبعت من تاب جديد بدل ما الرسالة تضيع.
         if (sendThroughPopup(payload, subject, replyto)) {
             return { ok: true, message: 'اتبعتت من تاب جديد' };

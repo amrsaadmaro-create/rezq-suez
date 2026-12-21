@@ -5,7 +5,7 @@ import { Callout, Caption, FileButton, Group, Paragraph } from './kit';
 import { useLocalState } from './kit';
 import { newCode, normalizeCode } from './code';
 import { postToInbox } from './send';
-import { seekers } from './seekers';
+import { seekers, Seeker } from './seekers';
 import { useFit } from './Fit';
 import { cvText, Fit, yearsWord } from './fit';
 
@@ -34,6 +34,8 @@ function SeekerCard({ fit, revealPhone }: { fit: Fit; revealPhone: boolean }) {
 export function Seekers() {
     const [fit, setFit] = useFit();
     const [storedCode, setStoredCode] = useLocalState<string>('rezq.seekcode.v1', '');
+    // إعلاناتي المنشورة محليًا: بتظهر في القايمة على طول، وبتتشال لما أشيلها.
+    const [mine, setMine] = useLocalState<Seeker[]>('rezq.seeklist.v1', []);
     const [published, setPublished] = useLocalState<boolean>('rezq.seekpub.v1', false);
     const [preview, setPreview] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -65,15 +67,30 @@ export function Seekers() {
                 'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
             },
             `شغلني — ${code}`,
+            undefined,
+            { allowPopup: false },
         );
         setBusy(false);
         if (!result.ok) {
-            setError('النشر ماحصلش. جرّب تاني.');
+            setError('الإرسال ماحصلش، جرّب تاني. إعلانك مش اتنشر.');
             return;
         }
         setStoredCode(code);
         setPublished(true);
         setPreview(false);
+        setMine([
+            ...mine,
+            {
+                id: code,
+                name: fit.name,
+                specialty: fit.fields.join('، '),
+                years: fit.years,
+                area: fit.area,
+                phone: fit.phone,
+                code,
+                at: at.toISOString(),
+            },
+        ]);
         setNote('إعلانك اتنشر. احتفظ بالكود ده عشان تشيله في أي وقت.');
     }
 
@@ -83,13 +100,16 @@ export function Seekers() {
         const result = await postToInbox(
             { 'الطلب': 'شغلني — شيل الإعلان', 'الكود': normalizeCode(storedCode), 'الاسم': fit.name },
             `شيل إعلان — ${normalizeCode(storedCode)}`,
+            undefined,
+            { allowPopup: false },
         );
         setBusy(false);
         if (!result.ok) {
-            setError('الشيل ماحصلش. جرّب تاني.');
+            setError('الإرسال ماحصلش، جرّب تاني. إعلانك لسه منشور.');
             return;
         }
         setPublished(false);
+        setMine(mine.filter((item) => normalizeCode(item.code) !== normalizeCode(storedCode)));
         setStoredCode('');
         setNote('إعلانك اتشال.');
     }
@@ -150,11 +170,11 @@ export function Seekers() {
             </Group>
 
             <Group label="الناس اللي منشورة" heading>
-                {seekers.length === 0 ? (
+                {[...mine, ...seekers].length === 0 ? (
                     <p className="seeker-empty">لسه محدش نشر نفسه. أول واحد تنشره يظهر هنا.</p>
                 ) : (
                     <div className="seeker-list">
-                        {seekers.map((item) => (
+                        {[...mine, ...seekers].map((item) => (
                             <article className="seeker-card" key={item.id}>
                                 <h3 className="seeker-name">{item.name}</h3>
                                 <p className="seeker-role">{item.specialty}</p>
