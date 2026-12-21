@@ -1,20 +1,22 @@
 import puppeteer from 'puppeteer-core';
-const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox','--disable-gpu']});
-const p = await (await b.createBrowserContext()).newPage();
-await p.setViewport({ width:360, height:800, isMobile:true, hasTouch:true, deviceScaleFactor:2 });
-await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'networkidle0' });
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,120)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1000));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].filter(x=>!x.closest('.sj-card')).find(x=>x.innerText.trim().split('\n')[0].trim()==='فيصل'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,800));
+console.log('EMPTY_AREA', (await p.evaluate(()=>document.body.innerText)).slice(-260).replace(/\n+/g,' | '));
+await p.screenshot({path:'/downloads/rezq/N4-empty-area.png'});
+// ديسكتوب
+await p.setViewport({width:1280,height:900,deviceScaleFactor:1});
+await new Promise(r=>setTimeout(r,800));
+await p.screenshot({path:'/downloads/rezq/D1-desktop-jobs.png'});
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الرئيسية/.test(e.innerText)); if(n) n.click(); });
 await new Promise(r=>setTimeout(r,900));
-await p.evaluate(()=>{ const x=document.querySelector('.on-close'); if(x) x.click(); });
-await new Promise(r=>setTimeout(r,400));
-await p.screenshot({ path:'/downloads/rezq/70-home.png' });
-const nav = await p.evaluate(()=>[...document.querySelectorAll('.bottom-nav .bn-label')].map(n=>n.textContent.trim()));
-console.log('NAV:', JSON.stringify(nav));
-// jobs section
-await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group-label')].find(n=>n.textContent.trim()==='الوظايف'); if(g) g.scrollIntoView({block:'start'}); });
-await new Promise(r=>setTimeout(r,400));
-await p.screenshot({ path:'/downloads/rezq/71-jobs.png' });
-// menu
-await p.evaluate(()=>{ const b=[...document.querySelectorAll('.bottom-nav .bn')].find(n=>n.textContent.includes('القائمة')); if(b) b.click(); });
-await new Promise(r=>setTimeout(r,500));
-await p.screenshot({ path:'/downloads/rezq/72-menu.png' });
-await b.close();
+await p.screenshot({path:'/downloads/rezq/D2-desktop-home.png'});
+console.log('ERRS', errs.join('|').slice(0,150));
+await b.close(); process.exit(0);

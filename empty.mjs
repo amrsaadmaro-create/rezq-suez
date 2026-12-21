@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1000));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].filter(x=>!x.closest('.sj-card')).find(x=>x.innerText.trim().split('\n')[0].trim()==='فيصل'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,900));
+const txt = await p.evaluate(()=>{ const i=document.body.innerText.indexOf('المجال'); return document.body.innerText.slice(i, i+400).replace(/\n+/g,' | '); });
+console.log('AFTER_FILTER', txt.slice(0,300));
+await p.evaluate(()=>window.scrollTo(0, 1200));
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({path:'/downloads/rezq/N5-empty-area-below.png'});
+await b.close(); process.exit(0);

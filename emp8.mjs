@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8500));
+await p.evaluate(()=>{ const m=[...document.querySelectorAll('button.bn')].find(x=>/القائمة/.test(x.innerText)); m.click(); });
+await new Promise(r=>setTimeout(r,1100));
+await p.evaluate(()=>{ const el=[...document.querySelectorAll('.menu-sheet button, .menu-sheet a')].find(x=>/للشركات/.test(x.innerText)); el.click(); });
+await new Promise(r=>setTimeout(r,1300));
+const inputs = await p.$$('input');
+await inputs[0].click(); await p.keyboard.type('شركة تجربة رزق السوايسة', {delay:12});
+await inputs[2].click(); await p.keyboard.type('01554888862', {delay:12});
+await inputs[4].click(); await p.keyboard.type('وظيفة تجريبية', {delay:12});
+await new Promise(r=>setTimeout(r,1200));
+console.log('VALUES', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('input')].map(i=>i.value).slice(0,6))));
+await b.close(); process.exit(0);

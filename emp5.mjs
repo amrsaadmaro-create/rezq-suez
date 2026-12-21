@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,150)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8500));
+await p.evaluate(()=>{ const m=[...document.querySelectorAll('button.bn')].find(x=>/القائمة/.test(x.innerText)); m.click(); });
+await new Promise(r=>setTimeout(r,1200));
+console.log('OPEN', await p.evaluate(()=>{ const el=[...document.querySelectorAll('.menu-sheet button, .menu-sheet a')].find(x=>/للشركات/.test(x.innerText)); if(!el) return 'NO'; el.click(); return 'ok'; }));
+await new Promise(r=>setTimeout(r,1300));
+console.log('HEAD', (await p.evaluate(()=>document.body.innerText)).slice(0,300).replace(/\n+/g,' | '));
+console.log('FIELDS', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('input,textarea,select')].map((i,idx)=>({i:idx,ph:i.placeholder||i.getAttribute('aria-label')||'',t:i.type})))));
+console.log('BTNS', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button')].map(b=>b.innerText.replace(/\n/g,'·').trim()).filter(t=>t).slice(0,18))));
+await p.screenshot({path:'/downloads/rezq/Y2-employer-form.png', fullPage:false});
+console.log('ERRS', errs.join('|').slice(0,150));
+await b.close(); process.exit(0);
