@@ -62,6 +62,32 @@ function mapsSearch(job: { company: string; areas: string[] }) {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.company} ${place}`)}`;
 }
 
+
+// سطر المكان: المنطقة + التفصيل اللي في الإعلان لو موجود ومختلف عنها.
+export function placeLine(job: { areas?: string[]; placeText?: string }) {
+    const area = Array.isArray(job.areas) && job.areas.length ? job.areas.join(' · ') : 'مكان غير مذكور';
+    const detail = String(job.placeText || '').trim();
+    if (!detail || detail === area) return area;
+    return `${area} — ${detail}`;
+}
+
+// نص الإعلان من غير اللينك الطويل اللي في آخره: اللينك له زرار لوحده.
+export function adDetails(value: string) {
+    const text = String(value || '')
+        .replace(/\s*[—–-]?\s*المصدر\s*:\s*https?:\/\/\S+/g, '')
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return text || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.';
+}
+
+// المرتب: لو الإعلان مفيهوش رقم بنقولها صريحة بدل ما نسيبها فاضية.
+export function salaryLine(job: { salary?: string; salaryKnown?: boolean }) {
+    const text = String(job.salary || '').trim();
+    if (!text || /^غير مذكور$/i.test(text)) return 'المرتب مش مذكور في الإعلان';
+    return text;
+}
+
 const steps = ['بياناتك', 'السيرة الذاتية', 'ابعت التقديم'];
 
 // تاريخ قصير (20/12/2026) بدل الاسم الطويل، عشان سطر «آخر تحقق» يفضل سطر واحد.
@@ -111,9 +137,9 @@ export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void })
             </Text>
             <Facts
                 items={[
-                    { label: 'مكان العمل', value: place },
+                    { label: 'مكان العمل', value: placeLine({ areas: job && job.areas, placeText: job && job.placeText }) },
                     { label: 'المجال', value: text(job && job.category, 'غير محدد') },
-                    { label: 'الراتب', value: text(job && job.salary, 'غير مذكور') },
+                    { label: 'المرتب', value: salaryLine({ salary: text(job && job.salary), salaryKnown: job && job.salaryKnown }) },
                     { label: 'المؤهل والخبرة', value: text(job && job.req, 'الشروط مش مكتوبة في الإعلان') },
                     { label: 'تاريخ النشر', value: text(job && job.postedLabel, 'غير مذكور') },
                     { label: 'طريقة التقديم', value: applyTextOnly(rawApply) || 'من صفحة الإعلان (الزرار تحت)' },
@@ -323,19 +349,29 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 </p>
                 <Facts
                     items={[
-                        { label: 'مكان العمل', value: areaText(job) },
+                        { label: 'الشركة', value: String(job.company || '—') },
+                        { label: 'مكان العمل', value: placeLine(job) },
                         { label: 'المجال', value: job.category },
-                        { label: 'الراتب', value: job.salary },
-                        { label: 'المؤهل والخبرة', value: job.req },
+                        { label: 'المرتب', value: salaryLine(job) },
                         { label: 'تاريخ النشر', value: `${job.postedLabel} · تحقق ${shortDate(checkedOf(job).iso)}` },
-                        { label: 'طريقة التقديم', value: applyTextOnly(job.apply) || 'من صفحة الإعلان (الزرار تحت)' },
                     ]}
                 />
-                {job.sourceIsSheet ? null : (
+                <Group label="تفاصيل الإعلان" heading>
+                    <Text>
+                        <Paragraph>{adDetails(job.req)}</Paragraph>
+                    </Text>
                     <Rows>
-                        <Row name={String(job.sourceName || 'المصدر')} value={sourceUrl.replace(/^https?:\/\//, '').split('/')[0] || '—'} />
+                        <Row name="طريقة التقديم" value={applyTextOnly(job.apply) || 'من صفحة الإعلان (الزرار تحت)'} />
                     </Rows>
-                )}
+                </Group>
+
+                <Rows>
+                    {sourceUrl ? (
+                        <Row name={String(job.sourceName || 'الإعلان الأصلي')} value={sourceUrl.replace(/^https?:\/\//, '').split('/')[0] || '—'} />
+                    ) : (
+                        <Row name="الإعلان الأصلي" value="مش متاح كلينك — الإعلان متسجل في شيت الشركات" />
+                    )}
+                </Rows>
                 <div className="sj-actions">
                     {job.sourceIsSheet || !sourceUrl ? null : <ButtonLink href={sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
                     <ShareButton job={job} />

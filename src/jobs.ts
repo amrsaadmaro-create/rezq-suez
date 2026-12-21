@@ -59,6 +59,9 @@ export type Job = {
     // حالة الإعلان بعد آخر تحقق. الفاضي معناه مفتوح. اللي بيتأكد إن الإعلان اتقفل
     // أو اتشغل بيتكتب فيه 'closed' فيختفي زرار التقديم ويظهر إنه مقفول.
     status?: 'open' | 'closed';
+    // المكان زي ما هو مكتوب في الإعلان (مثلاً «المنطقة الحرة» أو «السويس — الملاحة
+    // الجديدة»)، عشان صفحة الوظيفة تعرض التفصيل مش بس المنطقة.
+    placeText?: string;
     // تاريخ التحقق لو المصدر مفتحش في آخر مرة: الوظيفة بتفضل زي ما هي بتاريخها
     // القديم بدل ما نكتب إننا تحققنا منها وإحنا ما شفناهاش.
     checkedLabel?: string;
@@ -532,6 +535,7 @@ export function mapSheetJob(row: any): Job | null {
         title,
         company,
         areas: [place as Area],
+        placeText: rawPlace && !/^(غير مذكور|مفيش|-|—|لا يوجد|\.)$/i.test(rawPlace) ? rawPlace : undefined,
         category: String(row.category || '').trim() || 'غير محدد',
         salary,
         salaryKnown: /[0-9]/.test(salary),

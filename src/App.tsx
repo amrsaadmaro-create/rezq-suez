@@ -230,14 +230,12 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     {reasons.map((reason) => <span key={reason} className="sj-tag sj-why">{reason}</span>)}
                 </div>
             ) : null}
+            {/* الكارت مختصر: المرتب بس. باقي التفاصيل (الشروط، تاريخ التحقق، الإعلان
+                الأصلي) في صفحة الوظيفة عشان الكارت ما يبقاش مزحوم على الموبايل. */}
             <div className="sj-facts">
                 <div className="sj-fact">
                     <span className="sj-k">الراتب</span>
                     <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
-                </div>
-                <div className="sj-fact">
-                    <span className="sj-k">تحقق</span>
-                    <span className="sj-v">{shortDate(checkedOf(job).iso)}</span>
                 </div>
             </div>
             <div className="sj-actions">
