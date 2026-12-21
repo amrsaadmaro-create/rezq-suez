@@ -1189,3 +1189,7 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     .cv-sec h2 { color: #000 !important; border-color: #000 !important; }
     .cv-sec h2 { color: #000 !important; border-color: #000 !important; }
 }
+
+/* «اتحفظ» بتظهر لحظة وتختفي: تأكيد هادي من غير تنبيه. */
+.save-note { min-height: 18px; font-size: 12px; font-weight: 700; color: #1f7a3d; opacity: 0; transition: opacity .2s ease; }
+.save-note.is-on { opacity: 1; }

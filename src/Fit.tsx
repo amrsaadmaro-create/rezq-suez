@@ -6,6 +6,16 @@ import { AREA_LIST, FIELD_LIST, Job, shortSalary } from './jobs';
 import { EDU_OPTIONS, emptyFit, fitOf, rankJobs, Fit } from './fit';
 import { go } from './nav';
 
+// سنين الخبرة كاختيارات قصيرة، والقيمة المخزنة هي الرقم اللي الترشيح بيستخدمه
+// (الحد الأدنى للمدى، عشان ما نبالغش في خبرة حد).
+export const YEARS_OPTIONS = [
+    { label: 'أقل من سنة', value: 0 },
+    { label: '1–3', value: 1 },
+    { label: '4–6', value: 4 },
+    { label: '7–10', value: 7 },
+    { label: 'أكثر من 10', value: 11 },
+];
+
 export function useFit() {
     return useLocalState<Fit>('rezq.fit.v1', emptyFit);
 }
@@ -74,18 +84,33 @@ export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next:
     const nameOk = String(fit.name || '').trim().split(/\s+/).length >= 2;
     const phoneOk = /^01\d{9}$/.test(String(fit.phone || '').replace(/[^0-9]/g, ''));
     const ready = !!fit.edu && fieldsOk && nameOk && phoneOk;
+    // «اتحفظ» بتظهر لحظة بعد كل تغيير وبعدها تختفي، من غير أي تنبيه مزعج.
+    const [saved, setSaved] = React.useState(false);
+    const saveTimer = React.useRef<number | null>(null);
+    function update(next: Fit) {
+        onChange(next);
+        setSaved(true);
+        if (saveTimer.current) window.clearTimeout(saveTimer.current);
+        saveTimer.current = window.setTimeout(() => setSaved(false), 1600);
+    }
+    // أول ما البيانات الأساسية تكتمل، الترشيح بيشتغل من غير زرار حفظ.
+    React.useEffect(() => {
+        if (ready && !fit.done) onChange({ ...fit, done: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ready, fit.done]);
     function toggle(list: string[], value: string) {
         return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
     }
     return (
         <Group label="سجّل بياناتك" heading>
             <Paragraph>اكتب بياناتك مرة واحدة، والتطبيق يرتب لك الوظايف اللي تناسبك ويقولك السبب. بتتعدل في أي وقت، وكلها بتفضل على جهازك.</Paragraph>
+            <div className={saved ? 'save-note is-on' : 'save-note'} aria-live="polite">{saved ? '✓ اتحفظ' : ''}</div>
 
-            <TextField label="الاسم" value={fit.name} onChange={(value) => onChange({ ...fit, name: String(value) })} />
+            <TextField label="الاسم" value={fit.name} onChange={(value) => update({ ...fit, name: String(value) })} />
             <TextField
                 label="رقم الموبايل"
                 value={fit.phone}
-                onChange={(value) => onChange({ ...fit, phone: String(value).replace(/[^0-9]/g, '').slice(0, 11) })}
+                onChange={(value) => update({ ...fit, phone: String(value).replace(/[^0-9]/g, '').slice(0, 11) })}
             />
             <Caption>أرقام إنجليزية بس، ويبدأ بـ01.</Caption>
 
@@ -93,37 +118,39 @@ export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next:
                 label="الشهادة"
                 options={EDU_OPTIONS.map((value) => ({ value, label: value }))}
                 value={fit.edu}
-                onChange={(value) => onChange({ ...fit, edu: value as Fit['edu'] })}
+                onChange={(value) => update({ ...fit, edu: value as Fit['edu'] })}
             />
 
-            <TextField
-                label="سنين الخبرة"
-                value={fit.years}
-                onChange={(value) => onChange({ ...fit, years: String(value).replace(/[^0-9]/g, '').slice(0, 2) })}
+            <Caption>سنين الخبرة</Caption>
+            <ChipGrid
+                options={YEARS_OPTIONS.map((item) => item.label)}
+                picked={YEARS_OPTIONS.filter((item) => String(item.value) === String(fit.years || '')).map((item) => item.label)}
+                onToggle={(label) => {
+                    const picked = YEARS_OPTIONS.find((item) => item.label === label);
+                    update({ ...fit, years: String(picked ? picked.value : '') });
+                }}
             />
-            <Caption>اكتب رقم بالانجليزي. لو لسه مبتدئ اكتب 0.</Caption>
 
             <Caption>المجالات اللي بتشتغل فيها (تقدر تختار أكتر من واحد)</Caption>
-            <ChipGrid options={FIELD_LIST} picked={fit.fields} onToggle={(value) => onChange({ ...fit, fields: toggle(fit.fields, value) })} />
+            <ChipGrid options={FIELD_LIST} picked={fit.fields} onToggle={(value) => update({ ...fit, fields: toggle(fit.fields, value) })} />
 
             <Caption>منطقتك</Caption>
-            <ChipGrid options={[...AREA_LIST]} picked={fit.area ? [fit.area] : []} onToggle={(value) => onChange({ ...fit, area: fit.area === value ? '' : value })} />
+            <ChipGrid options={[...AREA_LIST]} picked={fit.area ? [fit.area] : []} onToggle={(value) => update({ ...fit, area: fit.area === value ? '' : value })} />
 
-            <CvField fit={fit} onChange={onChange} />
+            <CvField fit={fit} onChange={update} />
 
             {ready ? null : (
-                <Caption>محتاجين الاسم ورقم موبايل صحيح والشهادة ومجال واحد على الأقل عشان نرتّب لك الوظايف.</Caption>
+                <Caption>كل اختيار بيتحفظ لوحده. لما تختار الشهادة ومجال، الترشيح بيشتغل على طول.</Caption>
             )}
             <div className="sj-actions">
                 <FileButton
-                    variant={ready ? 'primary' : 'secondary'}
+                    variant="primary"
                     onClick={() => {
-                        if (!ready) return;
                         onChange({ ...fit, done: true });
                         if (onDone) onDone();
                     }}
                 >
-                    احفظ واعرض المناسب ليّا
+                    كمّل للوظايف
                 </FileButton>
             </div>
             <div className="sj-actions">
@@ -169,7 +196,7 @@ export function FitScreen({ jobs, onOpen }: { jobs: Job[]; onOpen: (id: string) 
                 </p>
                 <div className="sj-actions">
                     <FileButton variant="secondary" compact onClick={() => setFit({ ...fit, done: false })}>
-                        عدّل مؤهلاتي
+                        عدّل بياناتي
                     </FileButton>
                 </div>
             </Group>
