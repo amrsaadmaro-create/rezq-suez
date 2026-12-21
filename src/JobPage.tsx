@@ -353,37 +353,28 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
 
     return (
         <>
-            <Group label="الوظيفة" heading>
-                <Text>
-                    <Paragraph>
-                        {job.title} — {job.company}
-                    </Paragraph>
-                </Text>
-                <p>
+            <section className="job-head">
+                <h1 className="job-h1">{job.title}</h1>
+                <p className="job-sub">{job.company} · {placeLine(job)}</p>
+                <p className="job-badges">
                     <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                         <span className="sj-dot" aria-hidden="true" />
                         {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
                     </span>
+                    <span className="sj-tag">{job.category}</span>
                 </p>
-                <Facts
-                    items={[
-                        { label: 'الشركة', value: String(job.company || '—') },
-                        { label: 'مكان العمل', value: placeLine(job) },
-                        { label: 'المجال', value: job.category },
-                        { label: 'المرتب', value: salaryLine(job) },
-                        { label: 'تاريخ النشر', value: `${job.postedLabel} · تحقق ${shortDate(checkedOf(job).iso)}` },
-                    ]}
-                />
-                <Group label="تفاصيل الإعلان" heading>
-                    <Text>
-                        <Paragraph>{adDetails(job.req)}</Paragraph>
-                    </Text>
-                    {realApplyText(job.apply) ? (
-                        <Rows>
-                            <Row name="طريقة التقديم" value={realApplyText(job.apply)} />
-                        </Rows>
-                    ) : null}
-                </Group>
+            </section>
+            <div className="job-facts">
+                <div className="job-fact"><span>الراتب</span><b>{salaryLine(job)}</b></div>
+                <div className="job-fact"><span>تاريخ النشر</span><b>{job.postedLabel}</b></div>
+            </div>
+            <div className="job-detail">
+                <h2 className="job-h2">تفاصيل الإعلان</h2>
+                <p className="job-text">{adDetails(job.req)}</p>
+                {realApplyText(job.apply) ? (
+                    <p className="job-text"><b>طريقة التقديم:</b> {realApplyText(job.apply)}</p>
+                ) : null}
+            </div>
 
                 {sourceUrl && !job.sourceIsSheet ? (
                     <Rows>
@@ -400,11 +391,14 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         />
                     </Rows>
                 ) : null}
-                <div className="sj-actions">
-                    {job.sourceIsSheet || !sourceUrl ? null : <ButtonLink href={sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
+                {job.sourceIsSheet || !sourceUrl ? null : (
+                    <div className="job-cta">
+                        <ButtonLink href={sourceUrl} variant="primary">افتح الإعلان الأصلي</ButtonLink>
+                    </div>
+                )}
+                <div className="job-secondary">
                     <ShareButton job={job} />
                     <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
-                    <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
                 </div>
                 {asked ? (
                     <Callout title="طلب التحديث اتسجل" tone="note">
@@ -416,8 +410,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         آخر تحقق على الوظيفة دي كان من {age} يوم. الإعلان ممكن يكون اتقفل أو اتشغل، فاسأل قبل ما تعتمد عليه.
                     </Callout>
                 ) : null}
-            </Group>
-
 
             {job ? (
                 <Group label="وظايف زيها" heading>

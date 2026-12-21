@@ -598,9 +598,9 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     const searching = query.trim() !== '' || category !== ALL;
     // ترتيب شرائح المجالات: اللي طلبه عمرو الأول، وبعده الباقي بالعدد.
     const homeChips = useMemo(() => {
-        const PREF = ['أمن', 'قيادة وتوصيل', 'محاسبة ومالية', 'فني', 'ضيافة ومطاعم', 'مبيعات', 'حرف وصناعة', 'لوجستيات وتخليص', 'إنتاج وتشغيل', 'سلامة وصحة مهنية', 'جودة', 'مشتريات ومخازن', 'هندسة', 'تعليم', 'صحة', 'موارد بشرية', 'برمجة وشبكات', 'مقاولات', 'خياطة وغزل'];
+        // المجالات مرتبة تنازليًا بعدد الوظايف، والأكثر شغل الأول.
         const names = categories.filter((name) => name !== ALL);
-        const ordered = [...PREF.filter((name) => names.includes(name)), ...names.filter((name) => !PREF.includes(name))];
+        const ordered = [...names].sort((a, b) => (categoryCounts[b] ?? 0) - (categoryCounts[a] ?? 0) || a.localeCompare(b));
         // الشرائح اللي عددها صفر بتختفي، وأول ما تنزل وظيفة في المجال بترجع لوحدها.
         // «الكل» بتفضل دايمًا، والشريحة المختارة بتفضل ظاهرة عشان الاختيار ما يضيعش.
         return [ALL, ...ordered]

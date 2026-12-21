@@ -1240,3 +1240,32 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .sj-list .sj-tag, .sj-list .sj-status { font-size: 12.5px; }
 .sj-list .sj-k, .sj-list .sj-v { font-size: 12.5px; }
 @media (min-width: 900px) { .sj-list .sj-title { font-size: 20px; line-height: 27px; } }
+
+/* صفحة الوظيفة: المسمى هو العنوان، والتفاصيل صفوف نضيفة زي كروت الرئيسية. */
+.job-head { margin: 4px 0 12px; }
+.job-h1 { font-size: 22px; line-height: 30px; font-weight: 800; color: var(--rzq-navy); margin: 0 0 6px; }
+.job-sub { font-size: 14.5px; line-height: 21px; color: #6b7b8c; margin: 0 0 10px; }
+.job-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.job-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.job-fact { background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.job-fact span { font-size: 12px; color: #8a97a6; }
+.job-fact b { font-size: 14px; color: var(--rzq-navy); font-weight: 800; }
+.job-detail { background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 14px; margin: 0 0 14px; }
+.job-h2 { font-size: 15px; font-weight: 800; color: var(--rzq-navy); margin: 0 0 8px; }
+.job-text { font-size: 13.5px; line-height: 22px; color: #16212c; margin: 0 0 8px; }
+.job-cta { margin: 4px 0 10px; }
+.job-cta a { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 800; }
+.job-secondary { display: flex; gap: 8px; }
+.job-secondary > * { flex: 1 1 0; }
+@media (min-width: 900px) { .job-h1 { font-size: 26px; line-height: 34px; } }
+
+/* المجالات في الرئيسية: ارتفاع موحّد لكل شيب، والاسم سطرين بحد أقصى. */
+.chip-strip .hchip { min-height: 62px; }
+
+/* شيت القائمة: قابل للتمرير ومساحة تحت عشان آخر سطر ما يتقطعش. */
+.menu-sheet { max-height: 82vh; overflow-y: auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+.menu-row:last-child { margin-bottom: 12px; }
+
+/* شريط «مناسب ليك»: الكارت ٨٥٪ من العرض والنص ما يتقصش. */
+.fit-strip { grid-auto-columns: 85%; }
+.fit-mini-title, .fit-mini-company, .fit-mini-reason { white-space: normal; overflow-wrap: anywhere; }
