@@ -16,10 +16,9 @@ export function Menu({ open, onClose, onInfo, onNotifs, onQr }: { open: boolean;
     }
 
     const pages: Row[] = [
-        { label: 'بياناتي', action: () => nav('/register') },
-        { label: 'سيرتي', action: () => nav('/cv') },
+        { label: 'بياناتي', action: () => nav('/fit') },
+        { label: 'سيرتي الذاتية', action: () => nav('/cv') },
         { label: 'للشركات', action: () => nav('/employer') },
-        { label: 'متابعة تقديماتي', action: () => nav('/follow') },
         { label: 'شكوى', action: () => nav('/complaint') },
     ];
 
@@ -29,8 +28,8 @@ export function Menu({ open, onClose, onInfo, onNotifs, onQr }: { open: boolean;
         { label: dark ? 'الوضع الداكن: مفتوح' : 'الوضع الداكن', action: () => setDark(!dark) },
         { label: 'ثبّت التطبيق', action: () => nav('/install') },
         { label: 'كارت QR للتطبيق', action: () => { onClose(); if (onQr) onQr(); } },
-        { label: 'إزاي تقدّم', action: () => onInfo('إزاي تقدّم', 'سجّل بياناتك مرة واحدة، افتح الوظيفة، دوس «قدّم من التطبيق»، وابعت الرسالة الجاهزة للشركة.') },
-        { label: 'الأمان', action: () => onInfo('الأمان', 'بياناتك بتتحفظ على جهازك، ورقمك مش بيظهر لأي حد غير لو أنت وافقت. بنسجّل التقديم في كشف التسجيلات عشان تقدر تتابعه.') },
+        { label: 'إزاي تقدّم', action: () => onInfo('إزاي تقدّم', 'سجّل بياناتك مرة واحدة، افتح الوظيفة، وشوف المصدر وطريقة التواصل اللي في الإعلان (واتساب أو تليفون أو إيميل أو لينك الإعلان). التطبيق بيعرض الإعلان ويرشّح لك، ومش بيبعت بياناتك لأي حد.') },
+        { label: 'الأمان', action: () => onInfo('الأمان', 'بياناتك وسيرتك بيتحفظوا على جهازك بس. مفيش رفع لأي سيرفر، ومفيش إرسال لأي شركة غير لما تدوس انت بنفسك.') },
         { label: 'أسئلة شائعة', action: () => nav('/faq') },
         { label: 'تواصل معنا', action: () => nav('/contact') },
         { label: 'سياسة الخصوصية', action: () => nav('/privacy') },
