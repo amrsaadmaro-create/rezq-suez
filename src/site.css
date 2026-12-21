@@ -2,7 +2,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #f7f3ea; }
 body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0e2a44; }
-#root { max-width: 430px; margin: 0 auto; padding: 10px 10px 28px; }
+/* مساحة تحت كفاية إن آخر عنصر في أي شاشة يبان فوق البار السفلي العايم. */
+#root { max-width: 430px; margin: 0 auto; padding: 10px 10px calc(112px + env(safe-area-inset-bottom)); }
 .file-card { background: #f7f3ea; padding: 4px 2px 16px; border-radius: 18px; }
 .file-field input, .file-field textarea, .sj-form input, .sj-form textarea, .sj-textarea { width: 100%; }
 .sj-form .file-field, .sj-form .sj-field { width: 100%; }
@@ -1056,3 +1057,6 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .sj-list { align-items: stretch; }
 .sj-list .sj-card { display: flex; flex-direction: column; }
 .sj-list .sj-card .sj-actions { margin-top: auto; }
+
+/* لينك الإعلان الأصلي: النص كامل ويلف على كذا سطر بدل ما يتقطع. */
+.sj-source-link { color: #1D5AA6; text-decoration: underline; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; line-height: 18px; }

@@ -365,13 +365,21 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     </Rows>
                 </Group>
 
-                <Rows>
-                    {sourceUrl ? (
-                        <Row name={String(job.sourceName || 'الإعلان الأصلي')} value={sourceUrl.replace(/^https?:\/\//, '').split('/')[0] || '—'} />
-                    ) : (
-                        <Row name="الإعلان الأصلي" value="مش متاح كلينك — الإعلان متسجل في شيت الشركات" />
-                    )}
-                </Rows>
+                {sourceUrl && !job.sourceIsSheet ? (
+                    <Rows>
+                        {/* اللينك الأصلي كامل وقابل للدوس. لو مفيش لينك مسجّل، السطر
+                            بيختفي خالص بدل ما يعرض دومين فاضي — وطريقة التواصل
+                            الحقيقية (واتساب/إيميل/تليفون) موجودة في قسم التقديم. */}
+                        <Row
+                            name="الإعلان الأصلي"
+                            value={
+                                <a className="sj-source-link" href={sourceUrl} target="_blank" rel="noreferrer">
+                                    {sourceUrl}
+                                </a>
+                            }
+                        />
+                    </Rows>
+                ) : null}
                 <div className="sj-actions">
                     {job.sourceIsSheet || !sourceUrl ? null : <ButtonLink href={sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
                     <ShareButton job={job} />

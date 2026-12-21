@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,140)));
+const reqs=[]; p.on('request',r=>{ const u=r.url(); if(/script\.google\.com/.test(u)) reqs.push(u.slice(-30)); });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,9500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1000));
+// وظيفة بمكان مفصّل
+const idx = await p.evaluate(()=>[...document.querySelectorAll('.sj-list .sj-card')].findIndex(c=>/المنطقة الحرة|الملاحة|الأربعين/.test(c.innerText)));
+await p.evaluate((i)=>{ const c=[...document.querySelectorAll('.sj-list .sj-card')][i]; const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); }, Math.max(0,idx));
+await new Promise(r=>setTimeout(r,1000));
+console.log('PAGE', (await p.evaluate(()=>document.body.innerText)).slice(0,420).replace(/\n+/g,' | '));
+console.log('REQS', JSON.stringify(reqs.slice(0,2)));
+await p.screenshot({path:'/downloads/rezq/N1-live-details-top.png'});
+await p.evaluate(()=>{ const el=[...document.querySelectorAll('h2')].find(e=>/تفاصيل الإعلان/.test(e.innerText)); if(el) el.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,400));
+await p.screenshot({path:'/downloads/rezq/N2-live-details-section.png'});
+console.log('ERRS', errs.join('|').slice(0,140));
+await b.close(); process.exit(0);
