@@ -270,7 +270,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                             </ButtonLink>
                         )}
                         <FileButton variant={applyChannel.kind === 'source' && job.sourceIsSheet ? 'primary' : 'secondary'} compact onClick={() => onOpen(job.id)}>
-                            التفاصيل والتقديم
+                            التفاصيل
                         </FileButton>
                     </>
                 )}
@@ -351,7 +351,6 @@ function AreaBar({ area, onChange }: { area: string; onChange: (value: string) =
 // بانر واحد في النص، بيتحرك كل ٤ ثواني بين ٣ رسايل قصيرة، بألوان الهوية بس.
 const BANNERS: { text: string; sub: string; path: string }[] = [
     { text: 'انشر وظيفتك مجانًا', sub: 'للشركات', path: '/employer' },
-    { text: 'تابع تقديمك بالكود', sub: 'تقديماتي', path: '/follow' },
     { text: 'وظايف جديدة كل يوم', sub: 'شوف الوظايف', path: '/jobs' },
 ];
 
@@ -804,7 +803,6 @@ const BOTTOM = [
     { path: '/', label: 'الرئيسية', icon: 'home' },
     { path: '/jobs', label: 'الوظايف', icon: 'jobs' },
     { path: '/seekers', label: 'شغلني', icon: 'plus', center: true },
-    { path: '/follow', label: 'تقديماتي', icon: 'docs' },
 ];
 
 const TABS = [
