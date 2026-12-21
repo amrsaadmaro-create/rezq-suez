@@ -4,15 +4,21 @@ import { Job } from './jobs';
 
 export type FitEdu = 'مؤهل عالي' | 'مؤهل متوسط' | 'بدون مؤهل' | '';
 
+export type FitCv = { name: string; size: number; type: string; data?: string };
+
 export type Fit = {
+    name: string;
+    phone: string;
     edu: FitEdu;
     years: string;
     fields: string[];
     area: string;
+    // السيرة اختيارية وبتتخزن على جهاز المستخدم بس، ومبتتبعتش لأي حد.
+    cv?: FitCv;
     done: boolean;
 };
 
-export const emptyFit: Fit = { edu: '', years: '', fields: [], area: '', done: false };
+export const emptyFit: Fit = { name: '', phone: '', edu: '', years: '', fields: [], area: '', done: false };
 
 export const EDU_OPTIONS = ['مؤهل عالي', 'مؤهل متوسط', 'بدون مؤهل'];
 

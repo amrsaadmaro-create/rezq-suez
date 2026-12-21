@@ -4,6 +4,7 @@ import React from 'react';
 import { Caption, ChoiceRow, FileButton, Group, Paragraph, TextField, useLocalState } from './kit';
 import { AREA_LIST, FIELD_LIST, Job, shortSalary } from './jobs';
 import { EDU_OPTIONS, emptyFit, fitOf, rankJobs, Fit } from './fit';
+import { go } from './nav';
 
 export function useFit() {
     return useLocalState<Fit>('rezq.fit.v1', emptyFit);
@@ -30,15 +31,63 @@ function ChipGrid({ options, picked, onToggle }: { options: string[]; picked: st
     );
 }
 
+// رفع السيرة: بيتخزن على جهاز المستخدم بس (حتى ١.٥ ميجا)، ومبيتبعتش لأي حد.
+function CvField({ fit, onChange }: { fit: Fit; onChange: (next: Fit) => void }) {
+    const [error, setError] = React.useState('');
+    return (
+        <div className="sj-field">
+            <span className="sj-label">سيرتك الذاتية (اختياري)</span>
+            {fit.cv ? (
+                <div className="cv-attached">
+                    <span className="cv-name">{fit.cv.name}</span>
+                    <button type="button" className="sj-link" onClick={() => onChange({ ...fit, cv: undefined })}>شيلها</button>
+                </div>
+            ) : (
+                <input
+                    type="file"
+                    className="cv-input"
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                    onChange={(event) => {
+                        const file = event.target.files && event.target.files[0];
+                        if (!file) return;
+                        if (file.size > 1.5 * 1024 * 1024) {
+                            setError('الملف أكبر من ١.٥ ميجا. اختار ملف أصغر.');
+                            return;
+                        }
+                        setError('');
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            onChange({ ...fit, cv: { name: file.name, size: file.size, type: file.type, data: String(reader.result || '') } });
+                        };
+                        reader.readAsDataURL(file);
+                    }}
+                />
+            )}
+            <Caption>الملف بيفضل على جهازك بس، ومش بيتبعت لأي شركة ولا لأي حد.</Caption>
+            {error ? <Caption>{error}</Caption> : null}
+        </div>
+    );
+}
+
 export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next: Fit) => void; onDone?: () => void }) {
     const fieldsOk = fit.fields.length > 0;
-    const ready = !!fit.edu && fieldsOk;
+    const nameOk = String(fit.name || '').trim().split(/\s+/).length >= 2;
+    const phoneOk = /^01\d{9}$/.test(String(fit.phone || '').replace(/[^0-9]/g, ''));
+    const ready = !!fit.edu && fieldsOk && nameOk && phoneOk;
     function toggle(list: string[], value: string) {
         return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
     }
     return (
-        <Group label="مؤهلاتك" heading>
-            <Paragraph>اكتب مؤهلاتك مرة واحدة، والتطبيق يرتب لك الوظايف اللي تناسبك ويقولك السبب. بتتعدل في أي وقت من القائمة.</Paragraph>
+        <Group label="سجّل بياناتك" heading>
+            <Paragraph>اكتب بياناتك مرة واحدة، والتطبيق يرتب لك الوظايف اللي تناسبك ويقولك السبب. بتتعدل في أي وقت، وكلها بتفضل على جهازك.</Paragraph>
+
+            <TextField label="الاسم" value={fit.name} onChange={(value) => onChange({ ...fit, name: String(value) })} />
+            <TextField
+                label="رقم الموبايل"
+                value={fit.phone}
+                onChange={(value) => onChange({ ...fit, phone: String(value).replace(/[^0-9]/g, '').slice(0, 11) })}
+            />
+            <Caption>أرقام إنجليزية بس، ويبدأ بـ01.</Caption>
 
             <ChoiceRow
                 label="الشهادة"
@@ -60,8 +109,10 @@ export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next:
             <Caption>منطقتك</Caption>
             <ChipGrid options={[...AREA_LIST]} picked={fit.area ? [fit.area] : []} onToggle={(value) => onChange({ ...fit, area: fit.area === value ? '' : value })} />
 
+            <CvField fit={fit} onChange={onChange} />
+
             {ready ? null : (
-                <Caption>لازم تختار الشهادة ومجال واحد على الأقل عشان نرتّب لك الوظايف.</Caption>
+                <Caption>محتاجين الاسم ورقم موبايل صحيح والشهادة ومجال واحد على الأقل عشان نرتّب لك الوظايف.</Caption>
             )}
             <div className="sj-actions">
                 <FileButton
@@ -72,8 +123,24 @@ export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next:
                         if (onDone) onDone();
                     }}
                 >
-                    اعرض المناسب ليّا
+                    احفظ واعرض المناسب ليّا
                 </FileButton>
+            </div>
+            <div className="sj-actions">
+                <button
+                    type="button"
+                    className="sj-link"
+                    onClick={() => {
+                        try {
+                            window.localStorage.setItem('rezq.skip.v1', '1');
+                        } catch {
+                            /* ignore */
+                        }
+                        go('/jobs');
+                    }}
+                >
+                    شوف الوظايف من غير تسجيل
+                </button>
             </div>
         </Group>
     );
@@ -83,9 +150,12 @@ export function FitScreen({ jobs, onOpen }: { jobs: Job[]; onOpen: (id: string) 
     const [fit, setFit] = useFit();
     if (!fit.done) return <FitSetup fit={fit} onChange={setFit} />;
 
-    const ranked = rankJobs(jobs.filter((job) => job.status !== 'closed'), fit).slice(0, 40);
+    const ranked = rankJobs(jobs.filter((job) => job.status !== 'closed'), fit);
+    // «الأنسب ليك» = نفس مجموعة فلتر «المناسب ليّا» بالظبط في صفحة الوظايف.
     const strong = ranked.filter((item) => item.fit.matched);
-    const rest = ranked.filter((item) => !item.fit.matched);
+    // الوظايف اللي الإعلان ساكت عن مؤهلها أو خبرتها بتظهر تحت كـ«مناسبة جزئيًا»،
+    // مش بتترمي، بس مش بتتحسب في العدد الأساسي.
+    const rest = ranked.filter((item) => !item.fit.matched && item.fit.partial).slice(0, 20);
 
     return (
         <>
@@ -94,6 +164,9 @@ export function FitScreen({ jobs, onOpen }: { jobs: Job[]; onOpen: (id: string) 
                     {fit.edu} · خبرة {fit.years || '0'} سنة{fit.area ? ` · ${fit.area}` : ''}
                     {fit.fields.length ? ` · ${fit.fields.slice(0, 3).join('، ')}` : ''}
                 </Paragraph>
+                <p className="sj-count">
+                    <span>{strong.length} وظيفة مناسبة ليك من {ranked.length}</span>
+                </p>
                 <div className="sj-actions">
                     <FileButton variant="secondary" compact onClick={() => setFit({ ...fit, done: false })}>
                         عدّل مؤهلاتي

@@ -1139,3 +1139,23 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .fit-reason { font-size: 12.5px; font-weight: 700; color: var(--rzq-navy); background: #f1f4f8; border-radius: 10px; padding: 6px 10px; margin: 8px 0; }
 .fit-reason.is-partial { color: #6b7c8d; background: #f6f7f9; font-weight: 600; }
 .fit-partial { font-size: 11px; color: #8a97a6; margin: -4px 0 8px; }
+
+/* شارة «مناسب ليك» على كارت الوظيفة: نفس شكل التاجات، بلون ذهبي هادي. */
+.sj-tag.sj-fit-badge { background: #FFF6DE; border: 1px solid #EBD49A; color: #7A5B12; font-weight: 800; }
+
+/* رفع السيرة في شاشة التسجيل: حقل كبير سهل على الموبايل، والملف بيفضل محلي. */
+.cv-input { width: 100%; padding: 14px; border: 1px dashed #c9d3df; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; }
+.cv-attached { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 1px solid var(--rzq-line); border-radius: 12px; padding: 12px 14px; }
+.cv-name { font-size: 13px; font-weight: 700; color: var(--rzq-navy); overflow-wrap: anywhere; }
+
+/* قسم «الوظايف المتاحة» في الرئيسية: تبويبين، وكروت صغيرة بالاسم والعدد. */
+.avail-tabs { display: flex; gap: 8px; margin: 4px 0 12px; }
+.avail-tab { flex: 1 1 0; min-height: 42px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.avail-tab.is-on { background: var(--rzq-navy); border-color: var(--rzq-navy); color: #fff; }
+.avail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.avail-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; text-align: start; }
+.avail-card.is-on { border-color: var(--rzq-navy); box-shadow: 0 0 0 1px var(--rzq-navy) inset; }
+.avail-name { overflow-wrap: anywhere; }
+.avail-count { font-size: 12px; font-weight: 800; color: var(--rzq-blue); background: #eef4fc; border-radius: 8px; padding: 2px 8px; }
+@media (min-width: 900px) { .avail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1400px) { .avail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

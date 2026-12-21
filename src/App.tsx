@@ -5,6 +5,7 @@ import { FitScreen, useFit } from './Fit';
 import {
     ButtonLink,
     Callout,
+    Caption,
     CopyButton,
     FileButton,
     FileCard,
@@ -189,6 +190,10 @@ export function shortCompany(name: string) {
 
 function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: string; onOpen: (id: string) => void; reasons?: string[] }) {
     const [asked, setAsked] = useState(false);
+    // شارة «مناسب ليك» على نفس الكارت في قايمة الوظايف: الوظيفة بتفضل مكانها،
+    // والشارة بتقول إنها داخلة في الترشيح حسب المؤهلات.
+    const [fitCard] = useFit();
+    const fitBadge = fitCard.done && fitOf(job, fitCard).matched;
     const applyChannel = channelFor(job);
     const age = verificationAgeDays(checkedOf(job).iso);
 
@@ -226,6 +231,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     <span className="sj-dot" aria-hidden="true" />
                     {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
                 </span>
+                {fitBadge ? <span className="sj-tag sj-fit-badge">مناسب ليك</span> : null}
                 {age > 14 ? <span className="sj-tag sj-stale">محتاجة تحقق (آخر تحقق من {age} يوم)</span> : null}
             </div>
             {reasons && reasons.length > 0 ? (
@@ -440,6 +446,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     const [salaryOnly, setSalaryOnly] = useState(ALL);
     // فلتر «المناسب ليّا»: بيعتمد على المؤهلات اللي المستخدم كتبها في شاشة «مناسب ليك».
     const [fitOnly, setFitOnly] = useState(ALL);
+    // تبويب قسم «الوظايف المتاحة» في الرئيسية: بالمناطق ولا بالمجالات.
+    const [availTab, setAvailTab] = useState<'area' | 'category'>('area');
     const [fitProfile] = useFit();
     const [profile, setProfile] = useProfile();
     useEffect(() => {
@@ -482,7 +490,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     // عدد الوظايف اللي بترشح للمستخدم، عشان الفلتر يقول رقم حقيقي.
     const fitCount = useMemo(() => {
         if (!fitProfile.done) return 0;
-        return numbered.filter((job) => fitOf(job, fitProfile).matched).length;
+        return numbered.filter((job) => job.status !== 'closed' && fitOf(job, fitProfile).matched).length;
     }, [numbered, fitProfile]);
 
     const visible = useMemo(() => {
@@ -650,6 +658,57 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                             ))}
                         </div>
                     </Group>
+
+                    {searching ? null : (
+                        <Group label="الوظايف المتاحة" heading>
+                            <Caption>دوس على المجال تشوف كل وظايفه في كل المناطق.</Caption>
+                            <div className="avail-grid">
+                                {Object.entries(categoryCounts)
+                                    .filter(([name, count]) => name !== ALL && count > 0)
+                                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                                    .map(([name, count]) => (
+                                        <button
+                                            key={name}
+                                            type="button"
+                                            className={category === name ? 'avail-card is-on' : 'avail-card'}
+                                            onClick={() => {
+                                                // مجال واحد = كل المناطق، فأي منطقة مختارة قبل كده بتتلغي.
+                                                setArea(ALL);
+                                                setCategory(name);
+                                                go('/jobs');
+                                            }}
+                                        >
+                                            <span className="avail-name">{name}</span>
+                                            <span className="avail-count" dir="ltr">{count}</span>
+                                        </button>
+                                    ))}
+                            </div>
+                            <Caption>كل وظيفة ليها مجال واحد، فمجموع المجالات بيساوي عدد الوظايف المتاحة.</Caption>
+
+                            <Caption>أو دوّر بالمنطقة: المنطقة بتجيب وظايفها في كل المجالات.</Caption>
+                            <div className="avail-grid">
+                                {Object.entries(areaCounts)
+                                    .filter(([name, count]) => name !== ALL && count > 0)
+                                    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                                    .map(([name, count]) => (
+                                        <button
+                                            key={name}
+                                            type="button"
+                                            className={area === name ? 'avail-card is-on' : 'avail-card'}
+                                            onClick={() => {
+                                                setCategory(ALL);
+                                                setArea(name);
+                                                go('/jobs');
+                                            }}
+                                        >
+                                            <span className="avail-name">{name}</span>
+                                            <span className="avail-count" dir="ltr">{count}</span>
+                                        </button>
+                                    ))}
+                            </div>
+                            <Caption>الوظيفة الواحدة ممكن تظهر في أكتر من منطقة، فمجموع المناطق مش بالضرورة 193.</Caption>
+                        </Group>
+                    )}
 
                     {searching ? null : <HomeBanner />}
 
@@ -835,6 +894,9 @@ const TABS = [
     { path: '/faq', label: 'أسئلة شائعة' },
     { path: '/notif-settings', label: 'إعدادات الإشعارات' },
     { path: '/fit', label: 'مناسب ليك' },
+    // صفحة الوظايف الكاملة: كانت بتتنقل بـgo('/jobs') من غير ما تكون في التابات،
+    // فكانت بترجع للرئيسية. ضفناها عشان «شوف كل الوظايف» وشارات المجالات تشتغل.
+    { path: '/jobs', label: 'الوظايف' },
 ];
 
 function tabFromPath(path: string) {
@@ -1120,6 +1182,20 @@ export function App() {
         // الشغل على طول.
         return '/';
     });
+    // أول زيارة: العامل يشوف «سجّل بياناتك» الأول، والترشيح يشتغل عليها بعد كده.
+    // لو قال «شوف الوظايف من غير تسجيل» بنحترم اختياره ومش بنعيدها عليه.
+    const [gateFit, , gateMeta] = useFit();
+    useEffect(() => {
+        if (!gateMeta.ready || gateFit.done) return;
+        let skipped = false;
+        try {
+            skipped = window.localStorage.getItem('rezq.skip.v1') === '1';
+        } catch {
+            /* ignore */
+        }
+        if (!skipped) setTab('/fit');
+    }, [gateMeta.ready, gateFit.done]);
+
     // هل المستخدم جوه صفحة وظيفة؟ الهيدر الكبير بيختفي وقتها وشريط التحديث يبقى واحد.
     const [jobView, setJobView] = useState(false);
 
@@ -1182,7 +1258,7 @@ export function App() {
             ) : null}
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + id; }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
             <Menu
