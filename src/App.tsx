@@ -625,6 +625,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                 title="صفحة الوظيفة دي حصلت فيها مشكلة"
                 fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={closeJobPage} />}
             >
+                <BackBar onBack={closeJobPage} />
                 <JobPage
                     jobId={openJob}
                     onBack={closeJobPage}
