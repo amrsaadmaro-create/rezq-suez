@@ -53,9 +53,10 @@ function CvField({ fit, onChange }: { fit: Fit; onChange: (next: Fit) => void })
                     <button type="button" className="sj-link" onClick={() => onChange({ ...fit, cv: undefined })}>شيلها</button>
                 </div>
             ) : (
-                <input
+                <label className="cv-pick">
+                    <input
                     type="file"
-                    className="cv-input"
+                    className="cv-input-hidden"
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     onChange={(event) => {
                         const file = event.target.files && event.target.files[0];
@@ -71,7 +72,9 @@ function CvField({ fit, onChange }: { fit: Fit; onChange: (next: Fit) => void })
                         };
                         reader.readAsDataURL(file);
                     }}
-                />
+                    />
+                    <span className="cv-pick-text">اختار ملف السيرة</span>
+                </label>
             )}
             <Caption>الملف بيفضل على جهازك بس، ومش بيتبعت لأي شركة ولا لأي حد.</Caption>
             {error ? <Caption>{error}</Caption> : null}
@@ -156,7 +159,7 @@ export function FitSetup({ fit, onChange, onDone }: { fit: Fit; onChange: (next:
             <div className="sj-actions">
                 <button
                     type="button"
-                    className="sj-link"
+                    className="skip-link"
                     onClick={() => {
                         try {
                             window.localStorage.setItem('rezq.skip.v1', '1');

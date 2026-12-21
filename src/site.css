@@ -1193,3 +1193,9 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 /* «اتحفظ» بتظهر لحظة وتختفي: تأكيد هادي من غير تنبيه. */
 .save-note { min-height: 18px; font-size: 12px; font-weight: 700; color: #1f7a3d; opacity: 0; transition: opacity .2s ease; }
 .save-note.is-on { opacity: 1; }
+
+/* اختيار ملف السيرة بشكل عربي نضيف بدل «Choose File» بتاعة المتصفح. */
+.cv-input-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.cv-pick { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px dashed #c9d3df; background: #fff; color: var(--rzq-navy); font-size: 14px; font-weight: 700; cursor: pointer; }
+.cv-pick-text { pointer-events: none; }
+.skip-link { background: none; border: 0; padding: 6px 0; color: #6b7b8c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
