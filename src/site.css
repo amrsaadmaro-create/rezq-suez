@@ -1135,3 +1135,6 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 }
 @media (min-width: 900px) { .new-build-bar { width: min(100%, 760px); } }
 @media (min-width: 1400px) { .new-build-bar { width: min(100%, 1120px); } }
+
+/* بيانات التواصل من الإعلان بتتكتب كنص عادي، مش زرار تقديم. */
+.sj-contact { width: 100%; font-size: 12.5px; color: var(--rzq-blue); font-weight: 700; text-align: center; direction: ltr; padding: 2px 0; }

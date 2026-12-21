@@ -306,7 +306,7 @@ export function Register() {
                     tone={status === 'failed' ? 'warning' : 'note'}
                 >
                     {status === 'sent'
-                        ? 'تسجيلك اتسجل في كشف التسجيلات، وأكدنا السطر. بياناتك كمان محفوظة على جهازك، وبتدخل لوحدها في أي تقديم، وتقدر تتابع تقديماتك برقم موبايلك من أي جهاز.'
+                        ? 'تسجيلك اتسجل في كشف التسجيلات، وأكدنا السطر. بياناتك كمان محفوظة على جهازك، وتقدر توصلها من أي جهاز برقم موبايلك.'
                         : status === 'sending'
                             ? 'استنى ثانية واحدة.'
                             : 'الإرسال التلقائي مارجعش تأكيد، فمش بنقول إنه وصل. ابعت السجل من الإيميل أو انسخه وابعته بنفسك — البيانات جاهزة تحت.'}
@@ -326,8 +326,7 @@ export function Register() {
                     <CopyButton text={summary} label="انسخ البيانات" />
                 </div>
                 <div className="sj-actions">
-                    <button type="button" className="sj-link" onClick={() => go('/')}>كمّل للوظايف وقدّم</button>
-                    <button type="button" className="sj-link" onClick={() => go('/follow')}>متابعة تقديماتي</button>
+                    <button type="button" className="sj-link" onClick={() => go('/')}>كمّل للوظايف</button>
                 </div>
                 <div className="sj-form">
                     <FileButton variant="secondary" compact onClick={() => { setSent(false); setStatus('idle'); }}>تعديل البيانات</FileButton>
@@ -348,13 +347,8 @@ export function Register() {
             {code ? (
                 <div className="sj-have-code">
                     <SecretField label="كودك" value={code} readOnly />
-                    <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
                 </div>
-            ) : (
-                <p className="sj-have-code">
-                    عندك كود من قبل؟ <button type="button" className="sj-link" onClick={() => go('/follow')}>تابع تقديماتك</button>
-                </p>
-            )}
+            ) : null}
             <div className="sj-form">
             {missingNow.length > 0 ? (
                 <Callout title="لسه فيه حقول مطلوبة ناقصة" tone="warning">

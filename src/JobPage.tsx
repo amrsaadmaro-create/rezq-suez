@@ -103,6 +103,17 @@ export function shortDate(iso: string) {
 }
 
 // اللينك في «طريقة التقديم» بيتحوّل لزرار، والنص بيفضل من غير اللينك الطويل.
+// النص اللي بيتعرض في سطر «طريقة التقديم»: لازم يكون طريقة تقديم حقيقية
+// مكتوبة في الإعلان (رقم/إيميل/موقع/فرع). أي نص بديل زي «من التطبيق» أو
+// «من صفحة الإعلان (الزرار تحت)» بيتشال خالص بدل ما يشاور على زرار مش موجود.
+export function realApplyText(value: string) {
+    const text = applyTextOnly(value);
+    if (!text) return '';
+    if (/^من التطبيق$/.test(text)) return '';
+    if (/^من صفحة الإعلان/.test(text)) return '';
+    return text;
+}
+
 export function applyTextOnly(value: string) {
     return String(value || '')
         .replace(/https?:\/\/\S+/g, ' ')
@@ -148,7 +159,7 @@ export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void })
                     { label: 'المرتب', value: salaryLine({ salary: text(job && job.salary), salaryKnown: job && job.salaryKnown }) },
                     { label: 'المؤهل والخبرة', value: text(job && job.req, 'الشروط مش مكتوبة في الإعلان') },
                     { label: 'تاريخ النشر', value: text(job && job.postedLabel, 'غير مذكور') },
-                    { label: 'طريقة التقديم', value: applyTextOnly(rawApply) || 'من صفحة الإعلان (الزرار تحت)' },
+                    ...(realApplyText(rawApply) ? [{ label: 'طريقة التقديم', value: realApplyText(rawApply) }] : []),
                 ]}
             />
             <div className="sj-actions">
@@ -351,7 +362,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 <p>
                     <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                         <span className="sj-dot" aria-hidden="true" />
-                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
+                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
                     </span>
                 </p>
                 <Facts
@@ -367,9 +378,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     <Text>
                         <Paragraph>{adDetails(job.req)}</Paragraph>
                     </Text>
-                    <Rows>
-                        <Row name="طريقة التقديم" value={applyTextOnly(job.apply) || 'من صفحة الإعلان (الزرار تحت)'} />
-                    </Rows>
+                    {realApplyText(job.apply) ? (
+                        <Rows>
+                            <Row name="طريقة التقديم" value={realApplyText(job.apply)} />
+                        </Rows>
+                    ) : null}
                 </Group>
 
                 {sourceUrl && !job.sourceIsSheet ? (
@@ -425,7 +438,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                         <span className="sj-tag">{other.category}</span>
                                         <span className={other.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                                             <span className="sj-dot" aria-hidden="true" />
-                                            {other.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
+                                            {other.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
                                         </span>
                                     </div>
                                     {reasons.length > 0 ? (

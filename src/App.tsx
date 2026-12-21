@@ -222,7 +222,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 {job.openings && job.openings > 1 ? <span className="sj-tag">العدد المطلوب {job.openings}</span> : null}
                 <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                     <span className="sj-dot" aria-hidden="true" />
-                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'متاحة للتقديم'}
+                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
                 </span>
                 {age > 14 ? <span className="sj-tag sj-stale">محتاجة تحقق (آخر تحقق من {age} يوم)</span> : null}
             </div>
@@ -244,32 +244,19 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     <FileButton variant="secondary" compact onClick={() => onOpen(job.id)}>شوف التفاصيل</FileButton>
                 ) : (
                     <>
-                        {/* الزرار بيعمل حاجة حقيقية: واتساب بالرقم، أو الإيميل،
-                            أو لينك الإعلان. مفيش زرار بيعمل لا شيء. */}
+                        {/* مفيش تقديم من التطبيق: رقم/إيميل الإعلان بيتكتب كنص عادي،
+                            والزرار الوحيد اللي بيفتح حاجة هو لينك الإعلان الأصلي. */}
                         {applyChannel.kind === 'phone' ? (
-                            <ButtonLink href={`https://wa.me/2${applyChannel.phone}`} variant="primary" compact>
-                                واتساب {applyChannel.phone}
-                            </ButtonLink>
+                            <div className="sj-contact" dir="ltr">{applyChannel.phone}</div>
                         ) : applyChannel.kind === 'email' ? (
-                            <ButtonLink href={mailLink(applyChannel.address, job.title, '')} variant="primary" compact>
-                                ابعت إيميل
-                            </ButtonLink>
-                        ) : job.sourceIsSheet ? (
-                            /فيسبوك|Inbox|انبوكس/i.test(String(job.apply || '')) ? (
-                                <ButtonLink
-                                    href={`https://www.facebook.com/search/top?q=${encodeURIComponent(job.company)}`}
-                                    variant="primary"
-                                    compact
-                                >
-                                    صفحة الشركة على فيسبوك
-                                </ButtonLink>
-                            ) : null
-                        ) : (
-                            <ButtonLink href={publicSource(job)} variant="primary" compact>
+                            <div className="sj-contact" dir="ltr">{applyChannel.address}</div>
+                        ) : null}
+                        {!job.sourceIsSheet && publicSource(job) ? (
+                            <ButtonLink href={publicSource(job)} variant="secondary" compact>
                                 {job.cta || 'افتح الإعلان'}
                             </ButtonLink>
-                        )}
-                        <FileButton variant={applyChannel.kind === 'source' && job.sourceIsSheet ? 'primary' : 'secondary'} compact onClick={() => onOpen(job.id)}>
+                        ) : null}
+                        <FileButton variant="primary" compact onClick={() => onOpen(job.id)}>
                             التفاصيل
                         </FileButton>
                     </>
