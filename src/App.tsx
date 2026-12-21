@@ -234,7 +234,17 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                             <ButtonLink href={mailLink(applyChannel.address, job.title, '')} variant="primary" compact>
                                 ابعت إيميل
                             </ButtonLink>
-                        ) : job.sourceIsSheet ? null : (
+                        ) : job.sourceIsSheet ? (
+                            /فيسبوك|Inbox|انبوكس/i.test(String(job.apply || '')) ? (
+                                <ButtonLink
+                                    href={`https://www.facebook.com/search/top?q=${encodeURIComponent(job.company)}`}
+                                    variant="primary"
+                                    compact
+                                >
+                                    صفحة الشركة على فيسبوك
+                                </ButtonLink>
+                            ) : null
+                        ) : (
                             <ButtonLink href={job.sourceUrl} variant="primary" compact>
                                 {job.cta || 'افتح الإعلان'}
                             </ButtonLink>

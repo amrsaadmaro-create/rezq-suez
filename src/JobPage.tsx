@@ -50,6 +50,17 @@ import {
     waLink,
 } from './store';
 
+// بحث حقيقي عن صفحة الشركة على فيسبوك، وبحث عن مكانها على الخريطة — للوظايف
+// اللي طريقة تقديمها نص بس (Inbox أو التقديم في الفرع).
+function facebookSearch(company: string) {
+    return `https://www.facebook.com/search/top?q=${encodeURIComponent(company)}`;
+}
+
+function mapsSearch(job: { company: string; areas: string[] }) {
+    const place = job.areas[0] || 'السويس';
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${job.company} ${place}`)}`;
+}
+
 const steps = ['بياناتك', 'السيرة الذاتية', 'ابعت التقديم'];
 
 export function JobPage({ jobId, onBack, apps, onApplied }: {
@@ -85,6 +96,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     }
 
     const channel = channelFor(job);
+    // الصفوف اللي طريقة تقديمها نص: بنعرف من النص إذا كانت فيسبوك/Inbox ولا فرع،
+    // عشان نحط زرار حقيقي بدل ما نسيب المستخدم قدام نص بس.
+    const applyText = String(job.apply || '');
+    const applyIsFacebook = /فيسبوك|Inbox|انبوكس/i.test(applyText);
+    const applyIsBranch = /فرع|مقابل|الإدارة|الادارة|الحضور|بالمقر/i.test(applyText);
     const cvIssues = cvProblems(profile);
     const cvReady = cvIssues.length === 0;
     // مفيش رسالة تقديم بسيرة ناقصة: لو السيرة فيها نقص بنقول النقص ومش بنطلع رسالة.
@@ -256,14 +272,25 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                     </>
                 ) : job.sourceIsSheet ? (
                     // الإعلان جاي من شيت الشركات ومفيهوش رقم ولا إيميل ولا لينك:
-                    // بنعرض طريقة التقديم المكتوبة في الإعلان، ومفيش زرار فاضي.
+                    // بنعرض طريقة التقديم المكتوبة، وبنحط أقرب زرار حقيقي متاح.
                     <>
-                        <Callout title="التقديم من صفحة الشركة" tone="note">
+                        <Callout title={applyIsBranch ? 'التقديم في الفرع' : 'التقديم من صفحة الشركة'} tone="note">
                             {job.apply && job.apply !== 'من التطبيق'
                                 ? `طريقة التقديم المكتوبة في الإعلان: ${job.apply}.`
-                                : 'الإعلان مش فيه رقم ولا إيميل ولا لينك تقديم.'} لو الإعلان على فيسبوك، ابعت رسالة على صفحة الشركة، والرسالة الجاهزة تحت تنسخها معاك.
+                                : 'الإعلان مش فيه رقم ولا إيميل ولا لينك تقديم.'}{' '}
+                            {applyIsBranch
+                                ? 'يعني التقديم بيحصل في الفرع/المكان نفسه — شوف مكان الشركة تحت.'
+                                : 'لو الإعلان على فيسبوك، ابعت رسالة على صفحة الشركة، والرسالة الجاهزة تحت تنسخها معاك.'}
                         </Callout>
                         <div className="sj-actions">
+                            {applyIsFacebook ? (
+                                <ButtonLink href={facebookSearch(job.company)} variant="primary" compact>
+                                    دوّر على صفحة الشركة على فيسبوك
+                                </ButtonLink>
+                            ) : null}
+                            <ButtonLink href={mapsSearch(job)} variant="secondary" compact>
+                                شوف مكان الشركة على الخريطة
+                            </ButtonLink>
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
                         </div>
                     </>
