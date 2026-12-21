@@ -1070,3 +1070,10 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 }
 .sj-list .sj-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sj-list .sj-company { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* شاشات اللابتوب الكبيرة: عمود أوسع وشبكة ٤ كروت عشان التطبيق ما يبقاش شريط
+   ضيق في نص الشاشة. */
+@media (min-width: 1400px) {
+    #root { max-width: 1120px; }
+    .sj-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
