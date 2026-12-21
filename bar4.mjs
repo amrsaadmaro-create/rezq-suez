@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 360, height: 780, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+p.on('pageerror', e=>console.log('PAGEERROR', String(e).slice(0,200)));
+p.on('console', m=>{ if(m.type()==='error') console.log('CONSOLE', m.text().slice(0,200)); });
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+const r = await p.evaluate(()=>{ const cards=[...document.querySelectorAll('.sj-card')]; const c=cards[0]; const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); return {n:btns.length}; });
+await new Promise(r=>setTimeout(r,2500));
+console.log('TEXT', (await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' '))).slice(0,220));
+console.log('BAR', await p.evaluate(()=>!!document.querySelector('.update-bar')));
+await b.close();

@@ -358,7 +358,7 @@ function HomeBanner() {
     );
 }
 
-function JobsPage({ home }: { home?: boolean }) {
+function JobsPage({ home, topBar }: { home?: boolean; topBar?: React.ReactNode }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
@@ -516,6 +516,7 @@ function JobsPage({ home }: { home?: boolean }) {
         // صفحة الوظيفة ليها حد أخطاء لوحدها: لو وقعت، التطبيق كله ما يقعش معاها.
         return (
             <ErrorBoundary title="صفحة الوظيفة دي حصلت فيها مشكلة">
+                {topBar}
                 <JobPage
                     jobId={openJob}
                     onBack={() => setOpenJob(null)}
@@ -731,6 +732,19 @@ function tabFromPath(path: string) {
     return found ? found.path : '/';
 }
 
+
+// شريط ثابت فوق في كل الشاشات: زرار «تحديث» ووقت آخر تحديث حقيقي.
+// بيفضل ظاهر وانت بتنزل في الصفحة (sticky)، ورفيع على الموبايل.
+function UpdateBar({ label, busy, failed, onRefresh }: { label: string; busy: boolean; failed: boolean; onRefresh: () => void }) {
+    return (
+        <div className={failed ? 'update-bar is-failed' : 'update-bar'} role="region" aria-label="تحديث البيانات">
+            <button type="button" className="update-btn" onClick={onRefresh} disabled={busy}>
+                {busy ? 'بنحدّث…' : 'تحديث'}
+            </button>
+            <span className="update-when">{label}</span>
+        </div>
+    );
+}
 
 // لوحة صغيرة في آخر كل صفحة: لوجو AMROX وكلمة «من صنع أمروكس».
 // بيضا بحد رمادي فاتح واستدارة 12px، صغيرة ومش بارزة.
@@ -971,6 +985,7 @@ export function App() {
 
     return (
         <FileCard lang="ar" dir="rtl">
+            <UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />
             <Onboarding />
             <Header
                 title="رزق السوايسة"
@@ -990,7 +1005,7 @@ export function App() {
                 </Callout>
             ) : null}
 
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} topBar={<UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />} />}
             <Rating />
 
             <Menu

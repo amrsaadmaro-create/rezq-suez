@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 360, height: 780, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+const label = ()=>p.evaluate(()=>{const e=document.querySelector('.update-bar');return e?(e.innerText||'').replace(/\s+/g,' '):'none';});
+console.log('BEFORE', await label());
+await p.evaluate(()=>{const b=document.querySelector('.update-btn'); if(b) b.click();});
+await new Promise(r=>setTimeout(r,250));
+console.log('DURING', await label());
+await new Promise(r=>setTimeout(r,5000));
+console.log('AFTER', await label());
+await b.close();

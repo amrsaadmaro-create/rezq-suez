@@ -337,8 +337,9 @@ body { margin: 0; padding: 12px; box-sizing: border-box; }
 .sj-hero .file-title { overflow-wrap: anywhere; }
 .sj-hero .file-refresh-when { white-space: normal; text-align: right; }
 
-/* حماية أخيرة: مفيش سكرول أفقي على الموبايل. */
-html, body { overflow-x: hidden; }
+/* حماية أخيرة: مفيش سكرول أفقي على الموبايل.
+   clip مش hidden: «hidden» بيكسر position: sticky (شريط التحديث فوق). */
+html, body { overflow-x: clip; }
 
 /* الهيدر على الموبايل: الاسم في سطر لوحده، وتحته التحديث يمين والعدد شمال. */
 @media (max-width: 430px) {
@@ -981,3 +982,45 @@ html[data-theme='dark'] .area-opt.is-on { background: #1E3A55; }
 html[data-theme='dark'] .made-by { background: #14293D; border-color: #1E3A55; }
 html[data-theme='dark'] .made-word { color: #E8EEF5; }
 .file-refresh-when.is-error { color: #FFB4AD; font-weight: 700; }
+
+/* شريط «تحديث» الثابت فوق: رفيع، وبيغطّي المحتوى وقت السكرول بس مش بيزحقه. */
+.update-bar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 10px;
+    margin: 0 0 8px;
+    background: rgba(255, 255, 255, 0.97);
+    border-bottom: 1px solid #e3dccd;
+    border-radius: 0 0 12px 12px;
+    backdrop-filter: saturate(1.2) blur(6px);
+}
+.update-bar .update-when {
+    font-size: 12.5px;
+    line-height: 18px;
+    color: #41505f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.update-bar.is-failed .update-when { color: #b42318; font-weight: 600; }
+.update-bar .update-btn {
+    flex: 0 0 auto;
+    border: 1px solid #0b2545;
+    background: #0b2545;
+    color: #fff;
+    border-radius: 9px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.update-bar .update-btn[disabled] { opacity: 0.7; cursor: default; }
+html[data-theme="dark"] .update-bar { background: rgba(17, 26, 38, 0.97); border-bottom-color: #243447; }
+html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }

@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+const probe = ()=>p.evaluate(()=>{ const el=document.querySelector('.update-bar'); if(!el) return {found:false}; const r=el.getBoundingClientRect(); return {found:true, top:Math.round(r.top), h:Math.round(r.height), label:(el.innerText||'').replace(/\s+/g,' ').slice(0,50), scrollY:Math.round(window.scrollY)}; });
+console.log('TOP', JSON.stringify(await probe()));
+await p.evaluate(()=>window.scrollTo(0,1200));
+await new Promise(r=>setTimeout(r,700));
+console.log('SCROLLED', JSON.stringify(await probe()));
+await p.screenshot({path:'/downloads/rezq/W1-bar-home-scrolled.png'});
+await p.evaluate(()=>window.scrollTo(0,0));
+await new Promise(r=>setTimeout(r,400));
+await p.screenshot({path:'/downloads/rezq/W2-bar-home-top.png'});
+await b.close();
