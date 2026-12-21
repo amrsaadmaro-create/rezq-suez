@@ -327,6 +327,9 @@ function folderFor() {
 // وظايف الشركات: كل وظيفة شركة بتتسجل بموبايل المسؤول، عشان صاحب الشركة
 // يفتح بشكله هو ويشوف وظايفه والمتقدمين على كل واحدة.
 var JOB_TAB = 'وظايف الشركات';
+// الإعلانات اللي أصحاب العمل بيبعتوها بتتسجل هنا «مراجعة»، ومحدش بيشوفها من
+// التطبيق. لما تتوافق بتتنقل لتاب النشر «وظايف الشركات» بحالة «منشورة».
+var REVIEW_TAB = 'وظايف مقدّمة';
 
 function jobSheet() {
     var b = book();
@@ -345,11 +348,22 @@ function ensureJobHeaders(tab) {
     }
 }
 
+// تاب المراجعة: بنعمله بنفس عناوين تاب النشر لو مش موجود.
+function reviewSheet() {
+    var b = book();
+    var tab = b.getSheetByName(REVIEW_TAB);
+    if (tab) return tab;
+    tab = b.insertSheet(REVIEW_TAB);
+    tab.appendRow(['التاريخ والوقت', 'المرجع', 'اسم الشركة', 'المسؤول', 'الموبايل', 'الإيميل', 'الوظيفة', 'المكان', 'الراتب', 'الشروط', 'العدد المطلوب', 'الحالة', 'المجال', 'حالة النشر', 'طريقة التقديم', 'تاريخ نشر الإعلان']);
+    return tab;
+}
+
 function saveEmployerJob(params) {
     var phone = String(params.phone || '');
     if (!digits(phone)) return { ok: false, error: 'no-phone' };
     if (!String(params.title || '').trim()) return { ok: false, error: 'no-title' };
-    var tab = jobSheet();
+    // الإعلان بيروح تاب المراجعة، مش تاب النشر.
+    var tab = reviewSheet();
     var ref = String(params.ref || '') || ('RZ-JOB-' + new Date().getTime() + '-' + digits(phone));
     ensureJobHeaders(tab);
     tab.getRange(tab.getLastRow() + 1, 5).setNumberFormat('@');
@@ -368,8 +382,10 @@ function saveEmployerJob(params) {
         String(params.status || 'مراجعة'),
         String(params.category || ''),
         'مراجعة',
+        String(params.apply || ''),
+        '',
     ]);
-    return { ok: true, ref: ref };
+    return { ok: true, ref: ref, tab: REVIEW_TAB };
 }
 
 // الوظايف المنشورة بس: أي صف حالته «منشورة» في عمود حالة النشر.

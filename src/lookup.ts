@@ -96,6 +96,7 @@ export async function employerByPhone(phone: string): Promise<{ ok: boolean; job
 
 // حفظ وظيفة الشركة في الشيت عشان تفضل مربوطة بموبايل صاحبها.
 export async function saveEmployerJob(fields: Record<string, string>): Promise<{ ok: boolean }> {
+    // method = طريقة التقديم (واتساب/إيميل + القيمة) عشان تتسجل في عمودها في تاب المراجعة.
     const payload = await askServer({ action: 'post', ...fields });
     return { ok: Boolean(payload && payload.ok) };
 }
@@ -281,6 +282,23 @@ function saveSheetCache(rows: SheetJob[]) {
         window.localStorage.setItem(SHEET_CACHE, JSON.stringify(rows));
     } catch {
         /* التخزين مقفول */
+    }
+}
+
+// ملف ثابت على نفس الموقع (jobs.json) بيتولد وقت النشر: بينزل مضغوط ~16 كيلو
+// بدل 122 كيلو من Apps Script، فالتطبيق بيفتح أسرع بكتير. الشيت بيتقرا بعد كده
+// في الخلفية عشان البيانات تفضل آخر حاجة.
+export async function fetchStaticJobs(): Promise<SheetJob[] | null> {
+    if (typeof fetch !== 'function' || typeof document === 'undefined') return null;
+    try {
+        const url = new URL('jobs.json', document.baseURI).toString();
+        const response = await fetch(url, { cache: 'no-cache' });
+        if (!response.ok) return null;
+        const data = await response.json();
+        const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+        return rows as SheetJob[] | null;
+    } catch {
+        return null;
     }
 }
 

@@ -96,6 +96,7 @@ export function Employer() {
             req: [clean(form.req), `طريقة التقديم: ${form.method}${clean(form.methodValue) ? ` — ${clean(form.methodValue)}` : ''}`]
                 .filter(Boolean)
                 .join('\n'),
+            apply: `${form.method}${clean(form.methodValue) ? ` — ${clean(form.methodValue)}` : ''}`,
             date: stamp(at),
         });
         const result = await postToInbox(

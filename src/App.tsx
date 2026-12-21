@@ -16,7 +16,7 @@ import {
 } from './kit';
 import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
-import { cachedSheetJobs, fetchSheetJobs } from './lookup';
+import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
 import { JobPage } from './JobPage';
 import { Register } from './Register';
@@ -465,6 +465,12 @@ function JobsPage({ home }: { home?: boolean }) {
 
     const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
 
+    // بنعرض أول 20 وظيفة وباقي القايمة بزرار «شوف المزيد» — أسرع على الموبايل.
+    const [shown, setShown] = useState(20);
+    useEffect(() => {
+        setShown(20);
+    }, [query, area, category, edu, salaryOnly]);
+
     // سطر «آخر تحديث» بيقول حقيقة من البيانات نفسها: أحدث وظيفة نزلت إمتى،
     // ولو بقالها أكتر من يوم بيقول إن مفيش جديد.
     const lastUpdateLine = useMemo(() => {
@@ -664,11 +670,20 @@ function JobsPage({ home }: { home?: boolean }) {
                         </Callout>
                     </>
                 ) : (
-                    <div className="sj-list">
-                        {visible.map((job) => (
-                            <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
-                        ))}
-                    </div>
+                    <>
+                        <div className="sj-list">
+                            {visible.slice(0, shown).map((job) => (
+                                <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                            ))}
+                        </div>
+                        {visible.length > shown ? (
+                            <div className="sj-actions">
+                                <FileButton variant="secondary" compact onClick={() => setShown((n) => n + 20)}>
+                                    شوف {Math.min(20, visible.length - shown)} وظايف كمان
+                                </FileButton>
+                            </div>
+                        ) : null}
+                    </>
                 )}
             </Group>
             )}
@@ -836,7 +851,14 @@ export function App() {
         // نسخة مخزنة من آخر قراءة بتظهر فورًا، وبعدها بنقرا الشيت في الخلفية.
         const cached = cachedSheetJobs();
         if (cached.length > 0) mergeSheetJobs(cached);
-        void refreshNow();
+        // الملف الثابت بيتنزّل مضغوط وبسرعة، وبعد ما يظهر بنقرا الشيت في الخلفية.
+        void fetchStaticJobs().then((rows) => {
+            if (rows && rows.length > 0) {
+                mergeSheetJobs(rows);
+                setSheetReady(true);
+            }
+            void refreshNow();
+        });
         // وبنجدد كل ١٠ دقايق طول ما التطبيق مفتوح وقدام المستخدم.
         const timer = setInterval(() => {
             if (document.visibilityState === 'visible') void refreshNow();
