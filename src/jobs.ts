@@ -446,7 +446,9 @@ export async function loadApprovedJobs(): Promise<number> {
         const list = await response.json();
         if (!Array.isArray(list)) return 0;
         const valid = list.filter(isCompleteJob);
-        publish(mergeJobs(jobs, valid));
+        // بنضيف على اللي عندنا بالفعل، مش بنستبدله: قبل كده كان بيرجّع القايمة
+        // لأساسها (16) لو قراية الشيت فشلت بعد ما الوظايف ظهرت.
+        publish(mergeJobs(current, valid));
         lastLoadedAt = new Date();
         return valid.length;
     } catch {
@@ -512,11 +514,16 @@ export function mapSheetJob(row: any): Job | null {
         || (reqText.match(/01\d{9}/) || [''])[0];
     const urlFound = (haystack.match(/https?:\/\/[^\s،]+/) || [''])[0];
     const applyInReq = (reqText.match(/التقديم\s*:\s*([^—\n]+)/) || ['', ''])[1].trim();
+    // خانة التواصل لو مكتوب فيها «غير مذكور» بتتحسب فاضية، وبندوّر في الشروط.
+    const contactText = /^(غير مذكور|مفيش|-|—|لا يوجد|\.)$/i.test(rowContact) ? '' : rowContact;
     const applyLine = phoneFound
         ? `كلّم الشركة على ${phoneFound}`
         : emailFound
             ? `ابعت السيرة على ${emailFound}`
-            : rowContact || applyInReq || 'من التطبيق';
+            : contactText || applyInReq || 'من التطبيق';
+    // أي وظيفة مفيهاش أي طريقة تقديم (رقم/إيميل/لينك/نص واضح) مبتظهرش خالص،
+    // حتى لو حالتها «منشورة» في الشيت.
+    if (!phoneFound && !emailFound && !urlFound && applyLine === 'من التطبيق') return null;
     const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
     if (!iso) return null;
     const salary = String(row.salary || '').trim() || 'غير مذكور';

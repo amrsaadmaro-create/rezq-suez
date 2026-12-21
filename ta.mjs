@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+p.on('console', m=>{ const t=m.text(); if(/jobs\.json|التاب|خطأ|شيت/.test(t)) console.log('LOG:', t.slice(0,140)); });
+p.on('pageerror', e=>console.log('PAGEERROR', String(e).slice(0,140)));
+const cdp = await p.target().createCDPSession();
+await cdp.send('Network.enable');
+await cdp.send('Network.setBlockedURLs', { urls: ['*script.google.com*','*script.googleusercontent.com*'] });
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,7000));
+console.log('RESULT', JSON.stringify(await p.evaluate(()=>({total:(document.body.innerText.match(/(\d+)\s*وظيفة/)||[])[1], cards: document.querySelectorAll('.sj-card').length}))));
+await b.close();

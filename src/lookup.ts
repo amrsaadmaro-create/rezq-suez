@@ -105,7 +105,8 @@ function phoneDigitsOnly(value: string) {
     return String(value || '').replace(/[^0-9]/g, '');
 }
 
-function askServer(params: Record<string, string>): Promise<Payload | null> {
+// محاولة واحدة بوقت محدد.
+function askServerOnce(params: Record<string, string>, timeoutMs: number): Promise<Payload | null> {
     return new Promise((resolve) => {
         if (!LOOKUP_URL || typeof window === 'undefined' || typeof document === 'undefined') {
             resolve(null);
@@ -126,7 +127,7 @@ function askServer(params: Record<string, string>): Promise<Payload | null> {
             if (script.parentNode) script.parentNode.removeChild(script);
             resolve(value);
         };
-        const timer = window.setTimeout(() => finish(null), LOOKUP_TIMEOUT_MS);
+        const timer = window.setTimeout(() => finish(null), timeoutMs);
         host[CALLBACK_NAME] = (data: Payload) => finish(data || {});
         const query = Object.entries(params)
             .filter(([, value]) => String(value || '').length > 0)
@@ -137,6 +138,17 @@ function askServer(params: Record<string, string>): Promise<Payload | null> {
         script.onerror = () => finish(null);
         document.head.appendChild(script);
     });
+}
+
+// قراية الشيت بتحصل عن طريق الشبكة، وساعات الخدمة بتتأخر. بنحاول ٣ مرات
+// بمدة أطول، والخطأ مبيظهرش غير لما كل المحاولات تفشل.
+async function askServer(params: Record<string, string>): Promise<Payload | null> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+        const out = await askServerOnce(params, attempt === 0 ? LOOKUP_TIMEOUT_MS : LOOKUP_TIMEOUT_MS + 8000);
+        if (out) return out;
+        if (attempt < 2) await new Promise((done) => setTimeout(done, 700 * (attempt + 1)));
+    }
+    return null;
 }
 
 export function stageFromText(value: string): Stage {
@@ -292,12 +304,22 @@ export async function fetchStaticJobs(): Promise<SheetJob[] | null> {
     if (typeof fetch !== 'function' || typeof document === 'undefined') return null;
     try {
         const url = new URL('jobs.json', document.baseURI).toString();
-        const response = await fetch(url, { cache: 'no-cache' });
-        if (!response.ok) return null;
-        const data = await response.json();
-        const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
-        return rows as SheetJob[] | null;
+        for (const cache of ['no-cache', 'reload'] as RequestCache[]) {
+            try {
+                const response = await fetch(url, { cache });
+                if (response.ok) {
+                    const data = await response.json();
+                    const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+                    if (rows && rows.length > 0) return rows as SheetJob[];
+                }
+            } catch {
+                /* بنجرب المحاولة التانية */
+            }
+        }
+        console.warn('رزق السوايسة: ملف الوظايف الثابت (jobs.json) مش موجود أو فاضي.');
+        return null;
     } catch {
+        console.warn('رزق السوايسة: مش قادرين نحمّل jobs.json.');
         return null;
     }
 }

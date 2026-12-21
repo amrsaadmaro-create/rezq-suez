@@ -385,6 +385,10 @@ function saveEmployerJob(params) {
         String(params.apply || ''),
         '',
     ]);
+    // الموبايل بيتكتب تاني كنص في نفس السطر، عشان الصفر الأول ما يضيعش
+    // (الشيت كان بيحوّله رقم: 1000000000 بدل 01000000000).
+    var lastRow = tab.getLastRow();
+    tab.getRange(lastRow, 5).setNumberFormat('@').setValue(String(phone));
     return { ok: true, ref: ref, tab: REVIEW_TAB };
 }
 

@@ -817,6 +817,8 @@ export function App() {
             // التحديث فشل، حتى لو ملف الوظايف القديم نزل — عشان محدش يفتكر إن
             // القايمة القصيرة دي هي الحقيقة.
             if (sheetRows === null) {
+                // الملف الثابت أو النسخة المحفوظة شغالين؟ يبقى مفيش داعي نرعب
+                // المستخدم برسالة خطأ — البيانات ظاهرة، بس مش أحدث لحظة.
                 setRefreshFailed(true);
                 setRefreshing(false);
                 return;
@@ -856,6 +858,17 @@ export function App() {
             if (rows && rows.length > 0) {
                 mergeSheetJobs(rows);
                 setSheetReady(true);
+            } else {
+                // محاولة تانية بعد شوية: أول فتح بعد نشر جديد ساعات بياخد وقت
+                // لحد ما الملف الثابت يبقى متاح.
+                window.setTimeout(() => {
+                    void fetchStaticJobs().then((again) => {
+                        if (again && again.length > 0) {
+                            mergeSheetJobs(again);
+                            setSheetReady(true);
+                        }
+                    });
+                }, 2500);
             }
             void refreshNow();
         });
