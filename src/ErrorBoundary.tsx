@@ -2,7 +2,12 @@ import React from 'react';
 
 // أي خطأ في أي صفحة بيوقف عند الحد ده: بدل شاشة بيضا، المستخدم بيشوف رسالة
 // مفهومة وزرار «حاول تاني». من غيره أي غلطة صغيرة كانت بتفضّي التطبيق كله.
-type Props = { children: React.ReactNode; title?: string };
+type Props = {
+    children: React.ReactNode;
+    title?: string;
+    // بديل جاهز بيتعرض بدل رسالة الخطأ العامة (زي بيانات الوظيفة الأساسية).
+    fallback?: React.ReactNode;
+};
 type State = { failed: boolean };
 
 export class ErrorBoundary extends React.Component<Props, State> {
@@ -22,6 +27,46 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
     render() {
         if (!this.state.failed) return this.props.children;
+        // لو فيه بديل جاهز (بيانات الوظيفة) بنعرضه بدل الشاشة العامة.
+        if (this.props.fallback) {
+            return (
+                <div dir="rtl" style={{ fontFamily: 'inherit' }}>
+                    <div
+                        style={{
+                            margin: '0 0 12px',
+                            background: '#FFF7E6',
+                            border: '1px solid #F0D9A8',
+                            borderRadius: 12,
+                            padding: '10px 12px',
+                            fontSize: 13,
+                            lineHeight: '20px',
+                            color: '#7A4E00',
+                        }}
+                    >
+                        حصلت مشكلة في عرض جزء من الصفحة دي. البيانات الأساسية للوظيفة تحت زي ما هي، وجرّب تحديث الصفحة لو حاجة ناقصة.
+                    </div>
+                    {this.props.fallback}
+                    <div style={{ padding: '12px 0' }}>
+                        <button
+                            type="button"
+                            onClick={() => this.setState({ failed: false })}
+                            style={{
+                                background: '#0B2545',
+                                color: '#fff',
+                                border: 0,
+                                borderRadius: 12,
+                                padding: '10px 18px',
+                                fontSize: 14,
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            حاول تاني
+                        </button>
+                    </div>
+                </div>
+            );
+        }
         return (
             <div dir="rtl" style={{ padding: '24px 18px', fontFamily: 'inherit' }}>
                 <div

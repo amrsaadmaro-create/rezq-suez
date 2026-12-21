@@ -1,0 +1,30 @@
+import puppeteer from 'puppeteer-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4224,r));
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844 });
+// بروفايل قديم: محفوظ من نسخة قبل ما تتحول الحقول لسطور وأقواس
+await p.evaluateOnNewDocument(()=>{ try{
+  localStorage.setItem('rezq.onboarded.v1','true');
+  localStorage.setItem('rezq.profile.v2', JSON.stringify({name:'عمرو سعد',phone:'01554888862',qualification:'بكالوريوس',military:'معافى',gender:'ذكر',experience:'عندي خبرة',area:'السويس',email:'',age:'44'}));
+}catch(e){} });
+let msgs=[];
+p.on('console', m=>{ const t=m.text(); if(!/deprecated/.test(t)) msgs.push(t.slice(0,500)); });
+p.on('pageerror', e=>msgs.push('PAGEERROR '+String(e).slice(0,500)));
+await p.goto('http://localhost:4224/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,6500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim()==='الوظايف'); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1200));
+console.log("BODY", (await p.evaluate(()=>document.body.innerText)).slice(0,700).replace(/\n+/g," | "));
+const r1 = await p.evaluate(()=>{ const c=document.querySelector('.sj-list .sj-card'); if(!c) return 'NO_CARD'; const b=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); if(b) b.click(); return (c.querySelector('.sj-title')||{}).innerText; });
+await new Promise(r=>setTimeout(r,1200));
+const body = await p.evaluate(()=>document.body.innerText);
+console.log('JOB:', r1);
+console.log('CRASHED:', body.includes('حصلت فيها مشكلة'));
+console.log('MSG:', msgs.filter(m=>/خطأ في الصفحة|PAGEERROR/.test(m)).join('\n').slice(0,900));
+await p.screenshot({path:'/downloads/rezq/R0-legacy-profile-crash.png'});
+await b.close(); srv.close(); process.exit(0);

@@ -18,6 +18,7 @@ import {
     TextField,
 } from './kit';
 import { CHECKED, CHECKED_ISO, areaText, checkedOf, useJobs } from './jobs';
+import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
 import { useCode } from './code';
@@ -63,6 +64,58 @@ function mapsSearch(job: { company: string; areas: string[] }) {
 
 const steps = ['بياناتك', 'السيرة الذاتية', 'ابعت التقديم'];
 
+// لو صفحة الوظيفة وقعت لأي سبب، الشاشة دي بتعرض بيانات الوظيفة الأساسية
+// (العنوان والشركة والمكان والراتب والشروط وطريقة التقديم ولينك الإعلان)
+// بدل رسالة خطأ فاضية. كل حقل هنا مقروء بأمان، مفيش أي helper ممكن يقع.
+export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void }) {
+    const text = (value: any, fallback = '') => {
+        try {
+            const out = String(value ?? '').trim();
+            return out || fallback;
+        } catch {
+            return fallback;
+        }
+    };
+    const place = (() => {
+        try {
+            return Array.isArray(job && job.areas) && job!.areas.length > 0 ? job!.areas.join(' · ') : 'مكان غير مذكور';
+        } catch {
+            return 'مكان غير مذكور';
+        }
+    })();
+    const rawApply = text(job && job.apply);
+    const phone = (rawApply.match(/01\d{9}/) || [''])[0] || (text(job && (job as any).phone).match(/01\d{9}/) || [''])[0];
+    const email = (rawApply.match(/[\w.\-+]+@[\w.\-]+\.\w+/) || [''])[0] || text(job && job.applyEmail);
+    const link = /^https?:\/\//.test(text(job && job.sourceUrl)) && !(job && job.sourceIsSheet) ? text(job && job.sourceUrl) : '';
+    return (
+        <Group label="الوظيفة" heading>
+            <Text>
+                <Paragraph>
+                    {text(job && job.title, 'وظيفة')} — {text(job && job.company, 'شركة')}
+                </Paragraph>
+            </Text>
+            <Facts
+                items={[
+                    { label: 'مكان العمل', value: place },
+                    { label: 'المجال', value: text(job && job.category, 'غير محدد') },
+                    { label: 'الراتب', value: text(job && job.salary, 'غير مذكور') },
+                    { label: 'المؤهل والخبرة', value: text(job && job.req, 'الشروط مش مكتوبة في الإعلان') },
+                    { label: 'تاريخ النشر', value: text(job && job.postedLabel, 'غير مذكور') },
+                    { label: 'طريقة التقديم', value: rawApply || 'اسأل الشركة' },
+                ]}
+            />
+            <div className="sj-actions">
+                {phone ? <ButtonLink href={`tel:${phone}`} variant="primary" compact>كلّم الرقم</ButtonLink> : null}
+                {phone ? <ButtonLink href={waLink(phone, 'السلام عليكم، بقدم على وظيفة ' + text(job && job.title))} variant="primary" compact>ابعتها واتساب</ButtonLink> : null}
+                {email ? <ButtonLink href={`mailto:${email}`} variant="secondary" compact>ابعت إيميل</ButtonLink> : null}
+                {link ? <ButtonLink href={link} variant="secondary" compact>افتح الإعلان الأصلي</ButtonLink> : null}
+                <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
+            </div>
+        </Group>
+    );
+}
+
+
 export function JobPage({ jobId, onBack, apps, onApplied }: {
     jobId: string;
     onBack: () => void;
@@ -82,8 +135,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const [blockReason, setBlockReason] = useState('');
     // موافقة صريحة على إن بياناته تروح للشركة. من غيرها بياناته متطلعش للشركة خالص.
     const [share, setShare] = useState('');
-    const age = verificationAgeDays(checkedOf(job).iso);
-
+    // مفيش أي حساب على الوظيفة قبل التأكد إنها موجودة: الصفحة كانت بتقع لما
+    // الوظيفة تختفي من القايمة (بعد تحديث الشيت) بدل ما تقول «مش موجودة».
     if (!job) {
         return (
             <Group label="الوظيفة" heading>
@@ -97,7 +150,10 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
         );
     }
 
-    const channel = channelFor(job);
+    const age = verificationAgeDays(String(checkedOf(job).iso || ''));
+    // لينك المصدر ممكن يكون فاضي في صف غريب: بنستخدم نص فاضي بدل ما `.replace` تقع.
+    const sourceUrl = String(job.sourceUrl || '');
+    const channel = channelFor({ ...job, apply: String(job.apply || '') });
     // الصفوف اللي طريقة تقديمها نص: بنعرف من النص إذا كانت فيسبوك/Inbox ولا فرع،
     // عشان نحط زرار حقيقي بدل ما نسيب المستخدم قدام نص بس.
     const applyText = String(job.apply || '');
@@ -110,7 +166,14 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const subject = applySubject(job);
     const errors = profileErrors(profile);
     const appliedOn = apps[job.id];
-    const similar = job && canSuggest(profile) ? rankJobs(profile, apps, { sameAs: job, excludeId: job.id, limit: 3 }) : [];
+    // الترشيح مش أساسي في الصفحة: لو حصل فيه أي غلط بنعرض الصفحة من غيره.
+    const similar = (() => {
+        try {
+            return job && canSuggest(profile) ? rankJobs(profile, apps, { sameAs: job, excludeId: job.id, limit: 3 }) : [];
+        } catch {
+            return [];
+        }
+    })();
 
     function patch(key: keyof Profile, value: string) {
         const next = key === 'phone' || key === 'years' ? toEnglishDigits(value) : value;
@@ -127,7 +190,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 'رقم الوظيفة': job.id,
                 'الوظيفة': job.title,
                 'الشركة': job.company,
-                'لينك الإعلان': job.sourceUrl,
+                'لينك الإعلان': sourceUrl,
                 'آخر تحقق': CHECKED_ISO,
                 'التاريخ': dateTimeText(at),
             },
@@ -180,7 +243,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 'السكن': profile.area,
                 'طريقة التقديم': how,
                 'الموافقة على مشاركة البيانات مع الشركة': share,
-                'لينك الإعلان': job.sourceUrl,
+                'لينك الإعلان': sourceUrl,
                 'التاريخ': dateTimeText(at),
             },
             `تقديم رزق السوايسة — ${ref}`,
@@ -223,11 +286,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 />
                 {job.sourceIsSheet ? null : (
                     <Rows>
-                        <Row name={job.sourceName} value={job.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]} />
+                        <Row name={String(job.sourceName || 'المصدر')} value={sourceUrl.replace(/^https?:\/\//, '').split('/')[0] || '—'} />
                     </Rows>
                 )}
                 <div className="sj-actions">
-                    {job.sourceIsSheet ? null : <ButtonLink href={job.sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
+                    {job.sourceIsSheet || !sourceUrl ? null : <ButtonLink href={sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
                     <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
                     <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
                 </div>
@@ -307,7 +370,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                             الإعلان مش فيه رقم ولا إيميل، والتقديم عليه من {job.sourceName} نفسه. افتح الإعلان وكمّل التقديم هناك، والرسالة الجاهزة تحت تنسخها معاك.
                         </Callout>
                         <div className="sj-actions">
-                            <ButtonLink href={job.sourceUrl} variant="primary" compact>افتح الإعلان الأصلي</ButtonLink>
+                            {sourceUrl ? <ButtonLink href={sourceUrl} variant="primary" compact>افتح الإعلان الأصلي</ButtonLink> : null}
                             <CopyButton text={message} label="انسخ الرسالة مع السيرة" />
                         </div>
                     </>
@@ -440,7 +503,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                     <ButtonLink href={`tel:${channel.phone}`} variant="secondary" compact>كلّم الرقم</ButtonLink>
                                 </>
                             ) : null}
-                            <ButtonLink href={job.sourceUrl} variant={channel.kind === 'source' ? 'primary' : 'secondary'} compact>افتح الإعلان الأصلي</ButtonLink>
+                            {sourceUrl ? <ButtonLink href={sourceUrl} variant={channel.kind === 'source' ? 'primary' : 'secondary'} compact>افتح الإعلان الأصلي</ButtonLink> : null}
                             <CopyButton text={message} label="انسخ الرسالة بس (لو الموقع بيطلب ترفع السيرة لوحدها)" />
                         </div>
 

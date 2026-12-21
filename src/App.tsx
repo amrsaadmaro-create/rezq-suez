@@ -18,7 +18,7 @@ import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
-import { JobPage } from './JobPage';
+import { JobCrashCard, JobPage } from './JobPage';
 import { Register } from './Register';
 import { Follow } from './Follow';
 import { Complaint } from './Complaint';
@@ -526,7 +526,10 @@ function JobsPage({ home, topBar }: { home?: boolean; topBar?: React.ReactNode }
     if (openJob) {
         // صفحة الوظيفة ليها حد أخطاء لوحدها: لو وقعت، التطبيق كله ما يقعش معاها.
         return (
-            <ErrorBoundary title="صفحة الوظيفة دي حصلت فيها مشكلة">
+            <ErrorBoundary
+                title="صفحة الوظيفة دي حصلت فيها مشكلة"
+                fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={() => setOpenJob(null)} />}
+            >
                 {topBar}
                 <JobPage
                     jobId={openJob}

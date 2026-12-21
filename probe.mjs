@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+p.on('console', m=>console.log('CONSOLE:', m.text().slice(0,200)));
+p.on('pageerror', e=>console.log('PAGEERROR:', String(e).slice(0,300)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+console.log('URL', p.url());
+console.log('BODY', (await p.evaluate(()=>document.body.innerText)).slice(0,700).replace(/\n+/g,' | '));
+console.log('BTNS', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button')].map(b=>b.innerText.trim()).slice(0,40))));
+await b.close();

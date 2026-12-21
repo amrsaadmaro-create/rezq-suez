@@ -75,7 +75,7 @@ const DIGIT_MAP: Record<string, string> = {
 };
 
 export function toEnglishDigits(value: string) {
-    return value.replace(ARABIC_DIGITS, (digit) => DIGIT_MAP[digit] || digit).replace(/\u066B/g, '.').replace(/\u066C/g, ',');
+    return String(value ?? '').replace(ARABIC_DIGITS, (digit) => DIGIT_MAP[digit] || digit).replace(/\u066B/g, '.').replace(/\u066C/g, ',');
 }
 
 export function dateText(at: Date) {
@@ -99,8 +99,10 @@ export function verificationAgeDays(checkedIso: string) {
     return Math.max(0, Math.floor(diff / 86400000));
 }
 
+// أي حقل مش نص (بروفايل قديم محفوظ من نسخة قبل كده، قيمة ناقصة) بيتعامل كفاضي
+// بدل ما يوقّع الصفحة كلها.
 export function clean(value: string) {
-    return value.replace(/[\u200e\u200f\u061c]/g, '').replace(/\s+/g, ' ').trim();
+    return String(value ?? '').replace(/[\u200e\u200f\u061c]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 export function phoneDigits(value: string) {
@@ -311,8 +313,27 @@ export type Applications = Record<string, string>;
 // فيصل والجناين اتشالوا من الفلتر: فيصل جوه السويس، والجناين أقرب حاجة ليها عتاقة.
 const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة', 'فيصل': 'السويس', 'الجناين': 'عتاقة' };
 
+// بروفايل قديم محفوظ على الجهاز (من نسخة قبل ما الحقول الجديدة تتضاف) كان بيرجع
+// ناقص، وأي قراءة لحقل مش موجود كانت بتوقّع الصفحة. بنكمّل الناقص بالافتراضي
+// وبنضمن إن كل حقل نص أو قايمة زي ما هو متوقع.
+export function normalizeProfile(saved: any): Profile {
+    const value = saved && typeof saved === 'object' ? saved : {};
+    const next: any = { ...emptyProfile };
+    for (const key of Object.keys(emptyProfile) as (keyof Profile)[]) {
+        const fallback = emptyProfile[key];
+        const given = (value as any)[key];
+        if (Array.isArray(fallback)) {
+            next[key] = Array.isArray(given) ? given.filter((item: any) => item && typeof item === 'object') : [];
+        } else {
+            next[key] = typeof given === 'string' ? given : given === undefined || given === null ? fallback : String(given);
+        }
+    }
+    return next as Profile;
+}
+
 export function useProfile() {
-    const [profile, setProfile, meta] = useLocalState<Profile>('rezq.profile.v2', emptyProfile);
+    const [raw, setProfile, meta] = useLocalState<Profile>('rezq.profile.v2', emptyProfile);
+    const profile = normalizeProfile(raw);
     const fixed = profile.area && OLD_AREAS[profile.area] ? { ...profile, area: OLD_AREAS[profile.area] } : profile;
     return [fixed, setProfile, meta] as const;
 }
