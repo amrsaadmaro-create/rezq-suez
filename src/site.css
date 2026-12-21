@@ -1308,6 +1308,8 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     .sj-form .sj-field, .sj-form .file-field { max-width: none; }
     .chip-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .file-group > p, .file-group .sj-count, .file-group .sj-lead, .file-group .sj-note { max-width: 900px; }
+    /* الكارت الكبير ما يتفردش على العرض كله: ٩٠٠px بالكتير وفي النص. */
+    #root .file-card { max-width: 900px; margin-inline: auto; }
 }
 @media (min-width: 900px) {
     #root { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
