@@ -83,7 +83,9 @@ export function Follow() {
     // فشاشة «تقديماتي» كانت بتقع أول ما يكون فيه تقديم محفوظ.
     const jobs = useJobs();
     const [code, setCode] = useState('');
-    const [phone, setPhone] = useState('');
+    // الرقم المسجل في البروفايل المحلي بيتحط جاهز، عشان اللي قدّم من الجهاز ده
+    // يشوف طلباته على طول من غير ما يكتب رقمه تاني. مفيش أي قراءة من بره.
+    const [phone, setPhone] = useState(clean(profile.phone));
     const [mode, setMode] = useState<'phone' | 'code'>('phone');
     const [showLookup, setShowLookup] = useState(false);
     const [result, setResult] = useState<LookupResult | null>(null);

@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true');
+  localStorage.setItem('rezq.apps.v1', JSON.stringify({'emp-RZ-1221-156': new Date().toISOString()}));
+  localStorage.setItem('rezq.profile.v2', JSON.stringify({name:'عمرو سعد',phone:'01554888862',qualification:'بكالوريوس',military:'معافى',gender:'ذكر',experience:'عندي خبرة',area:'السويس'}));
+}catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,150)));
+p.on('console',m=>{const t=m.text(); if(/خطأ في الصفحة/.test(t)) errs.push(t.slice(0,150));});
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim().startsWith('تقديماتي')); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1500));
+const body = (await p.evaluate(()=>document.body.innerText)).slice(0,300).replace(/\n+/g,' | ');
+await p.screenshot({path:'/downloads/rezq/V1-applications-live.png'});
+console.log('BODY', body);
+console.log('ERRS', errs.join('|').slice(0,200));
+await b.close(); process.exit(0);
