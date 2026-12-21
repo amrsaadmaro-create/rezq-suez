@@ -106,6 +106,7 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .sj-list .sj-tag { font-size: 11px; line-height: 16px; padding: 3px 7px; }
 .sj-list .sj-status { min-height: 22px; font-size: 11px; padding: 2px 8px; }
 .sj-list .sj-facts { gap: 6px; margin-bottom: 8px; }
+.sj-count .sj-scope { font-size: 11px; color: #6B7785; margin-inline-start: 6px; }
 .sj-list .sj-fact { font-size: 12px; line-height: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .sj-list .sj-fact .sj-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sj-list .sj-k, .sj-list .sj-v { font-size: 12px; line-height: 17px; }

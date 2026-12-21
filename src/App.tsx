@@ -378,7 +378,7 @@ function HomeBanner() {
     );
 }
 
-function JobsPage({ home, onJobView }: { home?: boolean; onJobView?: (open: boolean) => void }) {
+function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView?: (open: boolean) => void; onShownCount?: (count: number | null) => void }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
@@ -494,6 +494,14 @@ function JobsPage({ home, onJobView }: { home?: boolean; onJobView?: (open: bool
         setShown(20);
     }, [query, area, category, edu, salaryOnly]);
 
+    // رقم الهيدر لازم يطابق اللي معروض: لو فيه فلتر بنبلّغ بعدد النتايج،
+    // ولو مفيش فلتر بنرجّع null فيعرض إجمالي الوظايف المتاحة.
+    useEffect(() => {
+        if (!onShownCount) return;
+        onShownCount(filtering ? visible.length : null);
+        return () => onShownCount(null);
+    }, [filtering, visible.length, onShownCount]);
+
     // سطر «آخر تحديث» بيقول حقيقة من البيانات نفسها: أحدث وظيفة نزلت إمتى،
     // ولو بقالها أكتر من يوم بيقول إن مفيش جديد.
     const lastUpdateLine = useMemo(() => {
@@ -605,7 +613,10 @@ function JobsPage({ home, onJobView }: { home?: boolean; onJobView?: (open: bool
                     ) : (
                         <>
                             <Group label={`وظايف قريبة منك في ${myArea}`} heading>
-                                <p className="sj-count"><span>{nearby.length} وظيفة متاحة في {myArea}</span></p>
+                                <p className="sj-count">
+                                    <span>{nearby.length} وظيفة في مدينة {myArea}</span>
+                                    <span className="sj-scope">من أصل {total} في المحافظة</span>
+                                </p>
                                 {nearby.length === 0 ? (
                                     <p className="sj-empty-red">مفيش وظايف متاحة في {myArea} دلوقتي</p>
                                 ) : (
@@ -788,6 +799,8 @@ function MadeBy() {
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
+    // عدد بعد الفلتر (لو المستخدم مفلتر)، وإلا إجمالي المتاح.
+    const [shownCount, setShownCount] = useState<number | null>(null);
     const [notifs, setNotifs] = useNotifs();
     const [notifPrefs] = useNotifPrefs();
     const [profileForNotifs] = useProfile();
@@ -1018,7 +1031,8 @@ export function App() {
             <Header
                 title="رزق السوايسة"
                 fact="وظايف السويس · نسخة تجريبية"
-                count={liveTotal}
+                count={shownCount === null ? liveTotal : shownCount}
+                countNote={shownCount === null ? undefined : 'وظيفة بعد الفلتر'}
                 onRefresh={refreshNow}
                 refreshedLabel={refreshedLabel}
                 refreshError={refreshFailed}
@@ -1034,7 +1048,7 @@ export function App() {
                 </Callout>
             ) : null}
 
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
             <Menu

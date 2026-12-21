@@ -14,6 +14,7 @@ export function Header({
     title,
     fact,
     count,
+    countNote,
     onRefresh,
     refreshedLabel,
     busy,
@@ -24,6 +25,8 @@ export function Header({
     title: string;
     fact?: string;
     count?: number;
+    // شرح الرقم لما يكون بعد فلتر (مثلاً «وظيفة بعد الفلتر») بدل «وظيفة متاحة».
+    countNote?: string;
     onRefresh?: () => void;
     refreshedLabel?: string;
     busy?: boolean;
@@ -53,7 +56,7 @@ export function Header({
                 {bell}
                 {typeof count === 'number' ? (
                     <span className="file-count">
-                        <b>{count}</b> وظيفة متاحة
+                        <b>{count}</b> {countNote || 'وظيفة متاحة'}
                     </span>
                 ) : null}
             </div>
