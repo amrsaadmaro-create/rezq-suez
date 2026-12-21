@@ -1,0 +1,24 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,120)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,9000));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1000));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-list .sj-card'); const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
+await new Promise(r=>setTimeout(r,900));
+console.log('HASH', p.url().split('#')[1]||'');
+console.log('SHARE_BTN', await p.evaluate(()=>!!([...document.querySelectorAll('button')].find(x=>/شارك الوظيفة/.test(x.innerText)))));
+await p.screenshot({path:'/downloads/rezq/H2-live-share-button.png'});
+// كارت QR
+await p.evaluate(()=>{ const m=[...document.querySelectorAll('button.bn')].find(x=>/القائمة/.test(x.innerText)); if(m) m.click(); });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const el=[...document.querySelectorAll('.menu-sheet button')].find(x=>/كارت QR/.test(x.innerText)); if(el) el.click(); });
+await new Promise(r=>setTimeout(r,2200));
+const qr = await p.evaluate(()=>({ card: !!document.querySelector('.qr-card'), img: (()=>{ const i=document.querySelector('.qr-img'); return i?{w:i.naturalWidth,h:i.naturalHeight}:null; })() }));
+console.log('QR', JSON.stringify(qr));
+await p.screenshot({path:'/downloads/rezq/H3-live-qr-card.png'});
+console.log('ERRS', errs.join('|').slice(0,120));
+await b.close(); process.exit(0);

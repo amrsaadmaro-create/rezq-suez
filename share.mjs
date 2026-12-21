@@ -1,0 +1,36 @@
+import puppeteer from 'puppeteer-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4243,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const ctx=b.defaultBrowserContext(); await ctx.overridePermissions('http://localhost:4243',['clipboard-read','clipboard-write']);
+const p=await b.newPage(); await p.setViewport({width:390,height:844,deviceScaleFactor:2});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+let errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,120)));
+await p.goto('http://localhost:4243/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,6500));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-list .sj-card'); const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
+await new Promise(r=>setTimeout(r,900));
+console.log('URL_HAS_JOB', p.url().includes('#/job/'));
+const shareBtn = await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/شارك الوظيفة/.test(x.innerText)); if(!b) return 'NO'; b.click(); return 'ok'; });
+await new Promise(r=>setTimeout(r,900));
+const clip = await p.evaluate(()=>navigator.clipboard.readText().catch(()=>''));
+console.log('SHARE', shareBtn, JSON.stringify(clip).slice(0,160));
+// فتح لينك وظيفة مباشر
+const jobUrl = await p.evaluate(()=>location.href);
+await p.goto(jobUrl,{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,7000));
+console.log('DEEPLINK_OK', await p.evaluate(()=>document.body.innerText.includes('قدّم على الوظيفة')));
+// كارت QR من القائمة
+await p.evaluate(()=>{ const m=[...document.querySelectorAll('button.bn')].find(x=>/القائمة/.test(x.innerText)); if(m) m.click(); });
+await new Promise(r=>setTimeout(r,900));
+const qr = await p.evaluate(()=>{ const el=[...document.querySelectorAll('.menu-sheet button')].find(x=>/كارت QR/.test(x.innerText)); if(!el) return 'NO'; el.click(); return 'ok'; });
+await new Promise(r=>setTimeout(r,1800));
+console.log('QR', qr, await p.evaluate(()=>({ img: !!document.querySelector('.qr-img'), title: (document.querySelector('.qr-title')||{}).innerText||'' })));
+await p.screenshot({path:'/downloads/rezq/G1-qr-card.png'});
+console.log('ERRS', errs.join('|').slice(0,150));
+await b.close(); srv.close(); process.exit(0);

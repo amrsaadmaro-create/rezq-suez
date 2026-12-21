@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,9000));
+await p.evaluate(()=>{ const n=[...document.querySelectorAll('button.bn')].find(e=>/الوظايف/.test(e.innerText)); if(n) n.click(); });
+await new Promise(r=>setTimeout(r,1000));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-list .sj-card'); const btn=[...c.querySelectorAll('button')].find(x=>/التفاصيل والتقديم/.test(x.innerText)); btn.click(); });
+await new Promise(r=>setTimeout(r,900));
+const before = await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/شارك الوظيفة/.test(x.innerText)); if(!b) return 'NO'; b.click(); return 'clicked'; });
+await new Promise(r=>setTimeout(r,1200));
+const after = await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>/اتنسخ اللينك|شارك الوظيفة/.test(x.innerText)); return b?b.innerText.trim():'none'; });
+console.log('SHARE', before, '→', after);
+await b.close(); process.exit(0);
