@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BUILD, checkBuild, reloadNow } from './build';
 import {
     ButtonLink,
     Callout,
@@ -850,6 +851,7 @@ function MadeBy() {
                 <span className="made-ai">AI</span>
             </span>
             <span className="made-text">من صنع أمروكس</span>
+            <span className="made-ver" aria-label="نسخة التطبيق">v{BUILD}</span>
         </div>
     );
 }
@@ -918,6 +920,8 @@ export function App() {
 
     async function refreshNow() {
         setRefreshing(true);
+        // زرار «تحديث» بيجيب الداتا، وبيشوف كمان لو فيه نسخة جديدة من التطبيق نفسه.
+        void checkBuild().then((next) => { if (next) setStaleBuild(next); });
         try {
             // التحديث بيقرأ حاجتين: ملف الوظايف المنشور، ووظايف الشركات المنشورة من الشيت.
             const [fileCount, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
@@ -1019,6 +1023,14 @@ export function App() {
     const link = useMemo(() => appLink(), []);
     // كارت QR للتطبيق (من القائمة) — للمشاركة على الشاشة أو الطباعة.
     const [qrOpen, setQrOpen] = useState(false);
+    // نسخة جديدة على السيرفر: بنقارن بصمة النسخة المحمّلة باللي في build.json،
+    // ولو فيه فرق بنطلّع شريط صغير بدل ما المستخدم يفضل على كود قديم من غير ما يحس.
+    const [staleBuild, setStaleBuild] = useState<string | null>(null);
+    useEffect(() => {
+        let alive = true;
+        void checkBuild().then((next) => { if (alive && next) setStaleBuild(next); });
+        return () => { alive = false; };
+    }, []);
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
     // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
     const [tab, setTab] = useState(() => {
@@ -1137,6 +1149,12 @@ export function App() {
                 </div>
             ) : null}
             <MadeBy />
+            {staleBuild ? (
+                <div className="new-build-bar" role="status">
+                    <span className="new-build-text">فيه نسخة جديدة من التطبيق</span>
+                    <button type="button" className="new-build-btn" onClick={reloadNow}>اضغط للتحديث</button>
+                </div>
+            ) : null}
             <nav className="bottom-nav" aria-label="الشريط السفلي">
                 {BOTTOM.map((item) => (
                     <button

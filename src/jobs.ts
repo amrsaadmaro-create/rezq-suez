@@ -489,10 +489,6 @@ export function salaryFloor(band: string) {
     return Number(numbers[0].replace(/,/g, '')) || 0;
 }
 
-// وظايف الشركات اللي جاية من الشيت: بندمجها في القايمة بعد نفس التحقق
-// (لازم كل حقل موجود ومصدرها حقيقي). المصدر هو الشيت نفسه، مش لينك مخترع.
-const SHEET_SOURCE = 'https://docs.google.com/spreadsheets/d/1HHBT3-8Td8WZK86rglJndID5hMpKku5M7LNCcqoU9GU/edit';
-
 function monthLabel(date: string) {
     const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     const parts = date.split('-');
@@ -557,7 +553,7 @@ export function mapSheetJob(row: any): Job | null {
         postedLabel: monthLabel(iso),
         sourceName: urlFound ? 'صفحة الإعلان' : 'صفحة الشركات في رزق السوايسة',
         // لينك الإعلان لو موجود في الصف؛ وإلا الشيت نفسه (ومش بنعرضه للناس).
-        sourceUrl: urlFound || SHEET_SOURCE,
+        sourceUrl: urlFound || undefined,
         cta: urlFound ? 'افتح الإعلان' : 'قدّم من التطبيق',
         status: 'open',
         sourceIsSheet: !urlFound,

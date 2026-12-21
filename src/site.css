@@ -1095,3 +1095,39 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 /* عرض الشريط السفلي بيمشي مع عرض العمود في كل مقاس. */
 @media (min-width: 900px) { .bottom-nav { width: min(100%, 760px); } }
 @media (min-width: 1400px) { .bottom-nav { width: min(100%, 1120px); } }
+
+/* بصمة النسخة جنب AMROX في الفوتر: رقم صغير يبان فيه المستخدم على أنهي نسخة. */
+.made-ver { font-size: 10px; color: #9aa7b4; letter-spacing: .4px; direction: ltr; unicode-bidi: embed; }
+
+/* شريط صغير بيطلع لو فيه نسخة جديدة على السيرفر، فوق الشريط السفلي. */
+.new-build-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    width: min(100%, 430px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--rzq-navy);
+    color: #fff;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -6px 18px rgba(14, 42, 68, 0.18);
+    font-size: 13px;
+    z-index: 45;
+}
+.new-build-text { font-weight: 600; }
+.new-build-btn {
+    background: var(--rzq-gold);
+    color: #21180A;
+    border: 0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+@media (min-width: 900px) { .new-build-bar { width: min(100%, 760px); } }
+@media (min-width: 1400px) { .new-build-bar { width: min(100%, 1120px); } }
