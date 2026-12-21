@@ -5,7 +5,7 @@ import { useLocalState } from './kit';
 // شيت «القائمة»: سطور بسيطة بخط كبير، من غير أيقونات ولا زحمة، وسطر فاصل رفيع.
 type Row = { label: string; action: () => void; hint?: string };
 
-export function Menu({ open, onClose, onInfo, onNotifs }: { open: boolean; onClose: () => void; onInfo: (title: string, body: string) => void; onNotifs: () => void }) {
+export function Menu({ open, onClose, onInfo, onNotifs, onQr }: { open: boolean; onClose: () => void; onInfo: (title: string, body: string) => void; onNotifs: () => void; onQr?: () => void }) {
     const [dark, setDark] = useLocalState<boolean>('rezq.dark.v1', false);
 
     if (!open) return null;
@@ -28,6 +28,7 @@ export function Menu({ open, onClose, onInfo, onNotifs }: { open: boolean; onClo
         { label: 'إعدادات الإشعارات', action: () => nav('/notif-settings') },
         { label: dark ? 'الوضع الداكن: مفتوح' : 'الوضع الداكن', action: () => setDark(!dark) },
         { label: 'ثبّت التطبيق', action: () => nav('/install') },
+        { label: 'كارت QR للتطبيق', action: () => { onClose(); if (onQr) onQr(); } },
         { label: 'إزاي تقدّم', action: () => onInfo('إزاي تقدّم', 'سجّل بياناتك مرة واحدة، افتح الوظيفة، دوس «قدّم من التطبيق»، وابعت الرسالة الجاهزة للشركة.') },
         { label: 'الأمان', action: () => onInfo('الأمان', 'بياناتك بتتحفظ على جهازك، ورقمك مش بيظهر لأي حد غير لو أنت وافقت. بنسجّل التقديم في كشف التسجيلات عشان تقدر تتابعه.') },
         { label: 'أسئلة شائعة', action: () => nav('/faq') },

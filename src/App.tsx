@@ -378,6 +378,24 @@ function HomeBanner() {
     );
 }
 
+
+// كارت QR للتطبيق: بيتفتح من «القائمة». الصورة من خدمة QR عامة، والبيانات
+// الوحيدة اللي بتروح لها هي لينك التطبيق نفسه.
+function QrCard({ link, onClose }: { link: string; onClose: () => void }) {
+    const src = `https://api.qrserver.com/v1/create-qr-code/?size=520x520&margin=12&data=${encodeURIComponent(link)}`;
+    return (
+        <div className="menu-overlay" role="dialog" aria-modal="true" aria-label="كارت QR" onClick={onClose}>
+            <div className="qr-card" onClick={(event) => event.stopPropagation()}>
+                <h3 className="qr-title">كارت QR للتطبيق</h3>
+                <p className="qr-lead">أي حد يصوّره بكاميرا الموبايل يفتح التطبيق على طول.</p>
+                <img className="qr-img" src={src} alt="QR للتطبيق" width={240} height={240} />
+                <CopyButton text={link} label="انسخ لينك التطبيق" />
+                <button type="button" className="sj-link" onClick={onClose}>إغلاق</button>
+            </div>
+        </div>
+    );
+}
+
 function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView?: (open: boolean) => void; onShownCount?: (count: number | null) => void }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
 
@@ -385,7 +403,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     // بيرجّع للقايمة بدل ما يقفل التطبيق.
     function openJobPage(id: string) {
         try {
-            window.history.pushState({ rezqJob: id }, '');
+            // اللينك بيبقى #/job/<id> عشان ينفع يتبعت في واتساب ويفتح نفس الوظيفة.
+            window.history.pushState({ rezqJob: id }, '', `#/job/${encodeURIComponent(id)}`);
         } catch {
             /* لو المتصفح رافض، بنفتح عادي */
         }
@@ -399,12 +418,25 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
             return;
         }
         setOpenJob(null);
+        try {
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        } catch {
+            /* ignore */
+        }
+    }
+
+    // لينك #/job/<id> بيفتح الوظيفة على طول (اللينك اللي بيتبعت في واتساب).
+    function jobIdFromHash() {
+        const match = String(window.location.hash || '').match(/^#\/job\/(.+)$/);
+        return match ? decodeURIComponent(match[1]) : null;
     }
 
     useEffect(() => {
         function onPop() {
-            setOpenJob(null);
+            setOpenJob(jobIdFromHash());
         }
+        const fromHash = jobIdFromHash();
+        if (fromHash) setOpenJob(fromHash);
         window.addEventListener('popstate', onPop);
         return () => window.removeEventListener('popstate', onPop);
     }, []);
@@ -987,6 +1019,8 @@ export function App() {
     const refreshedLabel = refreshLabel();
     const browser = useMemo(() => inAppBrowser(), []);
     const link = useMemo(() => appLink(), []);
+    // كارت QR للتطبيق (من القائمة) — للمشاركة على الشاشة أو الطباعة.
+    const [qrOpen, setQrOpen] = useState(false);
     // التنقل جوه التطبيق بالحالة مش بالرابط: الصفحة المستضافة بترجع صفحة خطأ
     // لو اتفتح لينك فرعي زي /register، فبنخلي التبديل يحصل جوه الصفحة نفسها.
     const [tab, setTab] = useState(() => {
@@ -1076,6 +1110,7 @@ export function App() {
                 </Callout>
             ) : null}
 
+            {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
             {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
@@ -1084,6 +1119,7 @@ export function App() {
                 onClose={() => setMenuOpen(false)}
                 onInfo={(title, body) => { setMenuOpen(false); setInfo({ title, body }); }}
                 onNotifs={() => { setMenuOpen(false); setNotifs(readNotifs()); setNotifOpen(true); }}
+                onQr={() => setQrOpen(true)}
             />
             {notifOpen ? (
                 <NotifSheet

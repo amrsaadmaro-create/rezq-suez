@@ -131,6 +131,38 @@ export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void })
 }
 
 
+
+// زرار «شارك»: بيشارك لينك الوظيفة نفسه (#/job/<id>) مع نص قصير جاهز
+// للجروبات على واتساب. لو الجهاز مش بيدعم المشاركة، بينسخ النص واللينك.
+function ShareButton({ job }: { job: Job }) {
+    const [done, setDone] = useState(false);
+    async function share() {
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const url = `${base}#/job/${encodeURIComponent(job.id)}`;
+        const text = `${job.title} — ${job.company}${job.areas && job.areas.length ? ` (${job.areas.join(' · ')})` : ''}`;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: text, text, url });
+                return;
+            }
+        } catch {
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(`${text}\n${url}`);
+            setDone(true);
+            window.setTimeout(() => setDone(false), 2500);
+        } catch {
+            /* المتصفح رافض النسخ */
+        }
+    }
+    return (
+        <FileButton variant="secondary" compact onClick={() => { void share(); }}>
+            {done ? 'اتنسخ اللينك' : 'شارك الوظيفة'}
+        </FileButton>
+    );
+}
+
 export function JobPage({ jobId, onBack, apps, onApplied }: {
     jobId: string;
     onBack: () => void;
@@ -306,6 +338,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 )}
                 <div className="sj-actions">
                     {job.sourceIsSheet || !sourceUrl ? null : <ButtonLink href={sourceUrl} variant="secondary" compact>{job.cta}</ButtonLink>}
+                    <ShareButton job={job} />
                     <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
                     <FileButton variant="secondary" compact onClick={askForCheck}>{asked ? 'طلب التحديث وصل' : 'حدّث التحقق'}</FileButton>
                 </div>
