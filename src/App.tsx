@@ -18,7 +18,7 @@ import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
-import { JobCrashCard, JobPage } from './JobPage';
+import { JobCrashCard, JobPage, shortDate } from './JobPage';
 import { Register } from './Register';
 import { Follow } from './Follow';
 import { Complaint } from './Complaint';
@@ -236,8 +236,8 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                     <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
                 </div>
                 <div className="sj-fact">
-                    <span className="sj-k">آخر تحقق</span>
-                    <span className="sj-v">{checkedOf(job).label}</span>
+                    <span className="sj-k">تحقق</span>
+                    <span className="sj-v">{shortDate(checkedOf(job).iso)}</span>
                 </div>
             </div>
             <div className="sj-actions">
