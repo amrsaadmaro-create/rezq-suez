@@ -66,6 +66,13 @@ export function yearsWord(value: number): string {
     return `${value} سنة`;
 }
 
+// خانة المؤهل اللي الفلتر بيعرضها: مستخرجة من نص الإعلان، مش من خانة مخزنة.
+export function eduBucketOf(job: Job): 'مؤهل عالي' | 'مؤهل متوسط' | 'بدون مؤهل' | 'غير محدد' {
+    const need = requiredEdu([job.req, job.title].join(' '));
+    if (need === 'غير مذكور') return 'غير محدد';
+    return need;
+}
+
 export type FitResult = { score: number; reason: string; partial: boolean; matched: boolean };
 
 export function fitOf(job: Job, fit: Fit): FitResult {

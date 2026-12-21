@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BUILD, checkBuild, reloadNow } from './build';
-import { fitOf } from './fit';
+import { eduBucketOf, fitOf } from './fit';
 import { FitScreen, useFit } from './Fit';
 import {
     ButtonLink,
@@ -70,7 +70,7 @@ const EXTRA_FIELDS = [
 function categoryList(list: Job[]) {
     return [ALL, ...Array.from(new Set([...list.map((job) => job.category), ...EXTRA_FIELDS]))];
 }
-const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'غير محدد'];
+const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'بدون مؤهل', 'غير محدد'];
 
 
 // التقديم مجاني في النسخة الأولى. بوابة الدفع (50 جنيه) بتتحط في مكان واحد:
@@ -167,6 +167,16 @@ function FilterTable({
     );
 }
 
+// الراتب على الكارت بيتكتب مختصر («25,000 – 35,000 ج.م») عشان يبان كامل في سطرين.
+export function shortSalary(value: string) {
+    const text = String(value || '').trim();
+    if (!text) return text;
+    return text
+        .replace(/\s+إلى\s+/g, ' – ')
+        .replace(/\s+جنيه\s*/g, ' ج.م')
+        .replace(/\s+/g, ' ');
+}
+
 // اسم الشركة على الكارت بيتقصّر: القوس الطويل («الاسم مش مذكور في الإعلان»)
 // بيتشال، والاسم الطويل بيتقصّر بسطرين. التفصيل الكامل جوه صفحة الوظيفة.
 export function shortCompany(name: string) {
@@ -238,7 +248,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
             <div className="sj-facts">
                 <div className="sj-fact">
                     <span className="sj-k">الراتب</span>
-                    <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{job.salary}</span>
+                    <span className={job.salaryKnown ? 'sj-v sj-salary' : 'sj-v'}>{shortSalary(job.salary)}</span>
                 </div>
             </div>
             <div className="sj-actions">
@@ -472,7 +482,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     function matches(job: Job, skip?: 'area' | 'category' | 'edu' | 'salary') {
         if (skip !== 'area' && area !== ALL && !job.areas.includes(area as any)) return false;
         if (skip !== 'category' && category !== ALL && job.category !== category) return false;
-        if (skip !== 'edu' && edu !== ALL && job.edu !== edu) return false;
+        if (skip !== 'edu' && edu !== ALL && eduBucketOf(job) !== edu) return false;
         if (skip !== 'salary' && salaryOnly !== ALL && !job.salaryKnown) return false;
         if (terms.length === 0) return true;
         const hay = foldArabic([job.title, job.company, job.category, job.req, areaText(job), job.salary].join(' '));
@@ -524,7 +534,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
             if (job.status === 'closed') continue;
             if (!matches(job, 'edu')) continue;
             out[ALL] += 1;
-            if (job.edu in out) out[job.edu] += 1;
+            const bucket = eduBucketOf(job);
+            if (bucket in out) out[bucket] += 1;
         }
         return out;
     }, [numbered, query, area, category, edu, salaryOnly]);

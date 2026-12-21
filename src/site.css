@@ -109,7 +109,8 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .sj-list .sj-facts { gap: 6px; margin-bottom: 8px; }
 .sj-count .sj-scope { font-size: 11px; color: #6B7785; margin-inline-start: 6px; }
 .sj-list .sj-fact { font-size: 12px; line-height: 17px; display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.sj-list .sj-fact .sj-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* الراتب بيبان كامل: بيلف سطرين بدل ما يتقطع بنقط. */
+.sj-list .sj-fact .sj-v { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
 .sj-list .sj-k, .sj-list .sj-v { font-size: 12px; line-height: 17px; }
 .sj-list .sj-card .sj-actions { gap: 6px; }
 .sj-list .sj-card button,
@@ -1038,13 +1039,8 @@ html[data-theme='dark'] .made-word { color: #E8EEF5; }
 html[data-theme="dark"] .update-bar { background: rgba(17, 26, 38, 0.97); border-bottom-color: #243447; }
 html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 
-/* اسم الشركة على الكارت: سطرين كتير، وبعدها نقط. */
-.sj-list .sj-company {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
+/* اسم الشركة على الكارت بيكمل لآخر كلمة، مفيش نقط. */
+.sj-list .sj-company { display: block; overflow: visible; }
 
 /* على اللابتوب/الديسكتوب التطبيق بيفضل بنفس الشكل، بس بعرض أوسع وشبكة ٣ كروت
    عشان ما يبقاش شريط ضيق في نص الشاشة. الموبايل زي ما هو. */
@@ -1086,8 +1082,8 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     word-break: normal;
     hyphens: none;
 }
-.sj-list .sj-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.sj-list .sj-company { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* العنوان واسم الشركة بيكملوا لآخر كلمة بدل ما يتقطعوا بنقط. */
+.sj-list .sj-title, .sj-list .sj-company { display: block; overflow: visible; }
 
 /* شاشات اللابتوب الكبيرة: عمود أوسع وشبكة ٤ كروت عشان التطبيق ما يبقاش شريط
    ضيق في نص الشاشة. */
