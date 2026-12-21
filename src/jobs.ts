@@ -570,6 +570,18 @@ export function mapSheetJob(row: any): Job | null {
     };
 }
 
+// بيعدّ الوظايف الجديدة اللي لسه مش في القايمة، من غير ما يعرضها. التحديث
+// التلقائي في الخلفية بيستخدمها عشان ما يقلبش القايمة تحت إيد المستخدم.
+export function previewSheetJobs(rows: any[]): number {
+    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job) && !isExpired(job));
+    const known = new Set(current.map((job) => job.id));
+    let fresh = 0;
+    for (const job of mapped) {
+        if (!known.has(job.id)) fresh += 1;
+    }
+    return fresh;
+}
+
 export function mergeSheetJobs(rows: any[]): number {
     const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
     if (mapped.length > 0) publish(mergeJobs(current, mapped));

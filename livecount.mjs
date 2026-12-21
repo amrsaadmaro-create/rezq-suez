@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/?v=' + Math.random(), { waitUntil: 'networkidle2' });
+await new Promise(r=>setTimeout(r,3500));
+for (let i=0;i<4;i++) { const c = await p.evaluate(()=>{const btn=[...document.querySelectorAll('button')].find(x=>/تخطي|تخطى/.test(x.textContent)&&x.offsetParent); if(btn){btn.click();return true;} return false;}); if(!c) break; await new Promise(r=>setTimeout(r,300)); }
+await new Promise(r=>setTimeout(r,1200));
+const info = await p.evaluate(() => {
+  const txt = document.body.innerText;
+  const m = txt.match(/(\d+)\s*وظيفة/);
+  return { countText: m ? m[0] : null, ver: document.querySelector('.made-ver')?.textContent,
+    heroBadge: [...document.querySelectorAll('*')].map(e=>e.textContent||'').filter(t=>/^\s*\d+\s*وظيفة متاحة\s*$/.test(t))[0]?.trim(),
+    sub: (txt.match(/\d+\s*وظيفة من\s*\d+[^\n]*/)||[''])[0],
+    hasNewBuildBar: !!document.querySelector('.new-build-bar') };
+});
+await p.evaluate(() => window.scrollTo(0,0));
+await p.screenshot({ path: '/downloads/rezq/K1-live-390-home-count.png' });
+await b.close();
+console.log(JSON.stringify(info, null, 1));

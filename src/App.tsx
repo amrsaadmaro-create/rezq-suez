@@ -15,7 +15,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, publicSource, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, previewSheetJobs, publicSource, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -958,6 +958,36 @@ export function App() {
         }
     }
 
+    // تحديث تلقائي في الخلفية من غير زرار ومن غير ما يزعج: بيقرا الشيت، بيحدّث
+    // وقت آخر تحديث الحقيقي، ولو فيه وظايف جديدة بيعرض شريط صغير بدل ما يقلب
+    // القايمة. أي فشل بيبان في المؤشر بدل ما يفضل وقت قديم كأنه تمام.
+    async function backgroundRefresh() {
+        void checkBuild().then((next) => { if (next) setStaleBuild(next); });
+        try {
+            const [, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
+            if (sheetRows === null) {
+                setRefreshFailed(true);
+                return;
+            }
+            const fresh = previewSheetJobs(sheetRows);
+            const now = new Date();
+            lastLoadedRef.current = now;
+            setRefreshedAt(now);
+            setRefreshFailed(false);
+            try {
+                window.localStorage.setItem('rezq.lastrefresh.v1', String(now.getTime()));
+            } catch {
+                /* ignore */
+            }
+            if (fresh > 0) {
+                setPendingJobs(sheetRows);
+                setPendingCount(fresh);
+            }
+        } catch {
+            setRefreshFailed(true);
+        }
+    }
+
     // أول ما الصفحة تفتح بنقرا الشيت أوتوماتيك من غير ما حد يدوس «تحديث»،
     // عشان اللي يفتح جديد يشوف الوظايف الحقيقية على طول. الزرار باقي للتحديث اليدوي.
     const autoLoaded = useRef(false);
@@ -986,10 +1016,11 @@ export function App() {
             }
             void refreshNow();
         });
-        // وبنجدد كل ١٠ دقايق طول ما التطبيق مفتوح وقدام المستخدم.
+        // وبنجدد كل ٣ دقايق لوحده طول ما التطبيق مفتوح وقدام المستخدم. المستخدم
+        // مش مسؤول عن التحديث، التطبيق هو اللي بيجيب الجديد.
         const timer = setInterval(() => {
-            if (document.visibilityState === 'visible') void refreshNow();
-        }, 10 * 60 * 1000);
+            if (document.visibilityState === 'visible') void backgroundRefresh();
+        }, 3 * 60 * 1000);
         return () => clearInterval(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -997,20 +1028,29 @@ export function App() {
     // لو التطبيق كان مفتوح في الخلفية ورجع للشاشة، بنقرا الشيت تاني لو آخر قراءة
     // بقالها أكتر من ١٠ دقايق. من غير كده اللي بيرجع للتطبيق بيفضل على بيانات قديمة.
     useEffect(() => {
-        function onVisible() {
+        let lastKick = 0;
+        // أي رجوع للتطبيق أو رجوع للشبكة بيجيب الداتا فورًا، مش بعد وقت.
+        function kick() {
             if (document.visibilityState !== 'visible') return;
-            const last = lastLoadedRef.current;
-            if (last && Date.now() - last.getTime() < 10 * 60 * 1000) return;
-            void refreshNow();
+            const now = Date.now();
+            if (now - lastKick < 8000) return;
+            lastKick = now;
+            void backgroundRefresh();
         }
-        document.addEventListener('visibilitychange', onVisible);
-        return () => document.removeEventListener('visibilitychange', onVisible);
+        document.addEventListener('visibilitychange', kick);
+        window.addEventListener('online', kick);
+        window.addEventListener('focus', kick);
+        return () => {
+            document.removeEventListener('visibilitychange', kick);
+            window.removeEventListener('online', kick);
+            window.removeEventListener('focus', kick);
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
     function refreshLabel(): string {
-        if (refreshFailed) return 'مش قادرين نقرا الشيت — بتشوف آخر نسخة محفوظة';
+        if (refreshFailed) return 'آخر تحديث فشل — بنحاول تاني';
         if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
         const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
         if (mins < 1) return 'آخر تحديث: الآن';
@@ -1026,6 +1066,10 @@ export function App() {
     // نسخة جديدة على السيرفر: بنقارن بصمة النسخة المحمّلة باللي في build.json،
     // ولو فيه فرق بنطلّع شريط صغير بدل ما المستخدم يفضل على كود قديم من غير ما يحس.
     const [staleBuild, setStaleBuild] = useState<string | null>(null);
+    // وظايف جديدة وصلت في الخلفية: بنعرض شريط صغير بدل ما نعيد بناء القايمة
+    // فجأة تحت إيد المستخدم ونضيّع مكانه في الصفحة.
+    const [pendingJobs, setPendingJobs] = useState<any[] | null>(null);
+    const [pendingCount, setPendingCount] = useState(0);
     useEffect(() => {
         let alive = true;
         void checkBuild().then((next) => { if (alive && next) setStaleBuild(next); });
@@ -1149,6 +1193,22 @@ export function App() {
                 </div>
             ) : null}
             <MadeBy />
+            {pendingCount > 0 && pendingJobs ? (
+                <div className="new-build-bar is-jobs" role="status">
+                    <span className="new-build-text">فيه {pendingCount} وظيفة جديدة</span>
+                    <button
+                        type="button"
+                        className="new-build-btn"
+                        onClick={() => {
+                            mergeSheetJobs(pendingJobs);
+                            setPendingJobs(null);
+                            setPendingCount(0);
+                        }}
+                    >
+                        اعرضها
+                    </button>
+                </div>
+            ) : null}
             {staleBuild ? (
                 <div className="new-build-bar" role="status">
                     <span className="new-build-text">فيه نسخة جديدة من التطبيق</span>
