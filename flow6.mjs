@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+const errs=[]; p.on('pageerror', e=>errs.push(String(e).slice(0,140)));
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout:45000 });
+await new Promise(r=>setTimeout(r,9000));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-card'); const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
+await new Promise(r=>setTimeout(r,1800));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>/خطوة بخطوة/.test(e.innerText)); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,800));
+const clickText = async (src)=>p.evaluate((s)=>{ const re=new RegExp(s); const b=[...document.querySelectorAll('button')].find(e=>re.test(e.innerText)); if(b){b.click(); return b.innerText.trim();} return null; }, src);
+console.log('n1', await clickText('التالي: السيرة'));
+await new Promise(r=>setTimeout(r,900));
+console.log('n2', await clickText('التالي: ابعت التقديم'));
+await new Promise(r=>setTimeout(r,1200));
+const step3 = await p.evaluate(()=>{
+  const g=[...document.querySelectorAll('.file-group')].find(x=>/خطوة \d من 3/.test(x.innerText));
+  return g ? { text: g.innerText.replace(/\s+/g,' ').slice(0,700), buttons:[...g.querySelectorAll('button')].map(b=>({t:b.innerText.trim(), disabled:b.disabled})), inputs:[...g.querySelectorAll('input')].map(i=>({type:i.type, checked:i.checked})) } : {none:true};
+});
+console.log('STEP3', JSON.stringify(step3).slice(0,1400));
+await p.evaluate(()=>{ const g=[...document.querySelectorAll('.file-group')].find(x=>/خطوة \d من 3/.test(x.innerText)); if(g) g.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({path:'/downloads/rezq/Y7-step3.png'});
+console.log('ERRS', JSON.stringify(errs.slice(0,3)));
+await b.close();

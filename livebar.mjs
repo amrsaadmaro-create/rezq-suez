@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout:45000 });
+await new Promise(r=>setTimeout(r,10000));
+await p.evaluate(()=>window.scrollTo(0,1500)); await new Promise(r=>setTimeout(r,600));
+console.log('HOME', JSON.stringify(await p.evaluate(()=>{const e=document.querySelector('.update-bar');const r=e.getBoundingClientRect();return {top:Math.round(r.top),h:Math.round(r.height),label:e.innerText.replace(/\s+/g,' ')}})));
+await p.screenshot({path:'/downloads/rezq/X1-live-bar-home.png'});
+await p.evaluate(()=>window.scrollTo(0,0)); await new Promise(r=>setTimeout(r,600));
+await p.evaluate(()=>{ const cards=[...document.querySelectorAll('.sj-card')]; const c=cards[0]; const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
+await new Promise(r=>setTimeout(r,2200));
+await p.evaluate(()=>window.scrollTo(0,900)); await new Promise(r=>setTimeout(r,600));
+console.log('JOB', JSON.stringify(await p.evaluate(()=>{const e=document.querySelector('.update-bar');if(!e)return{found:false};const r=e.getBoundingClientRect();return {top:Math.round(r.top),h:Math.round(r.height),label:e.innerText.replace(/\s+/g,' '), onJob:document.body.innerText.includes('قدّم على الوظيفة')}})));
+await p.screenshot({path:'/downloads/rezq/X2-live-bar-job.png'});
+await b.close();

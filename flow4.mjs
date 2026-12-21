@@ -1,0 +1,22 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/', { waitUntil:'domcontentloaded', timeout:45000 });
+await new Promise(r=>setTimeout(r,9000));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-card'); const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
+await new Promise(r=>setTimeout(r,1800));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>/خطوة بخطوة/.test(e.innerText)); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,900));
+const info = await p.evaluate(()=>{
+  const groups=[...document.querySelectorAll('.file-group')];
+  const step=groups.find(g=>/خطوة \d من 3/.test(g.innerText));
+  if(!step) return {found:false};
+  return { found:true, text: step.innerText.replace(/\s+/g,' ').slice(0,900), buttons: [...step.querySelectorAll('button')].map(b=>b.innerText.trim()) };
+});
+console.log(JSON.stringify(info,null,1).slice(0,1600));
+await p.evaluate(()=>{ const groups=[...document.querySelectorAll('.file-group')]; const step=groups.find(g=>/خطوة \d من 3/.test(g.innerText)); if(step) step.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({path:'/downloads/rezq/Y5-step1.png'});
+await b.close();

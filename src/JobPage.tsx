@@ -78,6 +78,8 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const [step, setStep] = useState(0);
     const [asked, setAsked] = useState(false);
     const [blocked, setBlocked] = useState(false);
+    // سبب المنع: بنقوله للمستخدم بالظبط بدل ما الزرار يعمل لا شيء.
+    const [blockReason, setBlockReason] = useState('');
     // موافقة صريحة على إن بياناته تروح للشركة. من غيرها بياناته متطلعش للشركة خالص.
     const [share, setShare] = useState('');
     const age = verificationAgeDays(checkedOf(job).iso);
@@ -138,15 +140,20 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
         // وبنقول الغلط فين، بدل ما نبعت مرجع مقطوع أو تقديم من غير رقم.
         if (errors.phone) {
             setBlocked(true);
+            setBlockReason('phone');
             setStep(0);
             return;
         }
         // مفيش تسجيل تقديم من غير قرار واضح في مشاركة البيانات.
         if (!share) {
             setBlocked(true);
+            setBlockReason('share');
+            const consent = document.getElementById('apply-consent');
+            if (consent && typeof consent.scrollIntoView === 'function') consent.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
         setBlocked(false);
+        setBlockReason('');
         const at = new Date();
         onApplied(job.id);
         // نسخة من التقديم بتروح لإدارة التطبيق كمان، عشان يبقى عندهم سجل مين قدّم على إيه.
@@ -393,6 +400,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         {Object.keys(errors).length > 0 ? (
                             <Callout title="البيانات ناقصة" tone="warning">
                                 فيه حقول مطلوبة فاضية ({Object.keys(errors).length}). ارجع للخطوة الأولى وكمّلها قبل ما تبعت.
+                                <div className="sj-actions">
+                                    <FileButton variant="primary" compact onClick={() => { setStep(0); const box = document.getElementById('apply-steps'); if (box && typeof box.scrollIntoView === 'function') box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                                        كمّل البيانات الناقصة
+                                    </FileButton>
+                                </div>
                             </Callout>
                         ) : (
                             <Callout title="الرسالة جاهزة ببياناتك" tone="note">
@@ -435,13 +447,25 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                         <Callout title="بياناتك بتروح فين" tone="note">
                             لما تدوس «قدّمت خلاص»: اسمك ورقم موبايلك ومؤهلك وسكنك وخبرتك بيوصلوا لإدارة التطبيق. ولو وافقت تحت، بنبعتهم كمان للشركة اللي ناشرة الوظيفة عشان تكلمك. لو مش موافق، بياناتك مش هتطلع للشركة.
                         </Callout>
-                        <ChoiceRow
-                            label="أوافق إن بياناتي (الاسم والرقم والمؤهل والخبرة) تروح للشركة اللي ناشرة الوظيفة؟"
-                            options={[{ value: 'أوافق', label: 'أوافق' }, { value: 'مش موافق', label: 'مش موافق' }]}
-                            value={share}
-                            onChange={setShare}
-                        />
+                        <div id="apply-consent">
+                            <ChoiceRow
+                                label="أوافق إن بياناتي (الاسم والرقم والمؤهل والخبرة) تروح للشركة اللي ناشرة الوظيفة؟"
+                                options={[{ value: 'أوافق', label: 'أوافق' }, { value: 'مش موافق', label: 'مش موافق' }]}
+                                value={share}
+                                onChange={(value) => { setShare(value); setBlockReason(''); }}
+                            />
+                        </div>
                         {!share ? <Caption>لازم تختار «أوافق» أو «مش موافق» قبل ما تسجّل التقديم.</Caption> : null}
+                        {blockReason === 'share' ? (
+                            <Callout title="اختار الأول: أوافق ولا مش موافق" tone="warning">
+                                قبل ما نسجّل التقديم لازم تختار «أوافق» أو «مش موافق» على سؤال مشاركة بياناتك فوق، وبعدها دوس «قدّمت خلاص» تاني.
+                            </Callout>
+                        ) : null}
+                        {blockReason === 'phone' ? (
+                            <Callout title="رقم الموبايل مطلوب" tone="warning">
+                                {errors.phone} اكتب الرقم في خطوة البيانات، وبعدها دوس «قدّمت خلاص» تاني.
+                            </Callout>
+                        ) : null}
                         <div className="sj-actions">
                             <FileButton variant={errors.phone || !share ? 'secondary' : 'primary'} compact onClick={markApplied}>قدّمت خلاص</FileButton>
                             <FileButton variant="ghost" compact onClick={() => setStep(1)}>رجوع للسيرة</FileButton>

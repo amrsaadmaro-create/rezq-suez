@@ -1,0 +1,30 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+const errs=[]; p.on('pageerror', e=>errs.push(String(e).slice(0,140)));
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,8000));
+await p.evaluate(()=>{ const c=document.querySelector('.sj-card'); const btns=[...c.querySelectorAll('button')]; btns[btns.length-1].click(); });
+await new Promise(r=>setTimeout(r,1500));
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>/خطوة بخطوة/.test(e.innerText)); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,800));
+const click = async (src)=>p.evaluate((s)=>{ const re=new RegExp(s); const b=[...document.querySelectorAll('button')].find(e=>re.test(e.innerText)); if(b){b.click(); return b.innerText.trim();} return null; }, src);
+await click('التالي: السيرة'); await new Promise(r=>setTimeout(r,700));
+await click('التالي: ابعت التقديم'); await new Promise(r=>setTimeout(r,900));
+// دوس «قدّمت خلاص» من غير اختيار الموافقة
+const before = await p.evaluate(()=>document.body.innerText.includes('اختار الأول: أوافق ولا مش موافق'));
+await click('قدّمت خلاص');
+await new Promise(r=>setTimeout(r,900));
+const after = await p.evaluate(()=>({warn: document.body.innerText.includes('اختار الأول: أوافق ولا مش موافق'), nearButton: (document.body.innerText.match(/اختار الأول[^\n]{0,80}/)||[''])[0]}));
+console.log('CONSENT-WARN before/after', before, JSON.stringify(after));
+await p.evaluate(()=>{ const el=[...document.querySelectorAll('.file-callout')].find(c=>/اختار الأول/.test(c.innerText)); if(el) el.scrollIntoView({block:'center'}); });
+await new Promise(r=>setTimeout(r,400));
+await p.screenshot({path:'/downloads/rezq/Z1-consent-warning.png'});
+// اختار أوافق ودوس تاني (من غير ما نبعت فعليًا: بنشوف الرسالة اختفت)
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(e=>e.innerText.trim()==='أوافق'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,500));
+console.log('AFTER-CHOICE warn gone:', await p.evaluate(()=>!document.body.innerText.includes('اختار الأول: أوافق ولا مش موافق')));
+console.log('ERRS', JSON.stringify(errs.slice(0,3)));
+await b.close();
