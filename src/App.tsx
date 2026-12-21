@@ -380,6 +380,34 @@ function HomeBanner() {
 
 function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView?: (open: boolean) => void; onShownCount?: (count: number | null) => void }) {
     const [openJob, setOpenJob] = useState<string | null>(null);
+
+    // فتح صفحة وظيفة بيبقى خطوة في تاريخ المتصفح: زرار الرجوع في الموبايل
+    // بيرجّع للقايمة بدل ما يقفل التطبيق.
+    function openJobPage(id: string) {
+        try {
+            window.history.pushState({ rezqJob: id }, '');
+        } catch {
+            /* لو المتصفح رافض، بنفتح عادي */
+        }
+        setOpenJob(id);
+    }
+
+    function closeJobPage() {
+        const state = window.history.state as { rezqJob?: string } | null;
+        if (state && state.rezqJob) {
+            window.history.back();
+            return;
+        }
+        setOpenJob(null);
+    }
+
+    useEffect(() => {
+        function onPop() {
+            setOpenJob(null);
+        }
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
     const [apps, setApps] = useApplications();
     const [query, setQuery] = useState('');
     const [area, setArea] = useState(ALL);
@@ -548,11 +576,11 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         return (
             <ErrorBoundary
                 title="صفحة الوظيفة دي حصلت فيها مشكلة"
-                fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={() => setOpenJob(null)} />}
+                fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={closeJobPage} />}
             >
                 <JobPage
                     jobId={openJob}
-                    onBack={() => setOpenJob(null)}
+                    onBack={closeJobPage}
                     apps={apps}
                     onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
                 />
@@ -604,7 +632,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                             ) : (
                                 <div className="sj-list">
                                     {visible.slice(0, 10).map((job) => (
-                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={openJobPage} />
                                     ))}
                                 </div>
                             )}
@@ -622,7 +650,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                                 ) : (
                                     <div className="sj-list">
                                         {nearby.slice(0, 4).map((job) => (
-                                            <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                            <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={openJobPage} />
                                         ))}
                                     </div>
                                 )}
@@ -630,7 +658,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                             <Group label="أحدث وظايف" heading>
                                 <div className="sj-list">
                                     {numbered.slice(0, 4).map((job) => (
-                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                        <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={openJobPage} />
                                     ))}
                                 </div>
                                 <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
@@ -710,7 +738,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     <>
                         <div className="sj-list">
                             {visible.slice(0, shown).map((job) => (
-                                <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={setOpenJob} />
+                                <JobCard key={job.id} job={job} appliedOn={apps[job.id]} onOpen={openJobPage} />
                             ))}
                         </div>
                         {visible.length > shown ? (
