@@ -1229,3 +1229,14 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 /* جرس الإشعارات على الهيدر الفاتح: لون غامق وحد واضح عشان يبان. */
 .home-head .notif-bell, .home-head button { color: var(--rzq-navy); }
 .home-head .notif-bell { background: #fff; border: 1px solid var(--rzq-line); border-radius: 12px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* شريط الرجوع الموحّد في الصفحات الداخلية. */
+.back-bar { margin: 2px 0 8px; }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* التسلسل البصري في كارت الوظيفة: المسمى أكبر حاجة، بعده الشركة، وبعدهم التفاصيل. */
+.sj-list .sj-title { font-size: 19px; line-height: 26px; font-weight: 800; color: var(--rzq-navy); margin: 0 0 4px; }
+.sj-list .sj-company { font-size: 14.5px; line-height: 20px; color: #6b7b8c; margin: 0 0 10px; }
+.sj-list .sj-tag, .sj-list .sj-status { font-size: 12.5px; }
+.sj-list .sj-k, .sj-list .sj-v { font-size: 12.5px; }
+@media (min-width: 900px) { .sj-list .sj-title { font-size: 20px; line-height: 27px; } }

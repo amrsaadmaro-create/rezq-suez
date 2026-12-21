@@ -3,6 +3,7 @@ import { BUILD, checkBuild, reloadNow } from './build';
 import { eduBucketOf, fitOf, rankJobs } from './fit';
 import { FitScreen, useFit } from './Fit';
 import {
+    BackBar,
     ButtonLink,
     Callout,
     Caption,
@@ -1242,6 +1243,7 @@ export function App() {
             ) : null}
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
+            {tab !== '/' && tab !== '/jobs' ? <BackBar /> : null}
             {tab === '/register' ? <Register /> : tab === '/cv' ? <MyCv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 

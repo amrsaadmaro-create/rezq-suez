@@ -286,3 +286,38 @@ export function useLocalState<T>(key: string, initial: T): [T, (value: T) => voi
     }
     return [value, update, { ready, message: '' }];
 }
+
+
+// شريط «رجوع» موحّد في أول كل صفحة داخلية: بيرجع للصفحة اللي قبلها فعلًا،
+// ولو مفيش تاريخ بيرجع للرئيسية. الشكل واحد في كل الصفحات.
+export function BackBar({ label = 'رجوع', onBack }: { label?: string; onBack?: () => void }) {
+    function back() {
+        if (onBack) {
+            onBack();
+            return;
+        }
+        try {
+            if (window.history.length > 1) {
+                window.history.back();
+                return;
+            }
+        } catch {
+            /* ignore */
+        }
+        try {
+            window.dispatchEvent(new CustomEvent('sj:navigate', { detail: '/' }));
+        } catch {
+            /* ignore */
+        }
+    }
+    return (
+        <div className="back-bar">
+            <button type="button" className="back-btn" onClick={back}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M15 5l-7 7 7 7" />
+                </svg>
+                <span>{label}</span>
+            </button>
+        </div>
+    );
+}
