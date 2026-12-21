@@ -133,7 +133,9 @@ function askServerOnce(params: Record<string, string>, timeoutMs: number): Promi
             .filter(([, value]) => String(value || '').length > 0)
             .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
             .join('&');
-        script.src = `${LOOKUP_URL}?${query}`;
+        // بصمة وقت مع كل قراءة: الوظيفة الجديدة في الشيت تظهر فورًا، ومفيش
+        // نسخة قديمة بتتخدم من الكاش.
+        script.src = `${LOOKUP_URL}?${query}&_t=${Date.now()}`;
         script.async = true;
         script.onerror = () => finish(null);
         document.head.appendChild(script);

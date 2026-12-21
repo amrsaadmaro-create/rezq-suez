@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+const reqs=[];
+p.on('request',r=>{ const u=r.url(); if(/script\.google\.com|jobs\.json|approved-jobs/.test(u)) reqs.push(u.slice(0,110)); });
+await p.setRequestInterception(true);
+p.on('request',r=>{ if(/jobs\.json/.test(r.url())) return r.abort(); r.continue(); });
+await p.goto('https://amrsaadmaro-create.github.io/rezq-suez/',{waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,12000));
+const header = await p.evaluate(()=>{ const e=document.querySelector('.file-count'); return e?e.innerText.replace(/\n/g,' '):'none'; });
+console.log('REQS', JSON.stringify(reqs));
+console.log('HEADER_WITHOUT_JOBS_JSON', header);
+await b.close(); process.exit(0);
