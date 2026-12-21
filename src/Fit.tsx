@@ -16,8 +16,17 @@ export const YEARS_OPTIONS = [
     { label: 'أكثر من 10', value: 11 },
 ];
 
-export function useFit() {
-    return useLocalState<Fit>('rezq.fit.v1', emptyFit);
+export function useFit(): [Fit, (value: Fit) => void, { ready: boolean; message: string }] {
+    const [fit, setFit, meta] = useLocalState<Fit>('rezq.fit.v1', emptyFit);
+    // سيرة محفوظة من نسخة قديمة ممكن يكون فيها الحقول الجديدة ناقصة، فبنضمن
+    // إن المجالات والخبرة مصفوفتين دايمًا قبل أي استخدام.
+    const safe: Fit = {
+        ...emptyFit,
+        ...fit,
+        fields: Array.isArray(fit.fields) ? fit.fields : [],
+        exp: Array.isArray(fit.exp) ? fit.exp : [],
+    };
+    return [safe, setFit, meta];
 }
 
 function ChipGrid({ options, picked, onToggle }: { options: string[]; picked: string[]; onToggle: (value: string) => void }) {

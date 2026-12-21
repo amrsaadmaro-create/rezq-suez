@@ -241,6 +241,31 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     );
 }
 
+// البيانات المحفوظة على الجهاز ممكن تكون من نسخة قديمة من التطبيق أو ناقصة،
+// فبنصلّحها بدل ما نرميها: أي مفتاح ناقص أو نوعه غلط بياخد القيمة الافتراضية،
+// والباقي بيفضل زي ما هو. من غير ده أي حالة قديمة كانت بتوقّع الصفحة كلها.
+function repairStored<T>(initial: T, parsed: unknown): T {
+    if (Array.isArray(initial)) return (Array.isArray(parsed) ? parsed : initial) as T;
+    const isPlain = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (isPlain(initial) && isPlain(parsed)) {
+        const out: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
+        for (const key of Object.keys(initial as Record<string, unknown>)) {
+            const def = (initial as Record<string, unknown>)[key];
+            const got = out[key];
+            if (Array.isArray(def)) {
+                if (!Array.isArray(got)) out[key] = def;
+            } else if (isPlain(def)) {
+                if (!isPlain(got)) out[key] = def;
+            } else if (got === undefined || typeof got !== typeof def) {
+                out[key] = def;
+            }
+        }
+        return out as T;
+    }
+    if (parsed === undefined || parsed === null || typeof parsed !== typeof initial) return initial;
+    return parsed as T;
+}
+
 // الحالة على الجهاز: على الاستضافة العادية بنستخدم localStorage مباشرة.
 export function useLocalState<T>(key: string, initial: T): [T, (value: T) => void, { ready: boolean; message: string }] {
     const [value, setValue] = useState<T>(initial);
@@ -248,7 +273,7 @@ export function useLocalState<T>(key: string, initial: T): [T, (value: T) => voi
     useEffect(() => {
         try {
             const raw = window.localStorage.getItem(key);
-            if (raw) setValue(JSON.parse(raw) as T);
+            if (raw) setValue(repairStored(initial, JSON.parse(raw)));
             setReady(true);
         } catch {
             setReady(true);
@@ -262,7 +287,7 @@ export function useLocalState<T>(key: string, initial: T): [T, (value: T) => voi
             if (!detail || detail.key !== key) return;
             try {
                 const raw = window.localStorage.getItem(key);
-                if (raw) setValue(JSON.parse(raw) as T);
+                if (raw) setValue(repairStored(initial, JSON.parse(raw)));
             } catch {
                 /* ignore */
             }
