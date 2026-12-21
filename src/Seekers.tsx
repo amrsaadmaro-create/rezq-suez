@@ -56,6 +56,10 @@ export function Seekers() {
     const [error, setError] = useState('');
     const [note, setNote] = useState('');
 
+    // القايمة اللي بتتعرض: الشيت + اللي منشور محليًا، من غير تكرار لنفس الكود.
+    const fromSheet = list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at }));
+    const allSeekers = [...fromSheet, ...mine, ...seekers].filter((item, index, arr) => arr.findIndex((other) => other.code === item.code) === index);
+
     const missing: string[] = [];
     if (!fit.name.trim()) missing.push('الاسم');
     if (!/^01\d{9}$/.test(fit.phone)) missing.push('الموبايل');
@@ -174,11 +178,11 @@ export function Seekers() {
             </Group>
 
             <Group label="الناس اللي منشورة" heading>
-                {[...list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at })), ...mine, ...seekers].length === 0 ? (
+                {allSeekers.length === 0 ? (
                     <p className="seeker-empty">لسه محدش نشر نفسه. أول واحد تنشره يظهر هنا.</p>
                 ) : (
                     <div className="seeker-list">
-                        {[...list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at })), ...mine, ...seekers].map((item) => (
+                        {allSeekers.map((item) => (
                             <article className="seeker-card" key={item.id}>
                                 <h3 className="seeker-name">{item.name}</h3>
                                 <p className="seeker-role">{item.specialty}</p>

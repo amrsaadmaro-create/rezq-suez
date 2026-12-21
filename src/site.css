@@ -1298,3 +1298,17 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .seeker-published { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
 .seeker-code { margin: 0; font-size: 13px; color: var(--rzq-navy); }
 .seeker-list { display: grid; gap: 10px; }
+
+/* ===== شاشة اللابتوب الكبيرة (1920) =====
+   الفورم مش بيتفرد على العرض كله، والشيبس ٦ في السطر بالكتير، وسطور النص
+   متطولش أكتر من ٩٠٠px، ومفيش حاجة بتقع تحت التاب بار. */
+@media (min-width: 1400px) {
+    #root { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
+    .sj-field, .file-field, .sj-form, .sj-two, .sj-years { max-width: 640px; margin-inline: auto; }
+    .sj-form .sj-field, .sj-form .file-field { max-width: none; }
+    .chip-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .file-group > p, .file-group .sj-count, .file-group .sj-lead, .file-group .sj-note { max-width: 900px; }
+}
+@media (min-width: 900px) {
+    #root { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+}
