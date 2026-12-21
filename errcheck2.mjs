@@ -1,0 +1,16 @@
+import puppeteer from 'puppeteer-core';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const root='/tmp/rezq-suez/dist';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const srv=http.createServer((req,res)=>{ const u=decodeURIComponent(req.url.split('?')[0]); let f=path.join(root,u); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
+await new Promise(r=>srv.listen(4298,r));
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
+const p = await b.newPage();
+const logs=[]; p.on('pageerror', e=>logs.push('ERR '+String(e).slice(0,400))); p.on('console', m=>logs.push(m.type()+': '+m.text().slice(0,400))); p.on('console', m=>{ if (m.type()==='error') logs.push('CONSOLE '+m.text().slice(0,200)); });
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(() => { try { localStorage.setItem('rezq.fit.v1', JSON.stringify({ name:'محمد احمد علي', phone:'01012345678', edu:'مؤهل عالي', years:'5', fields:['هندسة'], area:'السخنة', exp:[], certs:'', done:true })); localStorage.setItem('rezq.skip.v1','1'); } catch(e){} });
+await p.goto('http://127.0.0.1:4298/', { waitUntil: 'networkidle2' });
+await new Promise(r=>setTimeout(r,2500));
+const info = await p.evaluate(() => ({ text: document.body.innerText.slice(0,300), html: document.getElementById('root')?.innerHTML.length }));
+await b.close(); srv.close();
+console.log(JSON.stringify({info, logs}, null, 1));

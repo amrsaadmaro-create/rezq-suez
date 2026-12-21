@@ -1199,3 +1199,33 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .cv-pick { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; border: 1px dashed #c9d3df; background: #fff; color: var(--rzq-navy); font-size: 14px; font-weight: 700; cursor: pointer; }
 .cv-pick-text { pointer-events: none; }
 .skip-link { background: none; border: 0; padding: 6px 0; color: #6b7b8c; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* ===== الهيدر القصير والرئيسية الجديدة ===== */
+.home-head { display: flex; align-items: center; gap: 10px; padding: 6px 2px 10px; }
+.menu-btn { flex: 0 0 auto; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); cursor: pointer; }
+.home-head-mid { flex: 1 1 auto; text-align: start; }
+.home-title { font-size: 18px; font-weight: 800; color: var(--rzq-navy); margin: 0; line-height: 24px; }
+.home-sub { font-size: 12.5px; color: #6b7b8c; margin: 2px 0 0; }
+.home-search { margin: 2px 0 12px; }
+
+/* شريط «مناسب ليك» الأفقي في الرئيسية */
+.fit-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 76%; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.fit-strip::-webkit-scrollbar { display: none; }
+.fit-mini { display: flex; flex-direction: column; gap: 4px; text-align: start; background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 12px; cursor: pointer; font: inherit; }
+.fit-mini-title { font-size: 14px; font-weight: 800; color: var(--rzq-navy); }
+.fit-mini-company { font-size: 12px; color: #6b7b8c; }
+.fit-mini-reason { font-size: 12px; font-weight: 700; color: var(--rzq-blue); background: #f1f4f8; border-radius: 8px; padding: 4px 8px; align-self: flex-start; }
+@media (min-width: 900px) { .fit-strip { grid-auto-columns: 31%; } }
+
+/* كارت دعوة بسيط (تسجيل / شغلني) */
+.promo-card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: start; background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 14px; margin: 10px 0; cursor: pointer; font: inherit; }
+.promo-title { font-size: 15px; font-weight: 800; color: var(--rzq-navy); }
+.promo-sub { font-size: 12.5px; color: #6b7b8c; }
+
+/* التاب النشط أوضح: خط أعرض ولون غامق. */
+.bottom-nav .bn.is-on .bn-label { font-weight: 800; }
+.bottom-nav .bn.center { }
+
+/* جرس الإشعارات على الهيدر الفاتح: لون غامق وحد واضح عشان يبان. */
+.home-head .notif-bell, .home-head button { color: var(--rzq-navy); }
+.home-head .notif-bell { background: #fff; border: 1px solid var(--rzq-line); border-radius: 12px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
