@@ -105,8 +105,19 @@ function phoneDigitsOnly(value: string) {
     return String(value || '').replace(/[^0-9]/g, '');
 }
 
+// الخدمة بترد باسم دالة واحد ثابت، فلو طلبين اشتغلوا في نفس الوقت الرد بتاع
+// واحد منهم بيوصل للطلب التاني ويقوله «تم» وهو ما تمّش. عشان كده الطلبات
+// بتمشي واحدة ورا التانية، والوقت بيبدأ لما الطلب نفسه يتبعت.
+let chain: Promise<unknown> = Promise.resolve();
+
 // محاولة واحدة بوقت محدد.
 function askServerOnce(params: Record<string, string>, timeoutMs: number): Promise<Payload | null> {
+    const next = chain.then(() => runOnce(params, timeoutMs), () => runOnce(params, timeoutMs));
+    chain = next.then(() => undefined, () => undefined);
+    return next;
+}
+
+function runOnce(params: Record<string, string>, timeoutMs: number): Promise<Payload | null> {
     return new Promise((resolve) => {
         if (!LOOKUP_URL || typeof window === 'undefined' || typeof document === 'undefined') {
             resolve(null);
