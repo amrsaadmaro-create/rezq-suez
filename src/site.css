@@ -1159,3 +1159,33 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .avail-count { font-size: 12px; font-weight: 800; color: var(--rzq-blue); background: #eef4fc; border-radius: 8px; padding: 2px 8px; }
 @media (min-width: 900px) { .avail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1400px) { .avail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ===== السيرة الذاتية ===== */
+.cv-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.cv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--rzq-navy); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; }
+.cv-sheet { background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 22px 20px; margin: 8px 0 16px; color: #16212c; }
+.cv-head { border-bottom: 2px solid var(--rzq-navy); padding-bottom: 10px; margin-bottom: 14px; }
+.cv-head h1 { font-size: 22px; margin: 0 0 4px; color: var(--rzq-navy); }
+.cv-line { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #41505f; }
+.cv-meta { margin: 0; font-size: 13px; color: #6b7b8c; }
+.cv-sec { margin: 0 0 14px; }
+.cv-sec h2 { font-size: 15px; margin: 0 0 6px; color: var(--rzq-navy); border-inline-start: 3px solid var(--rzq-gold); padding-inline-start: 8px; }
+.cv-sec p, .cv-sec li { font-size: 13.5px; line-height: 21px; margin: 0 0 4px; }
+.cv-sec ul { margin: 0; padding-inline-start: 18px; }
+.cv-foot { font-size: 11px; color: #9aa7b4; border-top: 1px solid var(--rzq-line); padding-top: 8px; }
+.cv-exp-row { display: grid; gap: 8px; border: 1px dashed #d7dee7; border-radius: 12px; padding: 10px; }
+
+/* الطباعة: صفحة A4 نضيفة، من غير قوائم أو أزرار أو تاب بار. */
+@media print {
+    @page { size: A4; margin: 14mm; }
+    html, body { background: #fff !important; }
+    /* الورقة فيها السيرة بس: الشريط والزرار والتقييم والكابشن بيختفوا من الطباعة. */
+    .update-bar, .bottom-nav, .new-build-bar, .cv-toolbar, .made-by, .menu-overlay,
+    .file-group, .file-header, .sj-rate, .file-caption, .home-strip, .sj-actions { display: none !important; }
+    #root { padding: 0 !important; max-width: none !important; }
+    .file-card { padding: 0 !important; }
+    .cv-sheet { border: 0; border-radius: 0; padding: 0; margin: 0; box-shadow: none; background: #fff; color: #000 !important; }
+    .cv-sheet * { color: #000 !important; }
+    .cv-sec h2 { color: #000 !important; border-color: #000 !important; }
+    .cv-sec h2 { color: #000 !important; border-color: #000 !important; }
+}

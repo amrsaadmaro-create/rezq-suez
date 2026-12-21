@@ -6,6 +6,8 @@ export type FitEdu = 'مؤهل عالي' | 'مؤهل متوسط' | 'بدون م�
 
 export type FitCv = { name: string; size: number; type: string; data?: string };
 
+export type FitExp = { company: string; role: string; years: string };
+
 export type Fit = {
     name: string;
     phone: string;
@@ -15,10 +17,12 @@ export type Fit = {
     area: string;
     // السيرة اختيارية وبتتخزن على جهاز المستخدم بس، ومبتتبعتش لأي حد.
     cv?: FitCv;
+    exp: FitExp[];
+    certs: string;
     done: boolean;
 };
 
-export const emptyFit: Fit = { name: '', phone: '', edu: '', years: '', fields: [], area: '', done: false };
+export const emptyFit: Fit = { name: '', phone: '', edu: '', years: '', fields: [], area: '', exp: [], certs: '', done: false };
 
 export const EDU_OPTIONS = ['مؤهل عالي', 'مؤهل متوسط', 'بدون مؤهل'];
 
@@ -124,4 +128,29 @@ export function rankJobs(list: Job[], fit: Fit) {
     return list
         .map((job) => ({ job, fit: fitOf(job, fit) }))
         .sort((a, b) => b.fit.score - a.fit.score || a.job.title.localeCompare(b.job.title));
+}
+
+
+// نص السيرة الذاتية اللي بيتنسخ أو بيتبعت على واتساب. من بيانات المستخدم بس.
+export function cvText(fit: Fit): string {
+    const lines: string[] = [];
+    if (fit.name) lines.push(fit.name);
+    if (fit.phone) lines.push(`الموبايل: ${fit.phone}`);
+    if (fit.edu) lines.push(`المؤهل: ${fit.edu}`);
+    if (fit.years) lines.push(`سنوات الخبرة: ${fit.years}`);
+    if (fit.fields.length) lines.push(`المجالات: ${fit.fields.join('، ')}`);
+    if (fit.area) lines.push(`المنطقة: ${fit.area}`);
+    const exp = (fit.exp || []).filter((item) => item.company || item.role);
+    if (exp.length) {
+        lines.push('');
+        lines.push('الخبرات:');
+        for (const item of exp) {
+            lines.push(`- ${[item.role, item.company, item.years ? yearsWord(Number(item.years)) : ''].filter(Boolean).join(' — ')}`);
+        }
+    }
+    if (fit.certs.trim()) {
+        lines.push('');
+        lines.push(`الشهادات: ${fit.certs.trim()}`);
+    }
+    return lines.join('\n');
 }

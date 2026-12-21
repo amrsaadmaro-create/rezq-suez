@@ -22,6 +22,7 @@ import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
+import { MyCv } from './MyCv';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
 import { Register } from './Register';
 import { Follow } from './Follow';
@@ -1258,7 +1259,7 @@ export function App() {
             ) : null}
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <Cv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <MyCv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
             <Menu
