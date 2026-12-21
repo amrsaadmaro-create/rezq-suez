@@ -1310,6 +1310,8 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
     .file-group > p, .file-group .sj-count, .file-group .sj-lead, .file-group .sj-note { max-width: 900px; }
     /* الكارت الكبير ما يتفردش على العرض كله: ٩٠٠px بالكتير وفي النص. */
     #root .file-card { max-width: 900px; margin-inline: auto; }
+    /* شاشة التسجيل: الكارت نفسه بعرض الفورم تقريبًا عشان ما يبقاش فيه فراغ أبيض. */
+    #root .file-card:has(.sj-form) { max-width: 700px; }
 }
 @media (min-width: 900px) {
     #root { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
