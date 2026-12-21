@@ -1,21 +1,20 @@
 import puppeteer from 'puppeteer-core';
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const root='/tmp/rezq-suez/dist';
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg'};
-const srv=http.createServer((req,res)=>{ let f=path.join(root, decodeURIComponent(req.url.split('?')[0])); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(root,'index.html'); res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(res); });
-await new Promise(r=>srv.listen(4228,r));
-const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome-stable',headless:'new',args:['--no-sandbox']});
-const p=await b.newPage(); await p.setViewport({width:360,height:800,deviceScaleFactor:2});
-await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
-await p.goto('http://localhost:4228/',{waitUntil:'domcontentloaded'});
-await new Promise(r=>setTimeout(r,6500));
-await p.evaluate(()=>{ const n=[...document.querySelectorAll('button,a,div[role=button]')].find(e=>e.innerText.trim()==='الوظايف'); if(n) n.click(); });
+const b = await puppeteer.launch({executablePath:'/usr/bin/google-chrome', headless:'new', args:['--no-sandbox','--disable-dev-shm-usage']});
+const p = await b.newPage(); await p.setViewport({width:390,height:844});
+const url='https://amrsaadmaro-create.github.io/rezq-suez/?z='+Date.now();
+await p.goto(url,{waitUntil:'networkidle2',timeout:45000});
+await new Promise(r=>setTimeout(r,2500));
+await p.evaluate(()=>{localStorage.setItem('rezq.skip.v1','1');localStorage.setItem('rezq.onboarded.v1','true');});
+await p.goto(url+'&r=11#/jobs',{waitUntil:'networkidle2',timeout:45000});
+await new Promise(r=>setTimeout(r,6000));
+await p.evaluate(()=>{const x=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='تخطي'); if(x)x.click();});
 await new Promise(r=>setTimeout(r,1200));
-// نوسّع القايمة كلها ونجيب أسماء الشركات اللي كانت طويلة
-for(let k=0;k<20;k++){ const m=await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(e=>/شوف المزيد|وظايف كمان|المزيد/.test(e.innerText)); if(b){b.click(); return true;} return false;}); if(!m) break; await new Promise(r=>setTimeout(r,250)); }
-const names = await p.evaluate(()=>[...document.querySelectorAll('.sj-list .sj-company')].map(e=>e.innerText));
-const uniq=[...new Set(names)];
-console.log('COUNT', names.length);
-console.log('LONGEST', JSON.stringify(uniq.sort((a,b)=>b.length-a.length).slice(0,8)));
-console.log('CHINESE', JSON.stringify(uniq.filter(n=>/ملابس/.test(n))));
-await b.close(); srv.close(); process.exit(0);
+// search box: type FLEX
+const res = await p.evaluate(async()=>{
+  const inp=document.querySelector('input');
+  if(inp){inp.focus(); inp.value='FLEX'; inp.dispatchEvent(new Event('input',{bubbles:true}));}
+  await new Promise(r=>setTimeout(r,1500));
+  return [...document.querySelectorAll('.sj-contact')].map(e=>({t:e.textContent,w:Math.round(e.getBoundingClientRect().width),sw:e.scrollWidth,cw:Math.round(e.closest('.sj-card').getBoundingClientRect().width)})).filter(x=>x.t.includes('@'));
+});
+console.log(JSON.stringify(res,null,1));
+await b.close();
