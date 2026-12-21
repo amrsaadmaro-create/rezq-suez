@@ -9,9 +9,44 @@ export type NotifPrefs = { newJobs: boolean; areaJobs: boolean; status: boolean;
 
 export const DEFAULT_PREFS: NotifPrefs = { newJobs: true, areaJobs: true, status: true, company: true };
 const SEEN_KEY = 'rezq.notif.seen.v1';
-const STAGE_KEY = 'rezq.notif.stage.v1';
-
+// آخر مرة فتح الإشعارات + أول مرة شفنا فيها كل وظيفة: على الأساس ده بيتحسب
+// «وظايف جديدة من آخر زيارة»، والرقم بيتصفّر لما يتفتح. مفيش رقم ثابت للأبد.
 export const NOTIF_KEY = 'rezq.notif.v1';
+const KNOWN_KEY = 'rezq.jobs.known.v1';
+
+// الشارة معناها حاجة واحدة: عدد الوظايف اللي ظهرت بعد آخر مرة فتحت الإشعارات.
+// بنخزّن آخر قايمة شافها، والعدد بيتحسب منها. أول مرة = صفر، ولما يفتح الإشعارات
+// بيتصفّر، ومفيش رقم ثابت بيقعد للأبد.
+function readKnown(): string[] | null {
+    try {
+        const raw = localStorage.getItem(KNOWN_KEY);
+        if (!raw) return null;
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : null;
+    } catch {
+        return null;
+    }
+}
+
+export function newJobsCount(jobs: Job[]): number {
+    const open = jobs.filter((job) => job.status !== 'closed');
+    const known = readKnown();
+    if (!known) {
+        markJobsSeen(jobs);
+        return 0;
+    }
+    const set = new Set(known);
+    return open.filter((job) => !set.has(job.id)).length;
+}
+
+export function markJobsSeen(jobs: Job[]) {
+    try {
+        const ids = jobs.filter((job) => job.status !== 'closed').map((job) => job.id).slice(-2000);
+        localStorage.setItem(KNOWN_KEY, JSON.stringify(ids));
+    } catch {
+        /* ignore */
+    }
+}
 
 export function readNotifs(): Notif[] {
     try {
@@ -34,12 +69,11 @@ export function writeNotifs(items: Notif[]) {
 export function useNotifs() {
     return useLocalState<Notif[]>('rezq.notif.v1', []);
 }
+
 export function useNotifPrefs() {
     return useLocalState<NotifPrefs>('rezq.notif.prefs.v1', DEFAULT_PREFS);
 }
 
-// الإشعارات بتتولد من حقيقة واحدة: وظيفة ظهرت في الملف ومكانتش قبل كده.
-// أول مرة بيفتح التطبيق بنسجّل الموجود من غير إشعارات، عشان ما يغرقش في ١٦ إشعار.
 export function seedJobNotifs(jobs: Job[], area: string, prefs: NotifPrefs, add: (items: Notif[]) => void) {
     let seen: string[] = [];
     let firstTime = true;

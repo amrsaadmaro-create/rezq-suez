@@ -1,0 +1,20 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+p.on('pageerror', e=>console.log('ERR', String(e).slice(0,120)));
+const badge = ()=>p.evaluate(()=>({badge:(document.querySelector('.notif-dot')||{}).textContent||null, keys:Object.keys(localStorage).filter(k=>k.startsWith('rezq.jobs'))}));
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,9000));
+console.log('FRESH', JSON.stringify(await badge()));
+// نحاكي وظيفتين جداد: نشيل آخر اتنين من قايمة المعروف
+await p.evaluate(()=>{ const k=JSON.parse(localStorage.getItem('rezq.jobs.known.v1')||'[]'); localStorage.setItem('rezq.jobs.known.v1', JSON.stringify(k.slice(0,-2))); });
+await p.reload({waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,8000));
+console.log('AFTER-NEW', JSON.stringify(await badge()));
+await p.evaluate(()=>{ const b=document.querySelector('.notif-bell'); if(b) b.click(); });
+await new Promise(r=>setTimeout(r,1500));
+console.log('AFTER-CLICK', JSON.stringify(await badge()));
+await p.screenshot({path:'/downloads/rezq/S2-bell-after.png'});
+await b.close();

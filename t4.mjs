@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome-stable', headless:'new', args:['--no-sandbox']});
+const p = await b.newPage();
+await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await p.evaluateOnNewDocument(()=>{ try{ localStorage.setItem('rezq.onboarded.v1','true'); }catch(e){} });
+p.on('pageerror', e=>console.log('ERR', String(e).slice(0,160)));
+await p.goto('http://localhost:4221/', { waitUntil:'domcontentloaded' });
+await new Promise(r=>setTimeout(r,9000));
+console.log('KEYS', JSON.stringify(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('rezq')).reduce((o,k)=>{o[k]=String(localStorage.getItem(k)).slice(0,60);return o;},{}))));
+console.log('BELL', JSON.stringify(await p.evaluate(()=>{const b=document.querySelector('.notif-bell'); return b? b.outerHTML.slice(0,200):'none';})));
+await b.close();

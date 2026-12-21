@@ -14,9 +14,9 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
-import { fetchSheetJobs } from './lookup';
+import { cachedSheetJobs, fetchSheetJobs } from './lookup';
 import { Cv } from './Cv';
 import { JobPage } from './JobPage';
 import { Register } from './Register';
@@ -33,7 +33,7 @@ import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
 import { Menu } from './Menu';
 import { Contact, Faq, Install, Privacy } from './Info';
-import { NotifBell, NotifSettings, NotifSheet, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
+import { NotifBell, NotifSettings, NotifSheet, markJobsSeen, newJobsCount, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
 
 const ALL = 'الكل';
 
@@ -454,6 +454,18 @@ function JobsPage({ home }: { home?: boolean }) {
 
     const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
 
+    // سطر «آخر تحديث» بيقول حقيقة من البيانات نفسها: أحدث وظيفة نزلت إمتى،
+    // ولو بقالها أكتر من يوم بيقول إن مفيش جديد.
+    const lastUpdateLine = useMemo(() => {
+        const newest = numbered.reduce((best, job) => (job.posted > best ? job.posted : best), '');
+        if (!newest) return 'مفيش وظايف متاحة دلوقتي';
+        const job = numbered.find((item) => item.posted === newest);
+        const age = job ? postedAgeDays(job) : 0;
+        const label = job ? job.postedLabel : newest;
+        if (age <= 1) return `آخر وظيفة نزلت: ${label}`;
+        return `آخر وظيفة نزلت: ${label} — مفيش جديد من ${age} يوم`;
+    }, [numbered]);
+
     // الرئيسية: منطقة الشخص من «بياناتي»، ولو مفيش تبقى السويس.
     const myArea = profile.area && (AREA_LIST as readonly string[]).includes(profile.area) ? profile.area : 'السويس';
     const nearby = useMemo(
@@ -657,7 +669,7 @@ function JobsPage({ home }: { home?: boolean }) {
                 </Callout>
             </Group>
 
-            <p className="sj-last-update">آخر تحديث: 20 ديسمبر</p>
+            <p className="sj-last-update">{lastUpdateLine}</p>
         </>
     );
 }
@@ -711,7 +723,6 @@ export function App() {
     const [notifs, setNotifs] = useNotifs();
     const [notifPrefs] = useNotifPrefs();
     const [profileForNotifs] = useProfile();
-    const unread = notifs.filter((item) => !item.read).length;
 
     // إشعار وظيفة جديدة: بيتولد لما ملف الوظايف يظهر فيه رقم جديد مش موجود قبل كده.
     useEffect(() => {
@@ -730,6 +741,7 @@ export function App() {
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     }, [dark]);
     const lastLoadedRef = useRef<Date | null>(null);
+    const [sheetReady, setSheetReady] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [refreshFailed, setRefreshFailed] = useState(false);
     // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
@@ -747,6 +759,17 @@ export function App() {
         }
         return fromData;
     });
+    // الشارة: عدد الوظايف اللي ظهرت بعد آخر مرة فتحت الإشعارات. بتتصفّر لما يفتح.
+    // أول تحميل كامل في الزيارة بيسجّل «الأساس» من غير شارة، وبعده أي وظيفة
+    // جديدة بتتعدّ. كده مفيش رقم ثابت، ومفيش 138 وظيفة «جديدة» لأول مرة.
+    const [unread, setUnread] = useState(0);
+    useEffect(() => {
+        // بنستنى قراية الشيت تخلص، عشان ما نعدّش الـ138 وظيفة كلها «جديدة»
+        // أول ما الصفحة تفتح. newJobsCount بتسجّل الأساس أول مرة لوحدها.
+        if (!sheetReady) return;
+        setUnread(newJobsCount(allJobs));
+    }, [allJobs.length, sheetReady]);
+
     // تحديث الكلام النسبي («من 5 دقايق») من غير ما نعمل ريلود.
     const [, setClockTick] = useState(0);
     useEffect(() => {
@@ -772,6 +795,7 @@ export function App() {
             if (count > 0 || sheetRows !== null) {
                 const now = new Date();
                 setRefreshedAt(now);
+                setSheetReady(true);
                 lastLoadedRef.current = now;
                 setRefreshFailed(false);
                 try {
@@ -795,7 +819,15 @@ export function App() {
     useEffect(() => {
         if (autoLoaded.current) return;
         autoLoaded.current = true;
+        // نسخة مخزنة من آخر قراءة بتظهر فورًا، وبعدها بنقرا الشيت في الخلفية.
+        const cached = cachedSheetJobs();
+        if (cached.length > 0) mergeSheetJobs(cached);
         void refreshNow();
+        // وبنجدد كل ١٠ دقايق طول ما التطبيق مفتوح وقدام المستخدم.
+        const timer = setInterval(() => {
+            if (document.visibilityState === 'visible') void refreshNow();
+        }, 10 * 60 * 1000);
+        return () => clearInterval(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -899,7 +931,7 @@ export function App() {
                 refreshedLabel={refreshedLabel}
                 refreshError={refreshFailed}
                 busy={refreshing}
-                bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); setNotifOpen(true); }} />}
+                bell={<NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); markJobsSeen(allJobs); setUnread(0); setNotifOpen(true); }} />}
             />
             {browser ? (
                 <Callout title={`إنت فاتح التطبيق من متصفح ${browser}`} tone="warning">

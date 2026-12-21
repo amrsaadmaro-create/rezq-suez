@@ -262,6 +262,28 @@ export type SheetJob = {
     category?: string;
 };
 
+// نسخة مخزنة من آخر قراءة ناجحة: بتظهر فورًا عند الفتح، والشيت بيتقرا بعدها
+// في الخلفية. الكاش مش بديل عن الشيت، هو بس عشان الفتح يبقى سريع.
+const SHEET_CACHE = 'rezq.sheetjobs.v1';
+
+export function cachedSheetJobs(): SheetJob[] {
+    try {
+        const raw = window.localStorage.getItem(SHEET_CACHE);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? (list as SheetJob[]) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveSheetCache(rows: SheetJob[]) {
+    try {
+        window.localStorage.setItem(SHEET_CACHE, JSON.stringify(rows));
+    } catch {
+        /* التخزين مقفول */
+    }
+}
+
 export async function fetchSheetJobs(): Promise<SheetJob[] | null> {
     const data = await askServer({ action: 'jobs' });
     if (!data) return null;
@@ -275,5 +297,7 @@ export async function fetchSheetJobs(): Promise<SheetJob[] | null> {
     if (data.empty) {
         console.warn('رزق السوايسة: تاب «وظايف الشركات» موجود بس مفيهوش ولا صف «منشورة» — راجع عمود حالة النشر (N).');
     }
-    return data.jobs as SheetJob[];
+    const rows = data.jobs as SheetJob[];
+    saveSheetCache(rows);
+    return rows;
 }
