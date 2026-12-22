@@ -169,7 +169,7 @@ export function cvProblems(profile: Profile): CvProblem[] {
         problems.push({ field: fieldNames[String(key)] || String(key), message });
     });
     if (!clean(profile.area)) {
-        problems.push({ field: 'السكن', message: 'اختار ساكن فين (السويس أو السخنة أو الأدبية أو رأس سدر أو الأربعين أو عتاقة).' });
+        problems.push({ field: 'السكن', message: 'اختار ساكن فين (السويس أو العين السخنة أو الأدبية أو رأس سدر أو الأربعين أو عتاقة).' });
     }
     if (profile.experience === 'عندي خبرة' && !clean(profile.years)) {
         problems.push({ field: 'سنين الخبرة', message: 'اخترت «عندي خبرة» — اكتب عدد السنين بالأرقام الإنجليزية، مثال: 3.' });
@@ -311,7 +311,7 @@ export type Applications = Record<string, string>;
 
 // سكن قديم اتسجل قبل ما المناطق تتفصل: «عتاقة والأدبية» بقت عتاقة.
 // فيصل والجناين اتشالوا من الفلتر: فيصل جوه السويس، والجناين أقرب حاجة ليها عتاقة.
-const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة', 'فيصل': 'السويس', 'الجناين': 'عتاقة' };
+const OLD_AREAS: Record<string, string> = { 'عتاقة والأدبية': 'عتاقة', 'فيصل': 'السويس', 'الجناين': 'عتاقة', 'السخنة': 'العين السخنة' };
 
 // بروفايل قديم محفوظ على الجهاز (من نسخة قبل ما الحقول الجديدة تتضاف) كان بيرجع
 // ناقص، وأي قراءة لحقل مش موجود كانت بتوقّع الصفحة. بنكمّل الناقص بالافتراضي

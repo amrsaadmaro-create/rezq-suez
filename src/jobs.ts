@@ -1,13 +1,22 @@
 import { useSyncExternalStore } from 'react';
 
 // مناطق السويس اللي التطبيق بيفلتر بيها. الترتيب هنا هو ترتيب ظهورها في الفلتر.
-export const AREA_LIST = ['السويس', 'السخنة', 'الأدبية', 'رأس سدر', 'الأربعين', 'عتاقة', 'فيصل', 'الجناين'] as const;
+export const AREA_LIST = ['السويس', 'العين السخنة', 'الأدبية', 'رأس سدر', 'الأربعين', 'عتاقة', 'فيصل', 'الجناين'] as const;
 
 // وظايف الإعلان مش كاتب مكانها: بتظهر عادي في «الكل» وتحت فلتر لوحده،
 // بدل ما تتشال من التطبيق.
 export const PLACE_UNKNOWN = 'مكان غير مذكور';
 // خيارات فلتر المنطقة: المناطق الحقيقية + اللي مكانه غير مذكور.
 export const AREA_FILTERS: string[] = [...AREA_LIST, PLACE_UNKNOWN];
+
+// اسم المنطقة بقى «العين السخنة». أي صف قديم مكتوب فيه «السخنة» بيتحسب عليها،
+// عشان الوظايف القديمة ما تضيعش والعدد الكلي ما يقلّش.
+export function normalizeArea(value: string): string {
+    const text = String(value || '').trim();
+    if (!text) return PLACE_UNKNOWN;
+    if (/السخنة/.test(text)) return 'العين السخنة';
+    return (AREA_LIST as readonly string[]).includes(text) ? text : PLACE_UNKNOWN;
+}
 
 // مجالات الشغل اللي الشركة بتختار منها وقت النشر، والفلتر بيعرضها كلها
 // حتى اللي مفيهاش وظايف دلوقتي.
@@ -94,7 +103,7 @@ export const jobs: Job[] = [
         id: 'dp-sokhna-accountant',
         title: 'محاسب',
         company: 'موانئ دبي العالمية (DP World)',
-        areas: ['السخنة', 'عتاقة'],
+        areas: ['العين السخنة', 'عتاقة'],
         category: 'محاسبة ومالية',
         salary: 'غير مذكور (قابل للتفاوض)',
         salaryKnown: false,
@@ -523,7 +532,7 @@ export function mapSheetJob(row: any): Job | null {
     // المكان: أي قيمة مش من مناطق السويس بتتحسب «مكان غير مذكور» بدل ما الوظيفة
     // تتشال. الوظيفة نفسها متتحذفش أبدًا بسبب المكان.
     const rawPlace = String(row.place || '').trim();
-    const place = (AREA_LIST as readonly string[]).includes(rawPlace) ? rawPlace : PLACE_UNKNOWN;
+    const place = normalizeArea(rawPlace);
     // تاريخ النشر الحقيقي للإعلان لو موجود، وإلا تاريخ الإضافة.
     const rawDate = String(row.posted || row.date || '');
     // طريقة التقديم بتتقرا من كل خانات الصف: خانة التواصل، الموبايل، الإيميل،

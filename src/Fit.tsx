@@ -2,7 +2,7 @@
 // منطقة)، والتطبيق يرتب الإعلانات بالأقرب لمؤهلاته ويقول سبب الترشيح في سطر.
 import React from 'react';
 import { Caption, ChoiceRow, FileButton, Group, Paragraph, TextField, useLocalState } from './kit';
-import { AREA_LIST, FIELD_LIST, Job, shortSalary } from './jobs';
+import { AREA_LIST, FIELD_LIST, Job, normalizeArea, shortSalary } from './jobs';
 import { EDU_OPTIONS, emptyFit, fitOf, rankJobs, Fit } from './fit';
 import { go } from './nav';
 
@@ -24,6 +24,7 @@ export function useFit(): [Fit, (value: Fit) => void, { ready: boolean; message:
         ...emptyFit,
         ...fit,
         fields: Array.isArray(fit.fields) ? fit.fields : [],
+        area: fit.area ? normalizeArea(fit.area) : '',
         exp: Array.isArray(fit.exp) ? fit.exp : [],
     };
     return [safe, setFit, meta];
