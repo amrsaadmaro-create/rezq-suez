@@ -1,34 +1,33 @@
-// «شغلني»: كارت العامل بيتبني من بيانات الشخص نفسه — بيانات التسجيل اللي في
-// «بياناتي» وبيانات «مناسب ليك» — مش من استمارة تانية. النشر بيبعت البيانات
-// للقسم بعد معاينة واضحة، والإعلان بيتشال بكوده.
+// «شغلني»: الشخص بيكتب بياناته مرة واحدة، بيطلع لنفسه إعلان شخصي، وإعلانه
+// بيظهر تحت «الناس اللي منشورة» وأي حد يقدر يفتح صفحته ويشوف بياناته ويتواصل.
 //
-// الكارت كان بيقرا من «مناسب ليك» بس، فأي حد سجّل بياناته في التسجيل ومافتحش
-// «مناسب ليك» كان كارتّه بيطلع «من غير اسم». دلوقتي الاتنين مصدر واحد للكارت.
+// مفيش سيرفر: بيانات الإعلان بتتحوّل كود جوه اللينك (seeker.ts)، فالصفحة بتفتح
+// عند أي حد. القايمة على الجهاز بتجمع: إعلانك + الإعلانات اللي اتفتحت من لينكات
+// على الجهاز ده + صفوف تاب «شغلني» القديمة لو الخدمة رجعت.
 import React, { useState } from 'react';
-import { Callout, Caption, FileButton, Group, Paragraph } from './kit';
-import { useLocalState } from './kit';
-import { newCode, normalizeCode } from './code';
-import { fetchSeekers, publishSeeker, removeSeeker, SeekerRow } from './lookup';
-import { seekers, Seeker } from './seekers';
-import { useFit } from './Fit';
-import { Fit, yearsWord } from './fit';
-import { toEnglishDigits, useProfile } from './store';
-import { normalizeArea } from './jobs';
-import { go } from './nav';
+import { Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Paragraph, TextField, useLocalState } from './kit';
+import { fetchSeekers, SeekerRow } from './lookup';
 import { InstallCard } from './pwa';
+import { AREA_LIST, FIELD_LIST, normalizeArea } from './jobs';
+import { qualifications, toEnglishDigits, useProfile, waLink } from './store';
+import { useFit } from './Fit';
+import {
+    adLink,
+    cleanPhone,
+    CONTACT_OPTIONS,
+    emptySeekerProfile,
+    encodeAd,
+    missingForAd,
+    newAd,
+    postedLabel,
+    SeekerAd,
+    SeekerProfile,
+} from './seeker';
+import { ButtonLink } from './kit';
+import { go } from './nav';
 
-// كارت العامل بعد ما نكمّل الناقص من بيانات التسجيل.
-type Card = {
-    name: string;
-    phone: string;
-    edu: Fit['edu'];
-    years: string;
-    fields: string[];
-    area: string;
-};
-
-// المؤهل اللي بيتكتب في التسجيل بيتحوّل لخانة المؤهل اللي الكارت بيعرضها.
-const EDU_FROM_QUALIFICATION: Record<string, Fit['edu']> = {
+// المؤهل اللي بيتكتب في التسجيل بيتحوّل لخانة المؤهل في الكارت.
+const EDU_FROM_QUALIFICATION: Record<string, string> = {
     'بكالوريوس': 'مؤهل عالي',
     'ماجستير أو دكتوراه': 'مؤهل عالي',
     'دبلوم فوق المتوسط': 'مؤهل عالي',
@@ -38,7 +37,6 @@ const EDU_FROM_QUALIFICATION: Record<string, Fit['edu']> = {
     'مؤهل آخر': '',
 };
 
-// سنين الخبرة: الرقم اللي اتكتب في التسجيل، وإلا صفر لو حالته «بدون خبرة».
 function yearsFromProfile(experience: string, years: string) {
     const digits = toEnglishDigits(String(years || '')).replace(/[^0-9]/g, '');
     if (digits) return String(Number(digits));
@@ -46,223 +44,284 @@ function yearsFromProfile(experience: string, years: string) {
     return '';
 }
 
-// الكارت: «مناسب ليك» الأول لأنه أحدث وأدق، وبيتكمّل من التسجيل لو فاضي.
-function cardOf(fit: Fit, profile: { name: string; phone: string; qualification: string; experience: string; years: string; specialty: string; area: string }): Card {
-    const phone = toEnglishDigits(fit.phone || profile.phone || '').replace(/[^0-9]/g, '');
-    return {
-        name: String(fit.name || profile.name || '').trim(),
-        phone,
-        edu: fit.edu || (profile.qualification ? EDU_FROM_QUALIFICATION[profile.qualification] || '' : ''),
-        years: fit.years || yearsFromProfile(profile.experience, profile.years),
-        fields: fit.fields.length ? fit.fields : profile.specialty ? [profile.specialty] : [],
-        area: fit.area || (profile.area ? normalizeArea(profile.area) : ''),
-    };
-}
-
-function missingOf(card: Card) {
-    const missing: string[] = [];
-    if (!card.name) missing.push('الاسم');
-    if (!/^01\d{9}$/.test(card.phone)) missing.push('الموبايل');
-    if (!card.edu) missing.push('المؤهل');
-    if (card.fields.length === 0) missing.push('المهنة');
-    return missing;
-}
-
-function SeekerCard({ card }: { card: Card }) {
-    const [showPhone, setShowPhone] = useState(false);
+// كارت مختصر في القايمة: الاسم والمهنة والبيانات الأساسية بس — من غير رقم،
+// وبشارة «طالب شغل» عشان يبان إنه مش إعلان وظيفة.
+export function SeekerAdCard({ ad, onOpen }: { ad: SeekerAd; onOpen: () => void }) {
+    const facts = [ad.p.edu, ad.p.years ? `خبرة ${ad.p.years} سنة` : '', ad.p.area].filter(Boolean) as string[];
     return (
-        <article className="seeker-card">
-            <h3 className="seeker-name">{card.name}</h3>
-            {card.fields.length ? <p className="seeker-role">{card.fields.join(' · ')}</p> : null}
-            {card.edu || card.years || card.area ? (
+        <button type="button" className="seeker-card is-link" onClick={onOpen}>
+            <span className="seeker-badge">طالب شغل</span>
+            <h3 className="seeker-name">{ad.p.name}</h3>
+            {ad.p.role ? <p className="seeker-role">{ad.p.role}</p> : null}
+            {facts.length ? (
                 <div className="seeker-facts">
-                    {card.edu ? <span className="seeker-fact">{card.edu}</span> : null}
-                    {card.years ? <span className="seeker-fact">خبرة {yearsWord(Number(card.years))}</span> : null}
-                    {card.area ? <span className="seeker-fact">{card.area}</span> : null}
+                    {facts.map((item) => <span key={item} className="seeker-fact">{item}</span>)}
                 </div>
             ) : null}
-            {card.phone ? (
-                showPhone ? (
-                    <p className="seeker-phone" dir="ltr">{card.phone}</p>
-                ) : (
-                    <button type="button" className="seeker-reveal" onClick={() => setShowPhone(true)}>اطلب الرقم</button>
-                )
-            ) : null}
-        </article>
+            <span className="seeker-open">افتح صفحة الناشر</span>
+        </button>
     );
 }
 
-export function Seekers() {
-    const [fit, setFit] = useFit();
-    const [profile] = useProfile();
-    const card = cardOf(fit, profile);
-    const missing = missingOf(card);
-    const [storedCode, setStoredCode] = useLocalState<string>('rezq.seekcode.v1', '');
-    // إعلاناتي المنشورة محليًا: بتظهر في القايمة على طول، وبتتشال لما أشيلها.
-    const [mine, setMine] = useLocalState<Seeker[]>('rezq.seeklist.v1', []);
-    // القايمة بتيجي من الشيت (تاب «شغلني») عشان تبان لكل الناس، والمحلي احتياطي.
-    const [list, setList] = useState<SeekerRow[]>([]);
-    const [loaded, setLoaded] = useState(false);
+// كل إعلانات «شغلني» اللي على الجهاز: إعلاني المنشور + اللي اتفتح من لينكات
+// + صفوف تاب «شغلني» القديمة لو الخدمة رجعت. الأحدث الأول.
+export function useSeekerAds(): SeekerAd[] {
+    const [ad] = useLocalState<SeekerAd | null>('rezq.seekerad.v1', null);
+    const [seen] = useLocalState<SeekerAd[]>('rezq.seekerads.v1', []);
+    const [sheetRows, setSheetRows] = useState<SeekerRow[]>([]);
     React.useEffect(() => {
         let alive = true;
         void fetchSeekers().then((rows) => {
-            if (!alive) return;
-            if (rows) setList(rows);
-            setLoaded(true);
+            if (alive && rows) setSheetRows(rows);
         });
         return () => {
             alive = false;
         };
     }, []);
-    const [published, setPublished] = useLocalState<boolean>('rezq.seekpub.v1', false);
-    const [preview, setPreview] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-    const [note, setNote] = useState('');
+    const published = ad && ad.status === 'published' ? ad : null;
+    const fromSheet: SeekerAd[] = sheetRows.map((row) => ({
+        id: row.code,
+        at: row.at,
+        status: 'published' as const,
+        p: {
+            ...emptySeekerProfile,
+            name: row.name,
+            phone: cleanPhone(row.phone),
+            role: row.role,
+            edu: row.edu,
+            years: row.years,
+            area: row.area,
+            contact: 'show' as const,
+        },
+    }));
+    return [published, ...seen.filter((item) => item.id !== (ad ? ad.id : '')), ...fromSheet]
+        .filter((item): item is SeekerAd => Boolean(item) && Boolean(String(item!.p.name || '').trim()))
+        .filter((item, index, arr) => arr.findIndex((other) => other.id === item.id) === index)
+        .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
 
-    // القايمة اللي بتتعرض: الشيت + اللي منشور محليًا، من غير تكرار لنفس الكود،
-    // ومن غير أي كارت من غير اسم: الكارت من غير اسم مش بيتعرض للناس خالص.
-    const fromSheet = list.map((row) => ({ id: row.code, name: row.name, specialty: row.role, years: row.years, area: row.area, phone: row.phone, code: row.code, at: row.at }));
-    const allSeekers = [...fromSheet, ...mine, ...seekers]
-        .filter((item, index, arr) => arr.findIndex((other) => other.code === item.code) === index)
-        .filter((item) => String(item.name || '').trim().length > 0);
+export function openSeekerAd(target: SeekerAd) {
+    window.location.hash = '#/seeker/' + encodeURIComponent(encodeAd(target));
+}
 
-    async function publish() {
-        setBusy(true);
-        setError('');
-        const code = newCode();
-        const at = new Date();
-        const ok = await publishSeeker({
-            code,
-            name: card.name,
-            role: card.fields.join('، '),
-            edu: card.edu,
-            years: card.years || 'غير مذكور',
-            area: card.area || 'غير مذكور',
-            phone: card.phone,
-            at: at.toISOString(),
-        });
-        setBusy(false);
-        if (!ok) {
-            setError('الإرسال ماحصلش، جرّب تاني. إعلانك مش اتنشر.');
-            return;
-        }
-        void fetchSeekers().then((rows) => { if (rows) setList(rows); });
-        setStoredCode(code);
-        setPublished(true);
-        setPreview(false);
-        setMine([
-            ...mine,
-            {
-                id: code,
-                name: card.name,
-                specialty: card.fields.join('، '),
-                years: card.years,
-                area: card.area,
-                phone: card.phone,
-                code,
-                at: at.toISOString(),
-            },
-        ]);
-        setNote('إعلانك اتنشر. احتفظ بالكود ده عشان تشيله في أي وقت.');
+// قايمة «بيدوّروا على شغل»: نفس الكروت، بتتستخدم في «شغلني» وفي تبويب الوظايف.
+export function SeekersList({ limit, empty }: { limit?: number; empty?: string }) {
+    const list = useSeekerAds();
+    const shown = limit ? list.slice(0, limit) : list;
+    if (shown.length === 0) return <p className="seeker-empty">{empty || 'لسه محدش أظهر إعلانه. أول واحد يظهر هنا.'}</p>;
+    return (
+        <div className="seeker-list">
+            {shown.map((item) => (
+                <SeekerAdCard key={item.id} ad={item} onOpen={() => openSeekerAd(item)} />
+            ))}
+        </div>
+    );
+}
+
+export function Seekers() {
+    const [fit] = useFit();
+    const [profile] = useProfile();
+    const [card, setCard, cardMeta] = useLocalState<SeekerProfile>('rezq.seekerprofile.v1', emptySeekerProfile);
+    const [ad, setAd] = useLocalState<SeekerAd | null>('rezq.seekerad.v1', null);
+    const [seen, setSeen] = useLocalState<SeekerAd[]>('rezq.seekerads.v1', []);
+    const [editing, setEditing] = useState(false);
+    const seeded = React.useRef(false);
+
+    // أول مرة: بنملا الكارت من بيانات التسجيل و«مناسب ليك» بدل ما نطلبها تاني.
+    React.useEffect(() => {
+        if (!cardMeta.ready || seeded.current) return;
+        seeded.current = true;
+        if (String(card.name || '').trim()) return;
+        const seed: SeekerProfile = {
+            ...card,
+            name: String(fit.name || profile.name || '').trim(),
+            phone: cleanPhone(fit.phone || profile.phone || ''),
+            edu: fit.edu || (profile.qualification ? EDU_FROM_QUALIFICATION[profile.qualification] || '' : ''),
+            years: fit.years || yearsFromProfile(profile.experience, profile.years),
+            field: fit.fields[0] || profile.specialty || '',
+            area: fit.area || (profile.area ? normalizeArea(profile.area) : ''),
+            skills: String(profile.skills || ''),
+            salary: String(profile.salary || ''),
+            contact: card.contact || 'show',
+        };
+        if (seed.name || seed.phone) setCard(seed);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cardMeta.ready]);
+
+    const missing = missingForAd(card);
+    const published = ad && ad.status === 'published' ? ad : null;
+    const myCode = published ? encodeAd(published) : '';
+
+    function update<K extends keyof SeekerProfile>(key: K, value: SeekerProfile[K]) {
+        setCard({ ...card, [key]: value });
     }
 
-    async function remove() {
-        setBusy(true);
-        setError('');
-        const ok = await removeSeeker(normalizeCode(storedCode));
-        setBusy(false);
-        if (!ok) {
-            setError('الإرسال ماحصلش، جرّب تاني. إعلانك لسه منشور.');
+    function publish() {
+        if (missing.length) {
+            setEditing(true);
             return;
         }
-        void fetchSeekers().then((rows) => { if (rows) setList(rows); });
-        setPublished(false);
-        setMine(mine.filter((item) => normalizeCode(item.code) !== normalizeCode(storedCode)));
-        setStoredCode('');
-        setNote('إعلانك اتشال.');
+        const next = newAd(card);
+        setAd(next);
+        setSeen([next, ...seen.filter((item) => item.id !== next.id)].slice(0, 50));
+        setEditing(false);
     }
 
-    // «كمّل بياناتك» بيفتح شاشة البيانات نفسها (الاسم والموبايل والمؤهل والمجال)،
-    // مش بيقعد مكانه من غير ما يعمل حاجة.
-    function complete() {
-        setFit({ ...fit, done: false });
-        go('/fit');
+    function pause() {
+        if (!ad) return;
+        setAd({ ...ad, status: 'paused' });
     }
 
     return (
         <>
             <Group label="شغلني" heading>
-                <Paragraph>ده كارتك اللي المعلن هيشوفه. مبني على بياناتك المسجلة، وبتقدر تعدّلها في أي وقت.</Paragraph>
+                <ChoiceRow
+                    label="نوع الإعلان"
+                    options={[{ value: 'seeker', label: 'أنا طالب شغل' }, { value: 'employer', label: 'أنا معلن عن وظيفة' }]}
+                    value="seeker"
+                    onChange={(value) => { if (value === 'employer') go('/employer'); }}
+                    twoColumns
+                />
+                <Paragraph>اكتب بياناتك مرة واحدة، وأظهر إعلانك. أي معلن يفتح صفحتك يشوف بياناتك ويتواصل معاك.</Paragraph>
 
-                {missing.length ? (
-                    <div className="seeker-fix-card">
-                        <b>بياناتك ناقصة: {missing.join('، ')}</b>
-                        <p>الكارت مش هيظهر للمعلنين غير لما تكمل اللي ناقص. الاسم والموبايل والمؤهل والمهنة هما اللي بيبانوا في الكارت.</p>
-                        <FileButton variant="primary" compact onClick={complete}>كمّل بياناتك</FileButton>
-                    </div>
-                ) : (
-                    <SeekerCard card={card} />
-                )}
+                {!editing ? (
+                    <>
+                        <div className="seeker-status">
+                            <span className={published ? 'seeker-pill is-on' : 'seeker-pill'}>
+                                {published ? 'إعلانك منشور' : ad ? 'إعلانك موقوف' : 'لسه مظهرتش إعلانك'}
+                            </span>
+                            {ad ? <Caption>آخر تحديث {postedLabel(ad.at)}</Caption> : null}
+                        </div>
 
-                {missing.length ? null : published ? (
-                    <div className="seeker-published">
-                        <p className="seeker-code">
-                            كود إعلانك: <b dir="ltr">{storedCode}</b>
-                        </p>
-                        <FileButton variant="secondary" compact onClick={() => { void remove(); }} disabled={busy}>
-                            اشيل إعلاني
-                        </FileButton>
-                    </div>
-                ) : preview ? (
-                    <div className="seeker-preview">
-                        <Callout title="كده إعلانك هيظهر للناس" tone="warning">
-                            رقم موبايلك هيظهر للمعلنين اللي بيدوروا على عمال. لو مش عايز رقمك يبان، مترضش.
-                        </Callout>
+                        {missing.length ? (
+                            <div className="seeker-fix-card">
+                                <b>ناقص: {missing.join('، ')}</b>
+                                <p>مينفعش ننشر كارت ناقص. كمّل الحقول دي الأول.</p>
+                                <FileButton variant="primary" compact onClick={() => setEditing(true)}>كمّل بياناتك</FileButton>
+                            </div>
+                        ) : (
+                            <div className="seeker-card">
+                                <h3 className="seeker-name">{card.name}</h3>
+                                {card.role ? <p className="seeker-role">{card.role}</p> : null}
+                                <div className="seeker-facts">
+                                    {card.edu ? <span className="seeker-fact">{card.edu}</span> : null}
+                                    {card.years ? <span className="seeker-fact">خبرة {card.years} سنة</span> : null}
+                                    {card.area ? <span className="seeker-fact">{card.area}</span> : null}
+                                    {card.salary.trim() ? <span className="seeker-fact">مطلوب {card.salary.trim()}</span> : null}
+                                </div>
+                                {card.bio.trim() ? <p className="seeker-page-bio">{card.bio.trim()}</p> : null}
+                            </div>
+                        )}
+
                         <div className="sj-actions">
-                            <FileButton variant="primary" compact onClick={() => { void publish(); }} disabled={busy}>
-                                {busy ? 'بننشر…' : 'انشر إعلاني'}
-                            </FileButton>
-                            <FileButton variant="ghost" compact onClick={() => setPreview(false)}>رجوع</FileButton>
+                            {missing.length ? null : published ? (
+                                <>
+                                    <FileButton variant="secondary" compact onClick={pause}>وقّف الإعلان</FileButton>
+                                    <FileButton variant="secondary" compact onClick={() => openSeekerAd(published)}>شوف صفحتك</FileButton>
+                                </>
+                            ) : (
+                                <FileButton variant="primary" compact onClick={publish}>
+                                    {ad ? 'انشر تاني' : 'أظهر إعلانك'}
+                                </FileButton>
+                            )}
+                            <FileButton variant="secondary" compact onClick={() => setEditing(true)}>عدّل بياناتك</FileButton>
+                        </div>
+
+                        {published ? (
+                            <div className="seeker-share">
+                                <b>لينك إعلانك — ابعته لأي حد</b>
+                                <Caption>لما تعدّل بياناتك، اللينك بيتغيّر — انسخه تاني.</Caption>
+                                <div className="sj-actions">
+                                    <CopyButton text={adLink(myCode)} label="انسخ لينك الإعلان" />
+                                    <ButtonLink href={`https://wa.me/?text=${encodeURIComponent(`إعلاني على رزق السوايسة — شغلني\n${adLink(myCode)}`)}`} variant="secondary" compact>واتساب</ButtonLink>
+                                    <ButtonLink href={`https://t.me/share/url?url=${encodeURIComponent(adLink(myCode))}&text=${encodeURIComponent('إعلاني على رزق السوايسة — شغلني')}`} variant="secondary" compact>تليجرام</ButtonLink>
+                                </div>
+                            </div>
+                        ) : null}
+                    </>
+                ) : (
+                    <div className="seeker-form">
+                        <TextField label="الاسم" value={card.name} onChange={(value) => update('name', String(value))} />
+                        <TextField
+                            label="رقم الموبايل"
+                            value={card.phone}
+                            inputMode="numeric"
+                            onChange={(value) => update('phone', cleanPhone(toEnglishDigits(String(value))))}
+                        />
+                        <Caption>أرقام إنجليزية بس، ويبدأ بـ01. الرقم مش بيظهر في القايمة.</Caption>
+                        <TextField label="المهنة" value={card.role} onChange={(value) => update('role', String(value))} />
+                        <ChoiceRow
+                            label="المؤهل"
+                            options={qualifications.map((value) => ({ value, label: value }))}
+                            value={card.edu}
+                            onChange={(value) => update('edu', value)}
+                            twoColumns
+                        />
+                        <TextField
+                            label="سنين الخبرة"
+                            value={card.years}
+                            inputMode="numeric"
+                            onChange={(value) => update('years', toEnglishDigits(String(value)).replace(/[^0-9]/g, '').slice(0, 2))}
+                        />
+                        <ChoiceRow
+                            label="المجال"
+                            options={FIELD_LIST.map((value) => ({ value, label: value }))}
+                            value={card.field}
+                            onChange={(value) => update('field', value)}
+                            twoColumns
+                        />
+                        <ChoiceRow
+                            label="المنطقة / السكن"
+                            options={[...AREA_LIST].map((value) => ({ value, label: value }))}
+                            value={card.area}
+                            onChange={(value) => update('area', value)}
+                            twoColumns
+                        />
+                        <TextField label="الراتب المطلوب (اختياري)" value={card.salary} onChange={(value) => update('salary', String(value))} />
+                        <TextField label="مهارات (افصل بينها بفاصلة)" value={card.skills} onChange={(value) => update('skills', String(value))} />
+                        <div className="sj-field">
+                            <span className="sj-label">نبذة قصيرة</span>
+                            <textarea
+                                className="sj-textarea"
+                                rows={4}
+                                maxLength={400}
+                                value={card.bio}
+                                onChange={(event) => update('bio', event.target.value)}
+                                placeholder="اكتب سطرين عن شغلك وخبرتك."
+                            />
+                        </div>
+                        <ChoiceRow
+                            label="طريقة التواصل"
+                            options={CONTACT_OPTIONS.map((item) => ({ value: item.value, label: item.label }))}
+                            value={card.contact}
+                            onChange={(value) => update('contact', value as SeekerProfile['contact'])}
+                        />
+                        {card.contact === 'hide' ? (
+                            <Callout title="الرقم مش هيبقى في الإعلان" tone="warning">
+                                لو اخترت «مخفي»، رقمك بيتشال من بيانات الإعلان خالص، والناس مش هتلاقي طريقة تتواصل بيها معاك.
+                            </Callout>
+                        ) : null}
+                        <div className="sj-actions">
+                            <FileButton variant="primary" compact onClick={() => setEditing(false)}>تمام، احفظ</FileButton>
+                            {missing.length ? <Caption>ناقص: {missing.join('، ')}</Caption> : null}
                         </div>
                     </div>
-                ) : (
-                    <div className="sj-actions">
-                        <FileButton
-                            variant="primary"
-                            onClick={() => setPreview(true)}
-                        >
-                            انشر نفسك
-                        </FileButton>
-                    </div>
                 )}
 
-                {error ? <p className="sj-empty-red">{error}</p> : null}
-                {note ? <Caption>{note}</Caption> : null}
+                {published ? (
+                    <Caption>
+                        صفحتك: <span dir="ltr">{adLink(myCode).slice(0, 60)}…</span>
+                    </Caption>
+                ) : null}
             </Group>
 
             <Group label="ثبّت التطبيق" heading>
                 <InstallCard />
             </Group>
 
-            <Group label="الناس اللي منشورة" heading>
-                {allSeekers.length === 0 ? (
-                    <p className="seeker-empty">{loaded ? 'لسه محدش نشر نفسه. أول واحد تنشره يظهر هنا.' : 'بنحمّل…'}</p>
-                ) : (
-                    <div className="seeker-list">
-                        {allSeekers.map((item) => (
-                            <article className="seeker-card" key={item.id}>
-                                <h3 className="seeker-name">{item.name}</h3>
-                                {String(item.specialty || '').trim() ? <p className="seeker-role">{item.specialty}</p> : null}
-                                <div className="seeker-facts">
-                                    <span className="seeker-fact">خبرة {item.years || 'غير مذكورة'}</span>
-                                    {String(item.area || '').trim() ? <span className="seeker-fact">{item.area}</span> : null}
-                                </div>
-                                <p className="seeker-phone" dir="ltr">{item.phone}</p>
-                            </article>
-                        ))}
-                    </div>
-                )}
+            <Group label="بيدوّروا على شغل" heading>
+                <SeekersList />
+                <Caption>الإعلانات بتظهر هنا من الجهاز ده ومن اللينكات اللي بتتفتح عليه. مفيش سيرفر بيجمعها.</Caption>
             </Group>
         </>
     );

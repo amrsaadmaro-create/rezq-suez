@@ -29,7 +29,8 @@ import { Register } from './Register';
 import { Follow } from './Follow';
 import { Complaint } from './Complaint';
 import { Rating } from './Rating';
-import { Seekers } from './Seekers';
+import { Seekers, SeekersList } from './Seekers';
+import { SeekerPage } from './SeekerPage';
 import { Employer } from './Employer';
 import { canSuggest, channelFor, foldArabic, mailLink, rankJobs as rankJobsByProfile, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
@@ -450,6 +451,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     const [salaryOnly, setSalaryOnly] = useState(ALL);
     // فلتر «المناسب ليّا»: بيعتمد على المؤهلات اللي المستخدم كتبها في شاشة «مناسب ليك».
     const [fitOnly, setFitOnly] = useState(ALL);
+    // تبويب «وظايف / بيدوّروا على شغل»: نفس الصفحة بتعرض النوعين.
+    const [browse, setBrowse] = useState<'jobs' | 'seekers'>('jobs');
     // تبويب قسم «الوظايف المتاحة» في الرئيسية: بالمناطق ولا بالمجالات.
     const [availTab, setAvailTab] = useState<'area' | 'category'>('area');
     const [fitProfile] = useFit();
@@ -618,6 +621,23 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         setSalaryOnly(ALL);
     }
 
+    // تبويب «بيدوّروا على شغل»: نفس صفحة الوظايف بس بتعرض الناس اللي بتدوّر على شغل.
+    if (!home && browse === 'seekers') {
+        return (
+            <>
+                <Group label="إيه اللي بتدوّر عليه؟" heading>
+                    <div className="browse-toggle">
+                        <button type="button" className="browse-btn" onClick={() => setBrowse('jobs')}>وظايف</button>
+                        <button type="button" className="browse-btn is-on" onClick={() => setBrowse('seekers')}>بيدوّروا على شغل</button>
+                    </div>
+                </Group>
+                <Group label="بيدوّروا على شغل" heading>
+                    <SeekersList />
+                </Group>
+            </>
+        );
+    }
+
     // صفحة الوظيفة بعد كل الـhooks: أي return قبل hook بيخلّي ترتيب الـhooks
     // يتغيّر، والصفحة كانت بتقع فاضية لما حد يفتح وظيفة.
     if (openJob) {
@@ -744,6 +764,11 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                         <button type="button" className="btn-outline-wide" onClick={() => go('/jobs')}>شوف كل الوظايف</button>
                     </Group>
 
+                    <Group label="بيدوّروا على شغل" heading>
+                        <SeekersList limit={3} empty="لسه محدش أظهر إعلانه. تقدر تكون أول واحد." />
+                        <button type="button" className="btn-outline-wide" onClick={() => { setBrowse('seekers'); go('/jobs'); }}>شوف كل اللي بيدوّروا على شغل</button>
+                    </Group>
+
                     <button type="button" className="promo-card" onClick={() => go('/seekers')}>
                         <span className="promo-title">اعرض نفسك على الشركات</span>
                         <span className="promo-sub">شغلني — بياناتك ومهنتك وخبرتك في كارت واحد</span>
@@ -751,6 +776,10 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                 </>
             ) : (
             <Group label="الفلترة" heading>
+                <div className="browse-toggle">
+                    <button type="button" className="browse-btn is-on" onClick={() => setBrowse('jobs')}>وظايف</button>
+                    <button type="button" className="browse-btn" onClick={() => setBrowse('seekers')}>بيدوّروا على شغل</button>
+                </div>
                 <div className="sj-filter">
                     <TextField label="ابحث بالمجال أو بالوظيفة" value={query} onChange={setQuery} />
                     {matchedFields.length > 0 ? (
@@ -918,6 +947,13 @@ function MadeBy() {
     );
 }
 
+// صفحة الناشر (#/seeker/<code>): بتتقرا من الهاش على مستوى التطبيق كله، عشان
+// اللينك يفتح من أي تبويب ومن أي حد، مش بس من صفحة الوظايف.
+function seekerCodeFromHash() {
+    const match = String(window.location.hash || '').match(/^#\/seeker\/(.+)$/);
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
 export function App() {
     const allJobs = useJobs();
     const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
@@ -937,6 +973,27 @@ export function App() {
     }, [allJobs.length, notifPrefs.newJobs, notifPrefs.areaJobs]);
     // التحديث بيسحب آخر قايمة الوظايف من غير ما يقفل التطبيق، وبيقول آخر مرة اتحدّثت امتى.
     const [menuOpen, setMenuOpen] = useState(false);
+    const [seekerCode, setSeekerCode] = useState<string | null>(() => seekerCodeFromHash());
+    useEffect(() => {
+        function onHash() {
+            setSeekerCode(seekerCodeFromHash());
+        }
+        window.addEventListener('hashchange', onHash);
+        window.addEventListener('popstate', onHash);
+        return () => {
+            window.removeEventListener('hashchange', onHash);
+            window.removeEventListener('popstate', onHash);
+        };
+    }, []);
+    function closeSeekerPage() {
+        setSeekerCode(null);
+        try {
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        } catch {
+            /* ignore */
+        }
+        go('/seekers');
+    }
     const [notifOpen, setNotifOpen] = useState(false);
     const [info, setInfo] = useState<{ title: string; body: string } | null>(null);
     const [dark, setDark] = useLocalState<boolean>('rezq.dark.v1', false);
@@ -1185,6 +1242,18 @@ export function App() {
             window.removeEventListener(NAV_EVENT, onNavigate);
         };
     }, []);
+
+    // صفحة الناشر: ليها لينك لوحدها (#/seeker/<code>) وبتفتح عند أي حد.
+    if (seekerCode) {
+        return (
+            <FileCard lang="ar" dir="rtl">
+                <ErrorBoundary title="صفحة الناشر دي حصلت فيها مشكلة" fallback={<BackBar onBack={closeSeekerPage} />}>
+                    <SeekerPage code={seekerCode} onBack={closeSeekerPage} />
+                </ErrorBoundary>
+                <MadeBy />
+            </FileCard>
+        );
+    }
 
     return (
         <FileCard lang="ar" dir="rtl">

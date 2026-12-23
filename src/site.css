@@ -1336,3 +1336,27 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 @media (min-width: 900px) {
     #root { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 }
+
+/* ===== شغلني: إعلان شخصي وصفحة الناشر ===== */
+.seeker-status { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; flex-wrap: wrap; }
+.seeker-pill { font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 5px 12px; background: #f1f4f8; color: #41505f; }
+.seeker-pill.is-on { background: #E7F3E9; color: #1F5B2B; }
+.seeker-card.is-link { display: block; width: 100%; text-align: start; font: inherit; cursor: pointer; }
+.seeker-card.is-link:hover { border-color: var(--rzq-navy); }
+.seeker-open { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 800; color: var(--rzq-blue); }
+.seeker-form { display: grid; gap: 12px; }
+.seeker-page { background: #fff; border: 1px solid var(--rzq-line); border-radius: 16px; padding: 16px; }
+.seeker-page-name { font-size: 21px; line-height: 29px; font-weight: 800; color: var(--rzq-navy); margin: 0 0 4px; }
+.seeker-page-role { font-size: 15px; color: #56657a; margin: 0 0 10px; }
+.seeker-page-bio { font-size: 14px; line-height: 23px; color: #41505f; margin: 10px 0 0; }
+.seeker-skills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.seeker-skill { font-size: 12.5px; background: #EAF1FA; color: #1B4C7E; border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+.seeker-contact, .seeker-share { background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 14px; margin: 12px 0 0; }
+.seeker-contact b, .seeker-share b { display: block; font-size: 15px; color: var(--rzq-navy); margin-bottom: 6px; }
+.seeker-contact p, .seeker-share p { font-size: 13px; color: #56657a; margin: 0 0 10px; line-height: 21px; }
+
+/* شارة «طالب شغل» وتبويب «وظايف / بيدوّروا على شغل» */
+.seeker-badge { display: inline-block; font-size: 11.5px; font-weight: 800; color: #1B4C7E; background: #EAF1FA; border: 1px solid #CFE0F2; border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+.browse-toggle { display: flex; gap: 8px; margin: 0 0 12px; }
+.browse-btn { flex: 1 1 0; min-height: 42px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+.browse-btn.is-on { background: var(--rzq-navy); color: #fff; border-color: var(--rzq-navy); }
