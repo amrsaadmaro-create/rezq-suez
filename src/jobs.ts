@@ -602,8 +602,20 @@ export function previewSheetJobs(rows: any[]): number {
     return fresh;
 }
 
-export function mergeSheetJobs(rows: any[]): number {
-    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
-    if (mapped.length > 0) publish(mergeJobs(current, mapped));
+// الوظايف اللي جاية من الملف/الشيت هي الحقيقة: كل قراءة بتستبدل اللي جاي من
+// نفس المصدر قبل كده، مش بتضيف عليه. كده الوظيفة اللي بتتشال من الشيت أو تعدّي
+// ٣٠ يوم بتختفي من التطبيق فعلًا، حتى على جهاز كان شايفها قبل كده.
+// اللي مش جاي من المصدر ده (الوظايف المكتوبة في الكود، والمعتمدة في
+// approved-jobs.json) بيفضل زي ما هو.
+let sheetJobIds = new Set<string>();
+
+export function replaceSheetJobs(rows: any[]): number {
+    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job) && !isExpired(job));
+    if (mapped.length === 0) return 0;
+    const fresh = new Map<string, Job>();
+    for (const job of mapped) fresh.set(job.id, job);
+    const kept = current.filter((job) => !sheetJobIds.has(job.id));
+    sheetJobIds = new Set(fresh.keys());
+    publish(mergeJobs(kept, Array.from(fresh.values())));
     return mapped.length;
 }

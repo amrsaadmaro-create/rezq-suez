@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, mergeSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -986,7 +986,7 @@ export function App() {
         try {
             // التحديث بيقرأ حاجتين: ملف الوظايف المنشور، ووظايف الشركات المنشورة من الشيت.
             const [fileCount, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
-            const sheetCount = sheetRows ? mergeSheetJobs(sheetRows) : 0;
+            const sheetCount = sheetRows ? replaceSheetJobs(sheetRows) : 0;
             const count = fileCount + sheetCount;
             // لو قراية الشيت نفسها فشلت (تاب مش موجود أو الخدمة واقعة) بنقول إن
             // التحديث فشل، حتى لو ملف الوظايف القديم نزل — عشان محدش يفتكر إن
@@ -1057,11 +1057,11 @@ export function App() {
         autoLoaded.current = true;
         // نسخة مخزنة من آخر قراءة بتظهر فورًا، وبعدها بنقرا الشيت في الخلفية.
         const cached = cachedSheetJobs();
-        if (cached.length > 0) mergeSheetJobs(cached);
+        if (cached.length > 0) replaceSheetJobs(cached);
         // الملف الثابت بيتنزّل مضغوط وبسرعة، وبعد ما يظهر بنقرا الشيت في الخلفية.
         void fetchStaticJobs().then((rows) => {
             if (rows && rows.length > 0) {
-                mergeSheetJobs(rows);
+                replaceSheetJobs(rows);
                 setSheetReady(true);
             } else {
                 // محاولة تانية بعد شوية: أول فتح بعد نشر جديد ساعات بياخد وقت
@@ -1069,7 +1069,7 @@ export function App() {
                 window.setTimeout(() => {
                     void fetchStaticJobs().then((again) => {
                         if (again && again.length > 0) {
-                            mergeSheetJobs(again);
+                            replaceSheetJobs(again);
                             setSheetReady(true);
                         }
                     });
@@ -1281,7 +1281,7 @@ export function App() {
                         type="button"
                         className="new-build-btn"
                         onClick={() => {
-                            mergeSheetJobs(pendingJobs);
+                            replaceSheetJobs(pendingJobs);
                             setPendingJobs(null);
                             setPendingCount(0);
                         }}
