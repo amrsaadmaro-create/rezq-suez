@@ -1302,6 +1302,23 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .seeker-code { margin: 0; font-size: 13px; color: var(--rzq-navy); }
 .seeker-list { display: grid; gap: 10px; }
 
+/* كارت «بياناتك ناقصة»: بياخد مكان الكارت لحد ما البيانات تكتمل. */
+.seeker-fix-card { background: #FFF6DE; border: 1px solid #EBD49A; color: #6B4E0F; border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; }
+.seeker-fix-card b { display: block; font-size: 14.5px; color: #5E440A; margin-bottom: 4px; }
+.seeker-fix-card p { font-size: 13px; line-height: 21px; margin: 0 0 10px; }
+
+/* كارت تثبيت التطبيق (PWA) */
+.install-card { background: #fff; border: 1px solid var(--rzq-line); border-radius: 14px; padding: 14px; }
+.install-card b { display: block; font-size: 15px; color: var(--rzq-navy); margin-bottom: 4px; }
+.install-card p { font-size: 13px; line-height: 21px; color: #56657a; margin: 0 0 10px; }
+.install-card.is-done { background: #EEF7EE; border-color: #CBE3CB; }
+.install-card.is-done b { color: #1F5B2B; }
+.install-card.is-done p { margin: 0; color: #2F6B3B; }
+.install-steps p { font-size: 13px; line-height: 21px; color: #41505f; margin: 0 0 6px; }
+.install-ok { color: #1F5B2B; font-weight: 700; margin: 0; }
+/* زرار «ثبّت» في الهيدر: صغير ومش بيكسر السطر على ٣٦٠. */
+.home-head .file-button { flex: 0 0 auto; }
+
 /* ===== شاشة اللابتوب الكبيرة (1920) =====
    الفورم مش بيتفرد على العرض كله، والشيبس ٦ في السطر بالكتير، وسطور النص
    متطولش أكتر من ٩٠٠px، ومفيش حاجة بتقع تحت التاب بار. */

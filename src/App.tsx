@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BUILD, checkBuild, reloadNow } from './build';
-import { eduBucketOf, fitOf, rankJobs } from './fit';
+import { eduBucketOf, fitOf, rankJobs as rankJobsByFit } from './fit';
 import { FitScreen, useFit } from './Fit';
 import {
     BackBar,
@@ -31,13 +31,14 @@ import { Complaint } from './Complaint';
 import { Rating } from './Rating';
 import { Seekers } from './Seekers';
 import { Employer } from './Employer';
-import { canSuggest, channelFor, foldArabic, mailLink, useApplications, useProfile, verificationAgeDays } from './store';
+import { canSuggest, channelFor, foldArabic, mailLink, rankJobs as rankJobsByProfile, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
 import { ErrorBoundary } from './ErrorBoundary';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
+import { InstallButton } from './pwa';
 import { Menu } from './Menu';
 import { Contact, Faq, Install, Privacy } from './Info';
 import { NotifBell, NotifSettings, NotifSheet, markJobsSeen, newJobsCount, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
@@ -457,7 +458,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         if (onJobView) onJobView(!!openJob);
     }, [openJob, onJobView]);
     const suggestions = useMemo(
-        () => (canSuggest(profile) ? rankJobs(profile, apps, { limit: 5 }) : []),
+        () => (canSuggest(profile) ? rankJobsByProfile(profile, apps, { limit: 5 }) : []),
         [profile, apps],
     );
 
@@ -669,7 +670,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     {fitProfile.done ? (
                         <Group label="مناسب ليك" heading>
                             <div className="fit-strip">
-                                {rankJobs(allJobs.filter((job) => job.status !== 'closed'), fitProfile)
+                                {rankJobsByFit(allJobs.filter((job) => job.status !== 'closed'), fitProfile)
                                     .filter((item) => item.fit.matched)
                                     .slice(0, 3)
                                     .map(({ job, fit: result }) => (
@@ -1200,6 +1201,7 @@ export function App() {
                     <h1 className="home-title">رزق السوايسة</h1>
                     <p className="home-sub">{shownCount === null ? liveTotal : shownCount} وظيفة · {refreshedLabel}</p>
                 </div>
+                <InstallButton label="ثبّت" variant="secondary" />
                 <NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); markJobsSeen(allJobs); setUnread(0); setNotifOpen(true); }} />
             </header>
             )}

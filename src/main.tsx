@@ -4,9 +4,13 @@ import { FileRouter } from './kit';
 import { App } from './App';
 import { loadApprovedJobs } from './jobs';
 import { ErrorBoundary } from './ErrorBoundary';
+import { watchInstallPrompt } from './pwa';
 import './style.css';
 import './kit.css';
 import './site.css';
+
+// لازم يتسجل قبل رسم التطبيق: حدث التثبيت بييجي من المتصفح بدري.
+watchInstallPrompt();
 
 createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
