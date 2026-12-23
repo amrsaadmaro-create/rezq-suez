@@ -87,13 +87,16 @@ body { font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; c
 .file-refresh-btn:disabled { opacity: 0.6; cursor: default; }
 .file-refresh-when { color: rgba(255, 255, 255, 0.75); font-size: 12px; }
 
-/* الوظايف كروت في شبكة: اتنين في الصف على الموبايل، وبنسّيب مساحة كفاية
-   للكلام والزراير عشان ما يتقطعش ولا يتداخل، واللمس يبقى مرتاح. */
+/* الوظايف كروت في شبكة: كارت واحد بعرض الشاشة على الموبايل (عشان العنوان
+   الإنجليزي ما يبقاش مشوّش)، واتنين في الصف من ٦٠٠ بكسل وطالع. */
 .sj-list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     align-items: start;
+}
+@media (min-width: 600px) {
+    .sj-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .sj-list .sj-card {
     padding: 12px;

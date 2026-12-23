@@ -1144,19 +1144,8 @@ export function App() {
         // الشغل على طول.
         return '/';
     });
-    // أول زيارة: العامل يشوف «سجّل بياناتك» الأول، والترشيح يشتغل عليها بعد كده.
-    // لو قال «شوف الوظايف من غير تسجيل» بنحترم اختياره ومش بنعيدها عليه.
-    const [gateFit, , gateMeta] = useFit();
-    useEffect(() => {
-        if (!gateMeta.ready || gateFit.done) return;
-        let skipped = false;
-        try {
-            skipped = window.localStorage.getItem('rezq.skip.v1') === '1';
-        } catch {
-            /* ignore */
-        }
-        if (!skipped) setTab('/fit');
-    }, [gateMeta.ready, gateFit.done]);
+    // القايمة هي أول حاجة بتفتح. مفيش بوابة تسجيل ولا تحويل لصفحة «مناسب ليك»:
+    // الزاير بيشوف الوظايف على طول، والتسجيل خطوة اختيارية بعدين.
 
     // هل المستخدم جوه صفحة وظيفة؟ الهيدر الكبير بيختفي وقتها وشريط التحديث يبقى واحد.
     const [jobView, setJobView] = useState(false);
@@ -1201,7 +1190,7 @@ export function App() {
             {showUpdateBar ? (
                 <UpdateBar label={refreshedLabel} busy={refreshing} failed={false} onRefresh={refreshNow} />
             ) : null}
-            <Onboarding />
+            {/* شاشة التعريف بتتفتح من القائمة، مش أول ما التطبيق يفتح: القايمة أول حاجة. */}
             {jobView ? null : (
             <header className="home-head">
                 <button type="button" className="menu-btn" aria-label="القائمة" onClick={() => setMenuOpen(true)}>
