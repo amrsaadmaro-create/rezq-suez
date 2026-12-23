@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { ButtonLink, Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Link, Paragraph, Text, TextField } from './kit';
 import { SecretField } from './kit';
 import { FIELD_LIST } from './jobs';
-import { saveRegistration } from './lookup';
+import { saveRegistration, serviceUnavailable, SERVICE_DOWN_NOTE } from './lookup';
 import { SkillItem } from './store';
 import { postToInbox, stampRef } from './send';
 import {
@@ -295,14 +295,14 @@ export function Register() {
             'التاريخ': dateTimeText(at),
         }, `${SUBMIT_SUBJECT} — ${ref}`, clean(profile.email) || undefined);
         setStatus(confirmed ? 'sent' : 'failed');
-        setNote(confirmed ? result.message : 'مفيش تأكيد من سجل التسجيلات');
+        setNote(confirmed ? result.message : serviceUnavailable() ? SERVICE_DOWN_NOTE : 'مفيش تأكيد من سجل التسجيلات');
     }
 
     if (sent) {
         return (
             <Group label="تم" heading>
                 <Callout
-                    title={status === 'sent' ? (alreadyRegistered ? 'بياناتك محفوظة' : 'تم إرسال تسجيلك') : status === 'sending' ? 'بنبعت تسجيلك' : 'التسجيل مابعتش لوحده'}
+                    title={status === 'sent' ? (alreadyRegistered ? 'بياناتك محفوظة' : 'تم إرسال تسجيلك') : status === 'sending' ? 'بنبعت تسجيلك' : serviceUnavailable() ? 'التسجيل مش متاح مؤقتًا' : 'التسجيل مابعتش لوحده'}
                     tone={status === 'failed' ? 'warning' : 'note'}
                 >
                     {status === 'sent'

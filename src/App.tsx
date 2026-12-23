@@ -21,7 +21,7 @@ import {
 } from './kit';
 import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
-import { cachedSheetJobs, fetchSheetJobs, fetchStaticJobs } from './lookup';
+import { fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
 import { MyCv } from './MyCv';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
@@ -945,7 +945,6 @@ export function App() {
     const lastLoadedRef = useRef<Date | null>(null);
     const [sheetReady, setSheetReady] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
-    const [refreshFailed, setRefreshFailed] = useState(false);
     // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
     const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => {
         const fromData = getLastLoadedAt();
@@ -984,36 +983,21 @@ export function App() {
         // زرار «تحديث» بيجيب الداتا، وبيشوف كمان لو فيه نسخة جديدة من التطبيق نفسه.
         void checkBuild().then((next) => { if (next) setStaleBuild(next); });
         try {
-            // التحديث بيقرأ حاجتين: ملف الوظايف المنشور، ووظايف الشركات المنشورة من الشيت.
-            const [fileCount, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
-            const sheetCount = sheetRows ? replaceSheetJobs(sheetRows) : 0;
-            const count = fileCount + sheetCount;
-            // لو قراية الشيت نفسها فشلت (تاب مش موجود أو الخدمة واقعة) بنقول إن
-            // التحديث فشل، حتى لو ملف الوظايف القديم نزل — عشان محدش يفتكر إن
-            // القايمة القصيرة دي هي الحقيقة.
-            if (sheetRows === null) {
-                // الملف الثابت أو النسخة المحفوظة شغالين؟ يبقى مفيش داعي نرعب
-                // المستخدم برسالة خطأ — البيانات ظاهرة، بس مش أحدث لحظة.
-                setRefreshFailed(true);
-                setRefreshing(false);
-                return;
-            }
-            if (count > 0 || sheetRows !== null) {
+            // القايمة بتتقري من ملف jobs.json اللي على نفس الموقع، ومفيش أي نداء
+            // لخدمة التسجيل هنا. يعني لو الخدمة واقعة القايمة بتفضل شغالة عادي.
+            const [fileCount, rows] = await Promise.all([loadApprovedJobs(), fetchStaticJobs()]);
+            const fileJobs = rows ? replaceSheetJobs(rows) : 0;
+            if (fileJobs > 0 || fileCount > 0) {
                 const now = new Date();
                 setRefreshedAt(now);
                 setSheetReady(true);
                 lastLoadedRef.current = now;
-                setRefreshFailed(false);
                 try {
                     window.localStorage.setItem('rezq.lastrefresh.v1', String(now.getTime()));
                 } catch {
                     /* ignore */
                 }
-            } else {
-                setRefreshFailed(true);
             }
-        } catch {
-            setRefreshFailed(true);
         } finally {
             setRefreshing(false);
         }
@@ -1025,27 +1009,23 @@ export function App() {
     async function backgroundRefresh() {
         void checkBuild().then((next) => { if (next) setStaleBuild(next); });
         try {
-            const [, sheetRows] = await Promise.all([loadApprovedJobs(), fetchSheetJobs()]);
-            if (sheetRows === null) {
-                setRefreshFailed(true);
-                return;
-            }
-            const fresh = previewSheetJobs(sheetRows);
+            const [, rows] = await Promise.all([loadApprovedJobs(), fetchStaticJobs()]);
+            if (!rows || rows.length === 0) return;
+            const fresh = previewSheetJobs(rows);
             const now = new Date();
             lastLoadedRef.current = now;
             setRefreshedAt(now);
-            setRefreshFailed(false);
             try {
                 window.localStorage.setItem('rezq.lastrefresh.v1', String(now.getTime()));
             } catch {
                 /* ignore */
             }
             if (fresh > 0) {
-                setPendingJobs(sheetRows);
+                setPendingJobs(rows);
                 setPendingCount(fresh);
             }
         } catch {
-            setRefreshFailed(true);
+            /* الملف مش موجود دلوقتي: بنسيب اللي عندنا زي ما هو */
         }
     }
 
@@ -1055,9 +1035,8 @@ export function App() {
     useEffect(() => {
         if (autoLoaded.current) return;
         autoLoaded.current = true;
-        // نسخة مخزنة من آخر قراءة بتظهر فورًا، وبعدها بنقرا الشيت في الخلفية.
-        const cached = cachedSheetJobs();
-        if (cached.length > 0) replaceSheetJobs(cached);
+        // القايمة من الملف بس — مفيش نسخة محفوظة من الشيت بتتحمّل قبلها،
+        // عشان العدد ما يفضلش واقف على رقم قديم على جهاز حد.
         // الملف الثابت بيتنزّل مضغوط وبسرعة، وبعد ما يظهر بنقرا الشيت في الخلفية.
         void fetchStaticJobs().then((rows) => {
             if (rows && rows.length > 0) {
@@ -1111,7 +1090,6 @@ export function App() {
 
     // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
     function refreshLabel(): string {
-        if (refreshFailed) return 'آخر تحديث فشل — بنحاول تاني';
         if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
         const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
         if (mins < 1) return 'آخر تحديث: الآن';
@@ -1123,7 +1101,7 @@ export function App() {
     // شريط «تحديث» مش بيظهر طول الوقت: التطبيق بيحدّث نفسه. بيبان بس لو آخر
     // تحديث بقى قديم (١٠ دقايق) أو فشل، ووقتها بيبقى زر صغير هادي.
     const minutesSinceRefresh = refreshedAt ? Math.floor((Date.now() - refreshedAt.getTime()) / 60000) : 999;
-    const showUpdateBar = refreshFailed || minutesSinceRefresh >= 10;
+    const showUpdateBar = minutesSinceRefresh >= 10;
     const browser = useMemo(() => inAppBrowser(), []);
     const link = useMemo(() => appLink(), []);
     // كارت QR للتطبيق (من القائمة) — للمشاركة على الشاشة أو الطباعة.
@@ -1221,7 +1199,7 @@ export function App() {
     return (
         <FileCard lang="ar" dir="rtl">
             {showUpdateBar ? (
-                <UpdateBar label={refreshedLabel} busy={refreshing} failed={refreshFailed} onRefresh={refreshNow} />
+                <UpdateBar label={refreshedLabel} busy={refreshing} failed={false} onRefresh={refreshNow} />
             ) : null}
             <Onboarding />
             {jobView ? null : (

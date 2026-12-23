@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Callout, Caption, ChoiceRow, FileButton, Group, Text, TextField } from './kit';
 import { AREA_LIST, FIELD_LIST, SALARY_BANDS } from './jobs';
 import { postToInbox, stampRef } from './send';
-import { employerByPhone, saveEmployerJob, EmployerJob } from './lookup';
+import { employerByPhone, saveEmployerJob, serviceUnavailable, SERVICE_DOWN_NOTE, EmployerJob } from './lookup';
 import { clean, phoneDigits } from './store';
 
 // قسم الشركات: الشركة بتنشر وظيفتها مجانًا من هنا، والإعلان بيتراجع قبل النشر.
@@ -124,7 +124,7 @@ export function Employer() {
             setForm(emptyForm);
             setCompanyPhone(phoneDigits(form.phone));
         } else {
-            setError(result.message || 'الإرسال مامشيش. جرّب تاني بعد شوية.');
+            setError(serviceUnavailable() ? SERVICE_DOWN_NOTE : result.message || 'الإرسال مامشيش. جرّب تاني بعد شوية.');
         }
     }
 

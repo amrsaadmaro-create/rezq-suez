@@ -71,6 +71,7 @@ export type EmployerJob = {
 };
 
 export async function employerByPhone(phone: string): Promise<{ ok: boolean; jobs: EmployerJob[]; message?: string }> {
+    if (serviceUnavailable()) return { ok: false, jobs: [], message: SERVICE_DOWN_NOTE };
     const payload = await askServer({ action: 'employer', phone: phoneDigitsOnly(phone) });
     if (payload && payload.lookupOff) {
         return { ok: false, jobs: [], message: 'عرض المتقدمين بالموبايل متوقف مؤقتًا لحد ما نضيف خطوة تحقق من الرقم. بيانات المتقدمين مش بتظهر بالرقم لوحده.' };
@@ -96,6 +97,7 @@ export async function employerByPhone(phone: string): Promise<{ ok: boolean; job
 
 // حفظ وظيفة الشركة في الشيت عشان تفضل مربوطة بموبايل صاحبها.
 export async function saveEmployerJob(fields: Record<string, string>): Promise<{ ok: boolean }> {
+    if (serviceUnavailable()) return { ok: false };
     // method = طريقة التقديم (واتساب/إيميل + القيمة) عشان تتسجل في عمودها في تاب المراجعة.
     const payload = await askServer({ action: 'post', ...fields });
     return { ok: Boolean(payload && payload.ok) };
@@ -104,6 +106,19 @@ export async function saveEmployerJob(fields: Record<string, string>): Promise<{
 function phoneDigitsOnly(value: string) {
     return String(value || '').replace(/[^0-9]/g, '');
 }
+
+// خدمة الشيت (Apps Script) ممكن تكون واقفة. بنفتكر آخر نتيجة عشان مانخلّيش
+// المستخدم يستنى ٣٥ ثانية على كل زرار، ومانقولوش «تم» وهو متمّش. بنعيد المحاولة
+// لوحدنا كل ١٠ دقايق، فأول ما ترجع القايمة بترجع معاها.
+let serviceRetryAt = 0;
+const SERVICE_RETRY_MS = 10 * 60 * 1000;
+
+export function serviceUnavailable(): boolean {
+    return Date.now() < serviceRetryAt;
+}
+
+// الرسالة اللي بتتقال للمستخدم لما الخدمة واقعة. واضحة ومش عامة.
+export const SERVICE_DOWN_NOTE = 'التسجيل مش متاح مؤقتًا — خدمة التسجيل واقفة دلوقتي. بياناتك محفوظة على جهازك، وتقدر تبعتها بنفسك من الإيميل اللي تحت.';
 
 // الخدمة بترد باسم دالة واحد ثابت، فلو طلبين اشتغلوا في نفس الوقت الرد بتاع
 // واحد منهم بيوصل للطلب التاني ويقوله «تم» وهو ما تمّش. عشان كده الطلبات
@@ -158,9 +173,13 @@ function runOnce(params: Record<string, string>, timeoutMs: number): Promise<Pay
 async function askServer(params: Record<string, string>): Promise<Payload | null> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
         const out = await askServerOnce(params, attempt === 0 ? LOOKUP_TIMEOUT_MS : LOOKUP_TIMEOUT_MS + 8000);
-        if (out) return out;
+        if (out) {
+            serviceRetryAt = 0;
+            return out;
+        }
         if (attempt < 2) await new Promise((done) => setTimeout(done, 700 * (attempt + 1)));
     }
+    serviceRetryAt = Date.now() + SERVICE_RETRY_MS;
     return null;
 }
 
@@ -199,12 +218,14 @@ function rowsFrom(payload: Payload): ApplicationRow[] {
 
 // حفظ التسجيل في الشيت. بيرجّع true بس لما الخدمة تأكد إن السطر اتسجل.
 export async function saveRegistration(fields: Record<string, string>): Promise<boolean> {
+    if (serviceUnavailable()) return false;
     const payload = await askServer({ action: 'save', ...fields });
     return Boolean(payload && payload.ok);
 }
 
 // تسجيل تقديم على وظيفة، عشان يبان في «متابعة» من أي جهاز.
 export async function saveApplication(fields: Record<string, string>): Promise<boolean> {
+    if (serviceUnavailable()) return false;
     const payload = await askServer({ action: 'apply', ...fields });
     return Boolean(payload && payload.ok);
 }
