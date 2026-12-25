@@ -21,9 +21,37 @@ function keepOldFile(reason) {
     process.exit(1);
 }
 
+function isoDate(value) {
+    const s = String(value == null ? '' : value).trim();
+    if (!s) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const named = s.match(/^[A-Za-z]{3} ([A-Za-z]{3}) (\d{1,2}) (\d{4})/);
+    if (named) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const m = months.indexOf(named[1]);
+        if (m > -1) return `${named[3]}-${String(m + 1).padStart(2, '0')}-${named[2].padStart(2, '0')}`;
+    }
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    return '';
+}
+
+// التطبيق بيرمي أي وظيفة تاريخ نشرها مش YYYY-MM-DD، فبنوحّد الصيغة هنا:
+// بنجرّب posted، ولو مش تاريخ صالح بناخد عمود date.
+function normalizeJob(job) {
+    if (!job || typeof job !== 'object') return job;
+    return { ...job, posted: isoDate(job.posted) || isoDate(job.date) };
+}
+
 function write(payload) {
-    writeFileSync(OUT, JSON.stringify(payload));
-    console.log(`snapshot: ${payload.jobs.length} وظيفة`);
+    const jobs = payload.jobs.map(normalizeJob);
+    const bad = jobs.filter((job) => !/^\d{4}-\d{2}-\d{2}$/.test(String(job.posted || '')));
+    if (bad.length > 0) {
+        console.error(`snapshot: ${bad.length} وظيفة تاريخ النشر فيها مش YYYY-MM-DD بعد التحويل — النشر اتوقف`);
+        process.exit(1);
+    }
+    writeFileSync(OUT, JSON.stringify({ savedAt: payload.savedAt, jobs }));
+    console.log(`snapshot: ${jobs.length} وظيفة`);
 }
 
 // مصدر ملف جاهز (نفس شكل jobs.json: { savedAt, jobs } أو قايمة على طول).
