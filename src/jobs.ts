@@ -131,7 +131,9 @@ export function postedAgeDays(job: Job, today = new Date()) {
     return Math.floor((today.getTime() - at) / DAY_MS);
 }
 
-// الوظيفة بتفضل في التطبيق ٣٠ يوم من نشرها، وبعد كده بتتشال لحد ما تتحقق تاني.
+// الوظيفة مابتتشالش من التطبيق بمجرد إن عمرها زاد: الشيت هو اللي بيقرر إذا كانت
+// «منشورة» ولا «مقفولة» (والإغلاق بيحصل بدليل بس). الدالة دي بتفضل للتقارير
+// والشارة، مش للفلترة.
 export function isExpired(job: Job, today = new Date()) {
     return postedAgeDays(job, today) > STALE_DAYS;
 }
@@ -166,7 +168,7 @@ function mergeJobs(base: Job[], extra: Job[]): Job[] {
     const byId = new Map<string, Job>();
     for (const job of base) byId.set(job.id, job);
     for (const job of extra) byId.set(job.id, job);
-    return Array.from(byId.values()).filter((job) => !isExpired(job));
+    return Array.from(byId.values());
 }
 
 let current: Job[] = mergeJobs(jobs, []);
@@ -315,7 +317,7 @@ export function mapSheetJob(row: any): Job | null {
 // بيعدّ الوظايف الجديدة اللي لسه مش في القايمة، من غير ما يعرضها. التحديث
 // التلقائي في الخلفية بيستخدمها عشان ما يقلبش القايمة تحت إيد المستخدم.
 export function previewSheetJobs(rows: any[]): number {
-    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job) && !isExpired(job));
+    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
     const known = new Set(current.map((job) => job.id));
     let fresh = 0;
     for (const job of mapped) {
@@ -332,7 +334,7 @@ export function previewSheetJobs(rows: any[]): number {
 let sheetJobIds = new Set<string>();
 
 export function replaceSheetJobs(rows: any[]): number {
-    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job) && !isExpired(job));
+    const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
     if (mapped.length === 0) return 0;
     const fresh = new Map<string, Job>();
     for (const job of mapped) fresh.set(job.id, job);
