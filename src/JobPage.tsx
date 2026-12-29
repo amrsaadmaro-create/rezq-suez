@@ -17,6 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
+import { trackTap } from './visits';
 import { areaText, checkedOf, findPhone, publicSource, useJobs, getJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
@@ -163,8 +164,8 @@ export function JobCrashCard({ job, onBack }: { job?: Job; onBack: () => void })
                 ]}
             />
             <div className="sj-actions">
-                {phone ? <ButtonLink href={`tel:${phone}`} variant="primary" compact>كلّم الرقم</ButtonLink> : null}
-                {phone ? <ButtonLink href={waLink(phone, 'السلام عليكم، بقدم على وظيفة ' + text(job && job.title))} variant="primary" compact>ابعتها واتساب</ButtonLink> : null}
+                {phone ? <ButtonLink href={`tel:${phone}`} variant="primary" compact onClick={() => trackTap('call')}>كلّم الرقم</ButtonLink> : null}
+                {phone ? <ButtonLink href={waLink(phone, 'السلام عليكم، بقدم على وظيفة ' + text(job && job.title))} variant="primary" compact onClick={() => trackTap('whatsapp')}>ابعتها واتساب</ButtonLink> : null}
                 {email ? <ButtonLink href={`mailto:${email}`} variant="secondary" compact>ابعت إيميل</ButtonLink> : null}
                 {link ? <ButtonLink href={link} variant="secondary" compact>افتح الإعلان الأصلي</ButtonLink> : null}
                 <FileButton variant="ghost" compact onClick={onBack}>رجوع للوظايف</FileButton>
@@ -385,9 +386,9 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 </Callout>
             ) : (
                 <div className="sj-actions job-apply">
-                    {applyPhone ? <ButtonLink href={`tel:${applyPhone}`} variant="primary" compact>كلّم الرقم</ButtonLink> : null}
-                    {applyPhone ? <ButtonLink href={waLink(applyPhone, `السلام عليكم، بقدم على وظيفة ${job.title}`)} variant="primary" compact>ابعتها واتساب</ButtonLink> : null}
-                    {applyEmailAddr ? <ButtonLink href={mailLink(applyEmailAddr, subject, cvReady ? message : '')} variant="secondary" compact>ابعت إيميل</ButtonLink> : null}
+                    {applyPhone ? <ButtonLink href={`tel:${applyPhone}`} variant="primary" compact onClick={() => trackTap('call')}>كلّم الرقم</ButtonLink> : null}
+                    {applyPhone ? <ButtonLink href={waLink(applyPhone, `السلام عليكم، بقدم على وظيفة ${job.title}`)} variant="primary" compact onClick={() => trackTap('whatsapp')}>ابعتها واتساب</ButtonLink> : null}
+                    {applyEmailAddr ? <ButtonLink href={mailLink(applyEmailAddr, subject, cvReady ? message : '')} variant="secondary" compact onClick={() => trackTap('email')}>ابعت إيميل</ButtonLink> : null}
                 </div>
             )}
             <div className="job-detail">

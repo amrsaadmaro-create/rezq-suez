@@ -154,9 +154,9 @@ export function FileButton({ variant = 'secondary', compact, children, ...rest }
     );
 }
 
-export function ButtonLink({ href, variant = 'secondary', compact, children }: { href: string; variant?: string; compact?: boolean; children: React.ReactNode }) {
+export function ButtonLink({ href, variant = 'secondary', compact, children, ...rest }: { href: string; variant?: string; compact?: boolean; children: React.ReactNode } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
     return (
-        <a className={`file-button file-button-${variant}${compact ? ' is-compact' : ''}`} href={href} target="_blank" rel="noreferrer">
+        <a className={`file-button file-button-${variant}${compact ? ' is-compact' : ''}`} href={href} target="_blank" rel="noreferrer" {...rest}>
             {children}
         </a>
     );

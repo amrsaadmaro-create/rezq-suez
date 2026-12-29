@@ -31,6 +31,7 @@ import { Complaint } from './Complaint';
 import { Rating } from './Rating';
 import { Seekers, SeekersList } from './Seekers';
 import { SeekerPage } from './SeekerPage';
+import { trackVisit } from './visits';
 import { Employer } from './Employer';
 import { canSuggest, channelFor, foldArabic, mailLink, rankJobs as rankJobsByProfile, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
@@ -41,7 +42,7 @@ import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
 import { InstallButton } from './pwa';
 import { Menu } from './Menu';
-import { Contact, Faq, Install, Privacy } from './Info';
+import { AppStats, Contact, Faq, Install, Privacy } from './Info';
 import { NotifBell, NotifSettings, NotifSheet, markJobsSeen, newJobsCount, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
 
 const ALL = 'الكل';
@@ -954,6 +955,7 @@ const TABS = [
     { path: '/install', label: 'ثبّت التطبيق' },
     { path: '/faq', label: 'أسئلة شائعة' },
     { path: '/notif-settings', label: 'إعدادات الإشعارات' },
+    { path: '/app-stats', label: 'أرقام التطبيق' },
     { path: '/fit', label: 'مناسب ليك' },
     // صفحة الوظايف الكاملة: كانت بتتنقل بـgo('/jobs') من غير ما تكون في التابات،
     // فكانت بترجع للرئيسية. ضفناها عشان «شوف كل الوظايف» وشارات المجالات تشتغل.
@@ -1135,6 +1137,12 @@ export function App() {
 
     // أول ما الصفحة تفتح بنقرا الشيت أوتوماتيك من غير ما حد يدوس «تحديث»،
     // عشان اللي يفتح جديد يشوف الوظايف الحقيقية على طول. الزرار باقي للتحديث اليدوي.
+    // عدّاد الزيارات: بيتجهّز مرة واحدة بعد أول رسم، وبيسلّم صف واحد في آخر الجلسة.
+    useEffect(() => {
+        const timer = window.setTimeout(() => trackVisit(), 2500);
+        return () => window.clearTimeout(timer);
+    }, []);
+
     const autoLoaded = useRef(false);
     useEffect(() => {
         if (autoLoaded.current) return;
@@ -1330,7 +1338,7 @@ export function App() {
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
             {tab !== '/' && tab !== '/jobs' ? <BackBar /> : null}
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <MyCv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            {tab === '/register' ? <Register /> : tab === '/cv' ? <MyCv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : tab === '/app-stats' ? <AppStats /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
             <Rating />
 
             <Menu

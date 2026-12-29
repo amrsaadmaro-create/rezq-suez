@@ -47,6 +47,8 @@ function handle(params) {
     if (action === 'employer') return reply(employerJobs(params.phone));
     if (action === 'jobs') return reply(listJobs());
     if (action === 'deltest') return reply(deleteTestJob(params.ref));
+    if (action === 'visit') return reply(saveVisit(params));
+    if (action === 'stats') return reply(visitStats());
     return reply(byCode(params.code));
 }
 
@@ -578,4 +580,84 @@ function saveRegistrant(params) {
 function reply(payload) {
     var body = CALLBACK + '(' + JSON.stringify(payload) + ');';
     return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JAVASCRIPT);
+}
+
+// ---------- عدّاد الزيارات (مجمّع، بدون أي بيانات شخصية) ----------
+// صف واحد لكل جلسة فتح للتطبيق: التاريخ، أول صفحة، المنطقة لو المستخدم حدّدها،
+// وعدد ضغطات «كلّم» و«واتساب» في الجلسة. مفيش IP ولا اسم ولا رقم.
+var VISIT_TAB = 'زيارات';
+var VISIT_SIDS = 'REZQ_VISIT_SIDS';
+
+function visitSheet() {
+    var book = SpreadsheetApp.openById(SHEET_ID);
+    var sheet = book.getSheetByName(VISIT_TAB);
+    if (!sheet) {
+        sheet = book.insertSheet(VISIT_TAB);
+        sheet.appendRow(['الوقت', 'التاريخ', 'أول صفحة', 'المنطقة', 'ضغطات كلّم', 'ضغطات واتساب', 'الجلسة']);
+        sheet.setFrozenRows(1);
+    }
+    return sheet;
+}
+
+function saveVisit(params) {
+    var sid = String(params.sid || '').slice(0, 40);
+    if (!sid) return { ok: false };
+    var props = PropertiesService.getScriptProperties();
+    var seen = '|' + String(props.getProperty(VISIT_SIDS) || '') + '|';
+    if (seen.indexOf('|' + sid + '|') >= 0) return { ok: true, dup: true };
+    var lock = LockService.getScriptLock();
+    try {
+        lock.waitLock(5000);
+    } catch (err) {
+        return { ok: false };
+    }
+    try {
+        visitSheet().appendRow([
+            new Date(),
+            String(params.day || '').slice(0, 20),
+            String(params.first || '').slice(0, 60),
+            String(params.area || '').slice(0, 40),
+            Number(params.calls || 0) || 0,
+            Number(params.whatsapps || 0) || 0,
+            sid
+        ]);
+        props.setProperty(VISIT_SIDS, (seen + sid + '|').slice(-4000));
+        return { ok: true };
+    } finally {
+        lock.releaseLock();
+    }
+}
+
+function visitStats() {
+    var sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(VISIT_TAB);
+    if (!sheet) return { ok: true, empty: true, today: 0, week: 0, total: 0, calls: 0, whatsapps: 0, areas: [] };
+    var rows = sheet.getDataRange().getValues();
+    var areas = {};
+    var today = 0;
+    var week = 0;
+    var total = 0;
+    var calls = 0;
+    var whatsapps = 0;
+    var now = new Date();
+    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    for (var i = 1; i < rows.length; i += 1) {
+        var day = String(rows[i][1] || '').slice(0, 10);
+        if (!day) continue;
+        total += 1;
+        calls += Number(rows[i][4] || 0) || 0;
+        whatsapps += Number(rows[i][5] || 0) || 0;
+        var area = String(rows[i][3] || '').trim();
+        if (area) areas[area] = (areas[area] || 0) + 1;
+        var parsed = new Date(day + 'T00:00:00');
+        if (!isNaN(parsed.getTime())) {
+            var diff = Math.floor((midnight - parsed.getTime()) / 86400000);
+            if (diff === 0) today += 1;
+            if (diff >= 0 && diff < 7) week += 1;
+        }
+    }
+    var top = Object.keys(areas)
+        .map(function (name) { return { name: name, count: areas[name] }; })
+        .sort(function (a, b) { return b.count - a.count; })
+        .slice(0, 3);
+    return { ok: true, today: today, week: week, total: total, calls: calls, whatsapps: whatsapps, areas: top };
 }

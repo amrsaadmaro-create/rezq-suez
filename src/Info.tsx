@@ -1,6 +1,7 @@
-import React from 'react';
-import { Callout, Group, Paragraph, Text } from './kit';
+import React, { useEffect, useState } from 'react';
+import { Callout, Facts, Group, Paragraph, Text } from './kit';
 import { go } from './nav';
+import { EMPTY_STATS, fetchVisitStats, VisitStats } from './visits';
 
 // بيانات التواصل الحقيقية اللي عمرو وافق عليها. الرقم بصيغة دولية في اللينكات.
 export const CONTACT_PHONE = '+201554888862';
@@ -71,6 +72,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
                 <li>بياناتك محفوظة على جهازك، والتسجيل بيتسجل في كشف التسجيلات عند إدارة التطبيق.</li>
                 <li>الشركة اللي بتقدّم عليها بتشوف بياناتك وقت التقديم بس، ولو وافقت إنها تروحلها من جوه التطبيق.</li>
                 <li>مفيش أي شركة تانية بتشوف بياناتك، ومفيش بيع أو مشاركة مع جهات إعلانية.</li>
+                <li>فيه عدّاد زيارات مجمّع: بنسجّل إن التطبيق اتفتح، وأول صفحة اتفتحت، والمنطقة لو انت حدّدتها في بياناتك، وعدد ضغطات «كلّم» و«واتساب» — من غير اسم ولا رقم ولا IP ولا أي بيانات شخصية، ومش بيتبعت لأي جهة تانية.</li>
             </ul>
         ),
     },
@@ -184,6 +186,64 @@ export function Faq() {
                         </div>
                     );
                 })}
+            </div>
+        </Group>
+    );
+}
+
+
+// صفحة «أرقام التطبيق»: أرقام مجمّعة بس — كام جلسة فتح، وآخر ٧ أيام، وأكتر
+// المناطق، وكام واحد دوس «كلّم» أو «واتساب». مفيش أي بيانات شخصية هنا.
+export function AppStats() {
+    const [stats, setStats] = useState<VisitStats>(EMPTY_STATS);
+    const [busy, setBusy] = useState(true);
+    useEffect(() => {
+        let alive = true;
+        void fetchVisitStats().then((value) => {
+            if (!alive) return;
+            setStats(value);
+            setBusy(false);
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
+    const items = [
+        { label: 'زيارات النهارده', value: stats.today },
+        { label: 'آخر ٧ أيام', value: stats.week },
+        { label: 'إجمالي الزيارات', value: stats.total },
+        { label: 'ضغطات «كلّم»', value: stats.calls },
+        { label: 'ضغطات «واتساب»', value: stats.whatsapps },
+    ];
+    return (
+        <Group label="أرقام التطبيق" heading>
+            <div className="info-card">
+                <h2 className="info-title">أرقام التطبيق</h2>
+                <p className="info-lead">أرقام مجمّعة من غير أي بيانات شخصية: مفيش اسم ولا رقم ولا IP.</p>
+                {busy ? <Text>بنجيب الأرقام…</Text> : null}
+                {!busy && !stats.ok ? (
+                    <Callout title="العدّاد لسه مش متفعّل" tone="note">
+                        التطبيق بيسجّل الزيارات، لكن صفحة الأرقام محتاجة آخر نسخة من خدمة الشيت. أول ما تتنشر، الأرقام هتظهر هنا لوحدها.
+                    </Callout>
+                ) : null}
+                {stats.ok ? (
+                    <>
+                        <Facts items={items} />
+                        <h3>أكتر ٣ مناطق</h3>
+                        {stats.areas.length === 0 ? (
+                            <Text>لسه محدش حدّد منطقته في الزيارات المسجلة.</Text>
+                        ) : (
+                            <ul className="info-list">
+                                {stats.areas.slice(0, 3).map((area) => (
+                                    <li key={area.name}>{area.name}: {area.count} زيارة</li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
+                ) : null}
+                <Callout title="إزاي بنحسب" tone="note">
+                    كل مرة التطبيق يتفتح بنسجّل صف واحد بس: التاريخ، أول صفحة اتفتحت، المنطقة لو المستخدم حدّدها، وعدد ضغطات «كلّم» و«واتساب» في نفس الجلسة.
+                </Callout>
             </div>
         </Group>
     );

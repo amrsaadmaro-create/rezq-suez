@@ -28,7 +28,8 @@ export function Menu({ open, onClose, onInfo, onNotifs, onQr }: { open: boolean;
         { label: dark ? 'الوضع الداكن: مفتوح' : 'الوضع الداكن', action: () => setDark(!dark) },
         { label: 'ثبّت التطبيق', action: () => nav('/install') },
         { label: 'سياسة الخصوصية', action: () => nav('/privacy') },
-        { label: 'عن التطبيق', action: () => onInfo('عن التطبيق', 'رزق السوايسة: وظايف السويس في مكان واحد. التطبيق بيعرض الإعلانات ويرشّح لك حسب مؤهلاتك، ومش بيبعت بياناتك لأي حد. البيانات بتتحفظ على جهازك.') },
+        { label: 'أرقام التطبيق', action: () => nav('/app-stats') },
+        { label: 'عن التطبيق', action: () => onInfo('عن التطبيق', 'رزق السوايسة: وظايف السويس في مكان واحد. التطبيق بيعرض الإعلانات ويرشّح لك حسب مؤهلاتك، ومش بيبعت بياناتك لأي حد. البيانات بتتحفظ على جهازك، وفيه عدّاد زيارات مجمّع من غير بيانات شخصية.') },
         { label: 'تقييم التطبيق', action: () => { onClose(); setTimeout(() => { const el = document.querySelector('.sj-rate'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 150); } },
     ];
 
