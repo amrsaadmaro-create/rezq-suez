@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
@@ -1001,7 +1001,9 @@ function seekerCodeFromHash() {
 
 export function App() {
     const allJobs = useJobs();
-    const liveTotal = allJobs.filter((job) => job.status !== 'closed').length;
+    // لحد ما القايمة الكاملة توصل، العدّاد بيعرض «…» بدل رقم ناقص.
+    const [fullReady, setFullReady] = useState(false);
+    const liveTotal = fullReady ? allJobs.filter((job) => job.status !== 'closed').length : 0;
     // عدد بعد الفلتر (لو المستخدم مفلتر)، وإلا إجمالي المتاح.
     const [shownCount, setShownCount] = useState<number | null>(null);
     const [notifs, setNotifs] = useNotifs();
@@ -1147,10 +1149,22 @@ export function App() {
         // القايمة من الملف بس — مفيش نسخة محفوظة من الشيت بتتحمّل قبلها،
         // عشان العدد ما يفضلش واقف على رقم قديم على جهاز حد.
         // الملف الثابت بيتنزّل مضغوط وبسرعة، وبعد ما يظهر بنقرا الشيت في الخلفية.
+        // أول حاجة: ملف صغير بأول ٤٠ وظيفة عشان الكروت تظهر بسرعة. بعد ما تظهر،
+        // بنجيب القايمة الكاملة في الخلفية (أو على طول لو الملف الصغير مش موجود).
+        void loadFirstJobs().then((firstCount) => {
+            if (firstCount > 0) {
+                setSheetReady(true);
+                window.setTimeout(() => void loadEverything(), 900);
+            } else {
+                void loadEverything();
+            }
+        });
+        function loadEverything() {
         void fetchStaticJobs().then((rows) => {
             if (rows && rows.length > 0) {
                 replaceSheetJobs(rows);
                 setSheetReady(true);
+                setFullReady(true);
             } else {
                 // محاولة تانية بعد شوية: أول فتح بعد نشر جديد ساعات بياخد وقت
                 // لحد ما الملف الثابت يبقى متاح.
@@ -1159,12 +1173,14 @@ export function App() {
                         if (again && again.length > 0) {
                             replaceSheetJobs(again);
                             setSheetReady(true);
+                            setFullReady(true);
                         }
                     });
                 }, 2500);
             }
             void refreshNow();
         });
+        }
         // وبنجدد كل ٣ دقايق لوحده طول ما التطبيق مفتوح وقدام المستخدم. المستخدم
         // مش مسؤول عن التحديث، التطبيق هو اللي بيجيب الجديد.
         const timer = setInterval(() => {

@@ -251,6 +251,27 @@ export async function loadApprovedJobs(): Promise<number> {
     }
 }
 
+// أول شاشة: بنقرا ملف صغير فيه أول ٤٠ وظيفة، ونعرضه على طول، والقايمة الكاملة
+// بتتجاب بعد كده في الخلفية. لو الملف مش موجود أو فاضي، التطبيق بيرجع للملف
+// الكامل زي الأول (fallback) — مفيش شاشة فاضية في أي حالة.
+export async function loadFirstJobs(): Promise<number> {
+    if (typeof fetch !== 'function' || typeof document === 'undefined') return 0;
+    try {
+        const url = new URL('jobs-first.json', document.baseURI).toString();
+        const response = await fetch(url, { cache: 'no-cache' });
+        if (!response.ok) return 0;
+        const data = await response.json();
+        const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+        if (!rows || rows.length === 0) return 0;
+        const mapped = rows.map((row: any) => mapSheetJob(row)).filter((job): job is Job => !!job && isCompleteJob(job));
+        if (mapped.length === 0) return 0;
+        publish(mergeJobs(current, mapped));
+        return mapped.length;
+    } catch {
+        return 0;
+    }
+}
+
 export function useJobs(): Job[] {
     useSyncExternalStore(subscribeJobs, () => version, () => version);
     return current;

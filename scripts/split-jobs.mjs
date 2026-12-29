@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const LIST = fileURLToPath(new URL('../public/jobs.json', import.meta.url));
 const DETAIL = fileURLToPath(new URL('../public/jobs-detail.json', import.meta.url));
+const FIRST = fileURLToPath(new URL('../public/jobs-first.json', import.meta.url));
 
 // نفس قاعدة التنضيف اللي في التطبيق (src/jobs.ts): الملاحظات الداخلية بتتشال
 // من الملف نفسه كمان، مش بس وقت العرض.
@@ -52,9 +53,15 @@ const slim = jobs.map((rawJob) => {
 
 const out = Array.isArray(raw) ? slim : { ...raw, jobs: slim };
 writeFileSync(LIST, JSON.stringify(out));
+// ملف صغير لأول شاشة: أول ٤٠ وظيفة بس بنفس ترتيب التطبيق (الأحدث الأول)،
+// عشان التطبيق يرسم كروت على طول من غير ما ينزّل القايمة كلها.
+const stamp = (job) => String(job.posted || job.date || '').slice(0, 10);
+const first = [...slim].sort((a, b) => (stamp(a) < stamp(b) ? 1 : stamp(a) > stamp(b) ? -1 : 0)).slice(0, 40);
+writeFileSync(FIRST, JSON.stringify({ jobs: first }));
 writeFileSync(DETAIL, JSON.stringify({ jobs: details }));
 
 const before = JSON.stringify(raw).length;
 const after = JSON.stringify(out).length;
 const detailSize = JSON.stringify({ jobs: details }).length;
+console.log(`jobs-first: ${Math.round(JSON.stringify({ jobs: first }).length / 1024)}KB (${first.length} وظيفة)`);
 console.log(`split-jobs: ${jobs.length} وظيفة — القايمة ${Math.round(before / 1024)}KB ← ${Math.round(after / 1024)}KB، التفاصيل ${Math.round(detailSize / 1024)}KB`);
