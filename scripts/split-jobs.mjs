@@ -17,7 +17,10 @@ function cleanNotes(value) {
         .filter((line) => line && !INTERNAL_NOTE.test(line));
     let text = keep.join(' ').trim();
     const cut = text.search(/(?:^|\s)(المصدر\s*:|تاريخ\s+(?:الإعلان\s+)?تقديري|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|نُشر\s+\d)/);
-    if (cut > 0) text = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+    if (cut > 0) {
+        const head = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+        if (head.length >= 20) text = head;
+    }
     return text;
 }
 

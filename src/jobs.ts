@@ -322,8 +322,12 @@ export function splitInternalNotes(value: string) {
     // أي علامة داخلية جوه الجملة نفسها (من غير فاصل) بتقطع النص عندها.
     const cut = text.search(/(?:^|\s)(المصدر\s*:|تاريخ\s+(?:الإعلان\s+)?تقديري|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|نُشر\s+\d)/);
     if (cut > 0) {
-        notes.push(text.slice(cut).trim());
-        text = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+        const head = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+        // لو القطع هيسيب نص قصير أوي، منقصّش: الأفضل نص كامل من غير تنضيف جزئي.
+        if (head.length >= 20) {
+            notes.push(text.slice(cut).trim());
+            text = head;
+        }
     }
     return { text, notes: notes.join(' — ').trim() };
 }
