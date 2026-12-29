@@ -7,6 +7,20 @@ import { fileURLToPath } from 'node:url';
 const LIST = fileURLToPath(new URL('../public/jobs.json', import.meta.url));
 const DETAIL = fileURLToPath(new URL('../public/jobs-detail.json', import.meta.url));
 
+// نفس قاعدة التنضيف اللي في التطبيق (src/jobs.ts): الملاحظات الداخلية بتتشال
+// من الملف نفسه كمان، مش بس وقت العرض.
+const INTERNAL_NOTE = /^(تاريخ (الإعلان )?تقديري|المصدر\s*:|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|إعلان قديم|ملاحظة\s*:|نفس الرقم|الرقم ده بيظهر|تاريخ المنشور)/i;
+function cleanNotes(value) {
+    const keep = String(value || '')
+        .split(/\s+—\s+|(?<=[.!؟])\s+/)
+        .map((part) => part.trim())
+        .filter((line) => line && !INTERNAL_NOTE.test(line));
+    let text = keep.join(' ').trim();
+    const cut = text.search(/(?:^|\s)(المصدر\s*:|تاريخ\s+(?:الإعلان\s+)?تقديري|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|نُشر\s+\d)/);
+    if (cut > 0) text = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+    return text;
+}
+
 const raw = JSON.parse(readFileSync(LIST, 'utf8'));
 const jobs = Array.isArray(raw) ? raw : raw.jobs || [];
 const details = {};
@@ -16,7 +30,9 @@ const contactElsewhere = (job) => {
     const contact = String(job.contact || '');
     return Boolean(job.phone || job.email || job.sourceUrl) || /https?:\/\//.test(contact) || /\d{7,}/.test(contact) || /[\w.\-+]+@[\w.\-]+\.\w+/.test(contact);
 };
-const slim = jobs.map((job) => {
+const slim = jobs.map((rawJob) => {
+    // الملف نفسه بيتكتب نضيف: أي وظيفة بنسيب نصها في القايمة بيتنضف هنا كمان.
+    const job = rawJob.req ? { ...rawJob, req: cleanNotes(rawJob.req) || rawJob.req } : rawJob;
     // مفتاح التفاصيل لازم يطابق job.id اللي التطبيق بيستخدمه (emp-…).
     const raw = String(job.id || job.ref || '');
     const id = raw.startsWith('emp-') ? raw : raw ? `emp-${raw}` : '';
@@ -25,7 +41,9 @@ const slim = jobs.map((job) => {
     // إعلان كاتب «آخر ميعاد للتقديم» بنسيب نصه: القفل التلقائي بيقرا الميعاد من
     // نص الإعلان نفسه، وشيله كان هيرجّع إعلانات منتهية للقايمة.
     if (/آخر\s*(ميعاد|موعد)/.test(String(job.req))) return job;
-    details[id] = { req: job.req };
+    const clean = cleanNotes(job.req);
+    if (!clean) return job;
+    details[id] = { req: clean };
     return { ...job, req: '' };
 });
 

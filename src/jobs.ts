@@ -307,7 +307,9 @@ export function findPhone(text: string) {
 const INTERNAL_NOTE = /^(تاريخ (الإعلان )?تقديري|المصدر\s*:|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|إعلان قديم|ملاحظة\s*:|نفس الرقم|الرقم ده بيظهر|تاريخ المنشور)/i;
 
 export function splitInternalNotes(value: string) {
-    const parts = String(value || '').split(/\s+—\s+/);
+    // بنقطّع على « — » وعلى نهاية الجملة، لأن الملاحظات الداخلية بتيجي كمان بعد
+    // نقطة («… . المصدر: قناة تليجرام»).
+    const parts = String(value || '').split(/\s+—\s+|(?<=[.!؟])\s+/);
     const keep: string[] = [];
     const notes: string[] = [];
     for (const part of parts) {
@@ -316,7 +318,14 @@ export function splitInternalNotes(value: string) {
         if (INTERNAL_NOTE.test(line)) notes.push(line);
         else keep.push(line);
     }
-    return { text: keep.join(' — ').trim(), notes: notes.join(' — ').trim() };
+    let text = keep.join(' — ').trim();
+    // أي علامة داخلية جوه الجملة نفسها (من غير فاصل) بتقطع النص عندها.
+    const cut = text.search(/(?:^|\s)(المصدر\s*:|تاريخ\s+(?:الإعلان\s+)?تقديري|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|نُشر\s+\d)/);
+    if (cut > 0) {
+        notes.push(text.slice(cut).trim());
+        text = text.slice(0, cut).trim().replace(/[—\-،,؛;:]\s*$/, '').trim();
+    }
+    return { text, notes: notes.join(' — ').trim() };
 }
 
 const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -437,8 +446,11 @@ export function loadJobDetails(): Promise<number> {
                 if (!extra || !extra.req) return job;
                 // النص الافتراضي مش نص حقيقي: بنستبدله بأول ما التفاصيل توصل.
                 if (job.req && job.req !== fallback) return job;
+                // نفس تنضيف الملاحظات الداخلية بالظبط: النص الجاي من الملف الخام
+                // بيتنضف هنا كمان، عشان أي «المصدر:» أو «تقديري» ما توصلش للمستخدم.
+                const clean = splitInternalNotes(String(extra.req));
                 patched += 1;
-                return { ...job, req: String(extra.req) };
+                return { ...job, req: clean.text || fallback, notes: clean.notes || job.notes };
             });
             if (patched > 0) publish(next);
             return patched;
