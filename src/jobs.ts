@@ -431,9 +431,12 @@ export function loadJobDetails(): Promise<number> {
             const data = await response.json();
             const map = (data && data.jobs) || data || {};
             let patched = 0;
+            const fallback = 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.';
             const next = current.map((job) => {
                 const extra = map[job.id];
-                if (!extra || !extra.req || job.req) return job;
+                if (!extra || !extra.req) return job;
+                // النص الافتراضي مش نص حقيقي: بنستبدله بأول ما التفاصيل توصل.
+                if (job.req && job.req !== fallback) return job;
                 patched += 1;
                 return { ...job, req: String(extra.req) };
             });

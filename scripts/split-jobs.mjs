@@ -17,7 +17,9 @@ const contactElsewhere = (job) => {
     return Boolean(job.phone || job.email || job.sourceUrl) || /https?:\/\//.test(contact) || /\d{7,}/.test(contact) || /[\w.\-+]+@[\w.\-]+\.\w+/.test(contact);
 };
 const slim = jobs.map((job) => {
-    const id = String(job.id || job.ref || '');
+    // مفتاح التفاصيل لازم يطابق job.id اللي التطبيق بيستخدمه (emp-…).
+    const raw = String(job.id || job.ref || '');
+    const id = raw.startsWith('emp-') ? raw : raw ? `emp-${raw}` : '';
     if (!id || !job.req) return job;
     if (!contactElsewhere(job)) return job;
     // إعلان كاتب «آخر ميعاد للتقديم» بنسيب نصه: القفل التلقائي بيقرا الميعاد من

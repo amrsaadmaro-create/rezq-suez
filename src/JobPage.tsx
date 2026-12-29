@@ -1,5 +1,5 @@
 import { go } from './nav';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
     Bullets,
     ButtonLink,
@@ -226,6 +226,12 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     const [blockReason, setBlockReason] = useState('');
     // موافقة صريحة على إن بياناته تروح للشركة. من غيرها بياناته متطلعش للشركة خالص.
     const [share, setShare] = useState('');
+    // نص الإعلان بيتجاب عند فتح الوظيفة، مش مع القايمة. الخطاف قبل أي return
+    // شرطي عشان ترتيب الخطافات ما يتغيّرش بين الرسمات.
+    useEffect(() => {
+        void loadJobDetails();
+    }, [id]);
+
     // مفيش أي حساب على الوظيفة قبل التأكد إنها موجودة: الصفحة كانت بتقع لما
     // الوظيفة تختفي من القايمة (بعد تحديث الشيت) بدل ما تقول «مش موجودة».
     if (!job) {
@@ -240,11 +246,6 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             </Group>
         );
     }
-
-    // نص الإعلان بيتجاب عند فتح الوظيفة، مش مع القايمة.
-    useEffect(() => {
-        if (job && !job.req) void loadJobDetails();
-    }, [job && job.id, job && job.req]);
 
     const age = verificationAgeDays(String(checkedOf(job).iso || ''));
     // لينك المصدر ممكن يكون فاضي في صف غريب: بنستخدم نص فاضي بدل ما `.replace` تقع.
