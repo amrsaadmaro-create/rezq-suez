@@ -1441,3 +1441,12 @@ html[data-theme='dark'] .sj-pill { background: #14293D; color: #E8EEF5; border-c
 html[data-theme='dark'] .sj-pill.is-on { background: #1E3A55; border-color: #6FB0FF; }
 html[data-theme='dark'] .filter-sheet-head { color: #E8EEF5; border-color: #1E3A55; }
 html[data-theme='dark'] .filter-sheet-x { background: #14293D; color: #E8EEF5; border-color: #1E3A55; }
+
+/* قاعدة عامة في style.css بتلوّن أي زرار جوّه .sj-filter، فبنرفع الأولوية
+   للفلاتر المختصرة عشان لون «كل الفلاتر» الغامق يبان. */
+.sj-filter .sj-filterbar .sj-pill { background: #ffffff; border: 1px solid #e3dccd; }
+.sj-filter .sj-filterbar .sj-pill.is-on { background: #f6f2e8; border-color: #0e2a44; }
+.sj-filter .sj-filterbar .sj-pill-all { background: #0e2a44; border-color: #0e2a44; color: #ffffff; }
+html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
+html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill.is-on { background: #1E3A55; border-color: #6FB0FF; }
+html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill-all { background: #6FB0FF; border-color: #6FB0FF; color: #0B1B2B; }
