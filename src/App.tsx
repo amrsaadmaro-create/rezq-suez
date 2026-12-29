@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -58,22 +58,10 @@ function newestFirst(list: Job[]) {
     });
 }
 
-// المجالات الجديدة بتظهر في الفلتر من الأول، حتى قبل ما تنزل وظايف فيها.
-const EXTRA_FIELDS = [
-    'قيادة وتوصيل',
-    'حرف وصناعة',
-    'خياطة وغزل',
-    'مقاولات',
-    'تعليم',
-    'صحة',
-    'موارد بشرية',
-    'برمجة وشبكات',
-    'إداري/إدارة',
-    'صيانة',
-    'خدمات ومعاونة',
-];
+// قايمة المجالات واحدة على مستوى التطبيق كله (FIELD_LIST): نفسها في البيانات
+// وفي فورم الباحث وفي فورم الشركات وفي «مناسب ليك»، فأي مجال في الشيت بيلاقي اسم واحد.
 function categoryList(list: Job[]) {
-    return [ALL, ...Array.from(new Set([...list.map((job) => job.category), ...EXTRA_FIELDS]))];
+    return [ALL, ...Array.from(new Set([...FIELD_LIST, ...list.map((job) => normalizeField(job.category))]))];
 }
 const edus = [ALL, 'مؤهل عالي', 'مؤهل متوسط', 'بدون مؤهل', 'غير محدد'];
 
@@ -453,6 +441,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     const [fitOnly, setFitOnly] = useState(ALL);
     // تبويب «وظايف / بيدوّروا على شغل»: نفس الصفحة بتعرض النوعين.
     const [browse, setBrowse] = useState<'jobs' | 'seekers'>('jobs');
+    // شيت «كل الفلاتر»: مقفول في الأول، وبيتفتح من صف الفلتر.
+    const [sheet, setSheet] = useState(false);
     // تبويب قسم «الوظايف المتاحة» في الرئيسية: بالمناطق ولا بالمجالات.
     const [availTab, setAvailTab] = useState<'area' | 'category'>('area');
     const [fitProfile] = useFit();
@@ -467,6 +457,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
 
     const allJobs = useJobs();
     const numbered = useMemo(() => newestFirst(allJobs), [allJobs]);
+    // الإعلانات المقفولة بتتشال من القوايم والعدادات كلها، وبيفضل بس اللي شغال.
+    const openJobs = useMemo(() => numbered.filter((job) => job.status !== 'closed'), [numbered]);
     // المجالات: كل مجال في الشيت بيظهر لوحده، والأكثر وظايف الأول.
     const categories = useMemo(() => {
         const base = categoryList(allJobs).filter((name) => name !== ALL);
@@ -478,13 +470,14 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         base.sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
         return [ALL, ...base];
     }, [allJobs]);
-    const total = numbered.length;
+    const total = openJobs.length;
 
     const terms = useMemo(() => foldArabic(query).split(' ').filter(Boolean), [query]);
 
     // شرط واحد لكل وظيفة، وبنستخدمه في الفلترة وفي عدّ الوظايف جنب كل اختيار،
     // عشان الأرقام تبقى صادقة مع باقي الفلاتر اللي مختارة.
     function matches(job: Job, skip?: 'area' | 'category' | 'edu' | 'salary') {
+        if (job.status === 'closed') return false;
         if (skip !== 'area' && area !== ALL && !job.areas.includes(area as any)) return false;
         if (skip !== 'category' && category !== ALL && job.category !== category) return false;
         if (skip !== 'edu' && edu !== ALL && eduBucketOf(job) !== edu) return false;
@@ -501,7 +494,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     }, [numbered, fitProfile]);
 
     const visible = useMemo(() => {
-        const list = numbered.filter((job) => matches(job));
+        const list = openJobs.filter((job) => matches(job));
         if (fitOnly === ALL || !fitProfile.done) return list;
         return list
             .filter((job) => fitOf(job, fitProfile).matched)
@@ -519,6 +512,19 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         }
         return out;
     }, [numbered, query, area, category, edu, salaryOnly]);
+
+    // المناطق والمجالات اللي فيها وظايف شغالة: اللي عدده صفر مبيظهرش في الفلتر،
+    // وأول ما تنزل وظيفة فيه بيرجع لوحده.
+    const openAreas = useMemo(() => {
+        const set = new Set<string>();
+        for (const job of openJobs) for (const name of job.areas) set.add(name);
+        return set;
+    }, [openJobs]);
+    const openFields = useMemo(() => {
+        const set = new Set<string>();
+        for (const job of openJobs) set.add(job.category);
+        return set;
+    }, [openJobs]);
 
     const categoryCounts = useMemo(() => {
         const out: Record<string, number> = {};
@@ -567,6 +573,8 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     }, [numbered, query, area, category, edu, salaryOnly]);
 
     const filtering = query.trim() !== '' || area !== ALL || category !== ALL || edu !== ALL || salaryOnly !== ALL;
+    // عدد الفلاتر المختارة غير «كل الكلام» و«كل المجالات»: بيتكتب جنب زرار الشيت.
+    const activeFilters = [area, category, edu, salaryOnly, fitOnly].filter((value) => value !== ALL).length;
 
     // بنعرض أول 20 وظيفة وباقي القايمة بزرار «شوف المزيد» — أسرع على الموبايل.
     const [shown, setShown] = useState(20);
@@ -757,7 +765,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
 
                     <Group label="آخر الوظايف" heading>
                         <div className="sj-list">
-                            {numbered.slice(0, 5).map((job) => (
+                            {openJobs.slice(0, 5).map((job) => (
                                 <JobCard key={job.id} job={job} onOpen={openJobPage} />
                             ))}
                         </div>
@@ -798,41 +806,26 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                             ))}
                         </div>
                     ) : null}
-                    <FilterTable
-                        label="المنطقة"
-                        // المناطق الثمانية بتفضل ظاهرة كلها؛ «مكان غير مذكور» بيظهر بس لما يبقى فيه وظايف.
-                        options={[ALL, ...AREA_LIST, ...(areaCounts[PLACE_UNKNOWN] > 0 ? [PLACE_UNKNOWN] : [])]}
-                        value={area}
-                        counts={areaCounts}
-                        onChange={setArea}
-                        tiles
-                    />
-                    <FilterTable
-                        label="المجال"
-                        // مفيش فلتر مجال فاضي: أي مجال مفيهوش ولا وظيفة مبيظهرش.
-                        options={categories.filter((name) => name === ALL || (categoryCounts[name] || 0) > 0)}
-                        value={category}
-                        counts={categoryCounts}
-                        onChange={setCategory}
-                        withIcons
-                        tiles
-                    />
-                    <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
-                    <FilterTable
-                        label="الترشيح"
-                        options={[ALL, 'المناسب ليّا']}
-                        value={fitOnly}
-                        counts={{ [ALL]: total, 'المناسب ليّا': fitCount }}
-                        onChange={setFitOnly}
-                        twoColumns
-                    />
-                    <FilterTable
-                        label="الراتب"
-                        options={[ALL, 'براتب مذكور فقط']}
-                        value={salaryOnly}
-                        counts={salaryCounts}
-                        onChange={setSalaryOnly}
-                    />
+                    {/* صف فلتر واحد: اللي مختاره باين، والباقي جوّه «كل الفلاتر». */}
+                    <div className="sj-filterbar" role="group" aria-label="الفلاتر">
+                        <button
+                            type="button"
+                            className={area !== ALL ? 'sj-pill is-on' : 'sj-pill'}
+                            onClick={() => setSheet(true)}
+                        >
+                            {area === ALL ? 'كل المناطق' : area}
+                        </button>
+                        <button
+                            type="button"
+                            className={category !== ALL ? 'sj-pill is-on' : 'sj-pill'}
+                            onClick={() => setSheet(true)}
+                        >
+                            {category === ALL ? 'كل المجالات' : category}
+                        </button>
+                        <button type="button" className="sj-pill sj-pill-all" onClick={() => setSheet(true)}>
+                            كل الفلاتر{activeFilters > 0 ? ` (${activeFilters})` : ''}
+                        </button>
+                    </div>
                 </div>
                 <p className="sj-count">
                     <span>بيظهر {visible.length} من {total} وظيفة · الأحدث الأول</span>
@@ -842,6 +835,60 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                 </p>
             </Group>
             )}
+
+            {sheet && !home ? (
+                <div className="sheet-back" role="dialog" aria-modal="true" aria-label="كل الفلاتر" onClick={() => setSheet(false)}>
+                    <div className="filter-sheet" onClick={(event) => event.stopPropagation()}>
+                        <div className="filter-sheet-head">
+                            <span>كل الفلاتر</span>
+                            <button type="button" className="filter-sheet-x" aria-label="اقفل" onClick={() => setSheet(false)}>×</button>
+                        </div>
+                        <div className="filter-sheet-body">
+                            <FilterTable
+                                label="المنطقة"
+                                // المنطقة اللي مفيهاش ولا وظيفة مبيظهرش اختيارها.
+                                options={[ALL, ...AREA_LIST.filter((name) => openAreas.has(name) || name === area), ...(openAreas.has(PLACE_UNKNOWN) ? [PLACE_UNKNOWN] : [])]}
+                                value={area}
+                                counts={areaCounts}
+                                onChange={setArea}
+                                tiles
+                            />
+                            <FilterTable
+                                label="المجال"
+                                // المجال اللي مفيهوش ولا وظيفة مبيظهرش، والمتشاربين اتوحدوا في مجال واحد.
+                                options={categories.filter((name) => name === ALL || openFields.has(name) || name === category)}
+                                value={category}
+                                counts={categoryCounts}
+                                onChange={setCategory}
+                                withIcons
+                                tiles
+                            />
+                            <FilterTable label="المؤهل" options={edus} value={edu} counts={eduCounts} onChange={setEdu} twoColumns />
+                            <FilterTable
+                                label="الترشيح"
+                                options={[ALL, 'المناسب ليّا']}
+                                value={fitOnly}
+                                counts={{ [ALL]: total, 'المناسب ليّا': fitCount }}
+                                onChange={setFitOnly}
+                                twoColumns
+                            />
+                            <FilterTable
+                                label="الراتب"
+                                options={[ALL, 'براتب مذكور فقط']}
+                                value={salaryOnly}
+                                counts={salaryCounts}
+                                onChange={setSalaryOnly}
+                            />
+                        </div>
+                        <div className="filter-sheet-foot">
+                            <button type="button" className="sj-reset" onClick={reset}>امسح الكل</button>
+                            <button type="button" className="filter-sheet-ok" onClick={() => setSheet(false)}>
+                                وريني {visible.length} وظيفة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
 
             {home ? null : (
             <Group label="الوظائف" heading>

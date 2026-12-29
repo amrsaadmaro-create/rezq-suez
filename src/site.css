@@ -1360,3 +1360,84 @@ html[data-theme="dark"] .update-bar .update-when { color: #c9d3df; }
 .browse-toggle { display: flex; gap: 8px; margin: 0 0 12px; }
 .browse-btn { flex: 1 1 0; min-height: 42px; border-radius: 12px; border: 1px solid var(--rzq-line); background: #fff; color: var(--rzq-navy); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
 .browse-btn.is-on { background: var(--rzq-navy); color: #fff; border-color: var(--rzq-navy); }
+
+/* صف الفلتر المختصر: بدل ما الفلاتر كلها تتحط فوق القايمة، صف واحد فيه
+   اللي مختاره + زرار «كل الفلاتر» اللي بيفتح شيت من تحت. */
+.sj-filterbar { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.sj-filterbar::-webkit-scrollbar { display: none; }
+.sj-pill {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid #e3dccd;
+    background: #ffffff;
+    color: #0e2a44;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.sj-pill.is-on { background: #f6f2e8; border-color: #0e2a44; font-weight: 800; }
+.sj-pill-all { background: #0e2a44; border-color: #0e2a44; color: #ffffff; font-weight: 800; }
+
+/* شيت «كل الفلاتر»: بيطلع من تحت، وأي دوسة على الخلفية بتقفله. */
+.sheet-back {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 31, 51, 0.42);
+    z-index: 60;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.filter-sheet {
+    width: min(100%, 430px);
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 30px rgba(14, 42, 68, 0.22);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+.filter-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid #e3dccd;
+    font-size: 16px;
+    font-weight: 800;
+    color: #0e2a44;
+}
+.filter-sheet-x {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid #e3dccd;
+    background: #ffffff;
+    color: #0e2a44;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+.filter-sheet-body { overflow-y: auto; padding: 6px 16px 14px; -webkit-overflow-scrolling: touch; }
+.filter-sheet-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid #e3dccd; }
+.filter-sheet-ok {
+    flex: 1;
+    min-height: 46px;
+    border-radius: 14px;
+    border: 0;
+    background: #0e2a44;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+html[data-theme='dark'] .filter-sheet { background: #14293D; color: #E8EEF5; }
+html[data-theme='dark'] .sj-pill { background: #14293D; color: #E8EEF5; border-color: #1E3A55; }
+html[data-theme='dark'] .sj-pill.is-on { background: #1E3A55; border-color: #6FB0FF; }
+html[data-theme='dark'] .filter-sheet-head { color: #E8EEF5; border-color: #1E3A55; }
+html[data-theme='dark'] .filter-sheet-x { background: #14293D; color: #E8EEF5; border-color: #1E3A55; }

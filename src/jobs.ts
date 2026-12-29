@@ -43,7 +43,33 @@ export const FIELD_LIST = [
     'إداري/إدارة',
     'صيانة',
     'خدمات ومعاونة',
+    'تجارة تجزئة',
+    'خدمة عملاء',
+    'صيدلة',
 ];
+
+// المجالات المتقاربة اللي الشيت بيسمّيها بأسماء مختلفة بتتوحّد في مجال واحد،
+// عشان الفلتر يبقى قايمة واحدة مفهومة بدل ٣١ اسم متكرر.
+export const FIELD_MERGE: Record<string, string> = {
+    'تعليم وتدريب': 'تعليم',
+    'ضيافة وإدارة': 'ضيافة ومطاعم',
+    'فني': 'صيانة',
+    'تسويق ومبيعات': 'مبيعات',
+    'لوجستيات وسلاسل إمداد': 'لوجستيات وتخليص',
+    'ملاحة وشحن': 'لوجستيات وتخليص',
+    'مشتريات ولوجستيات': 'مشتريات ومخازن',
+    'إداري وجودة': 'إداري/إدارة',
+    'إدارة فروع / تجزئة': 'تجارة تجزئة',
+    'توصيل وخدمات': 'خدمات ومعاونة',
+    'رعاية بيطرية': 'صحة',
+};
+
+// اسم المجال النهائي: البيانات والفلتر والفورمات كلهم بيمشوا على نفس الاسم.
+export function normalizeField(value: string): string {
+    const text = String(value || '').trim();
+    if (!text) return 'غير محدد';
+    return FIELD_MERGE[text] || text;
+}
 export type Area = (typeof AREA_LIST)[number] | typeof PLACE_UNKNOWN;
 export type Edu = 'مؤهل عالي' | 'مؤهل متوسط' | 'غير محدد';
 
@@ -364,7 +390,7 @@ export function mapSheetJob(row: any, when?: Date): Job | null {
         company,
         areas: [place as Area],
         placeText: rawPlace && !/^(غير مذكور|مفيش|-|—|لا يوجد|\.)$/i.test(rawPlace) ? rawPlace : undefined,
-        category: String(row.category || '').trim() || 'غير محدد',
+        category: normalizeField(row.category),
         salary,
         salaryKnown: /[0-9]/.test(salary),
         req: cleaned.text || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
