@@ -1052,6 +1052,9 @@ export function App() {
     const [refreshing, setRefreshing] = useState(false);
     // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
     const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => {
+        // البيانات جوه الصفحة نفسها معناها إن آخر تحديث = دلوقتي، فشريط
+        // «بيحدّث» ما يظهرش في أول فتح (كان بينزّل الشاشة تحت المستخدم).
+        if (inlineSeeded) return new Date();
         const fromData = getLastLoadedAt();
         try {
             const raw = window.localStorage.getItem('rezq.lastrefresh.v1');
