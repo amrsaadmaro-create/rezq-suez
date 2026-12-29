@@ -233,7 +233,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 {job.openings && job.openings > 1 ? <span className="sj-tag">العدد المطلوب {job.openings}</span> : null}
                 <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                     <span className="sj-dot" aria-hidden="true" />
-                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
+                    {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان مقفول' : 'الإعلان مفتوح'}
                 </span>
                 {fitBadge ? <span className="sj-tag sj-fit-badge">مناسب ليك</span> : null}
                 {age > 14 ? <span className="sj-tag sj-stale">محتاجة تحقق (آخر تحقق من {age} يوم)</span> : null}

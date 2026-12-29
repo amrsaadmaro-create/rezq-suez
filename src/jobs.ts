@@ -77,6 +77,10 @@ export type Job = {
     // القديم بدل ما نكتب إننا تحققنا منها وإحنا ما شفناهاش.
     checkedLabel?: string;
     checkedIso?: string;
+    // ملاحظات المراجعة الداخلية (تاريخ تقديري، المصدر، تحقق). مبتتعرضش للمستخدم.
+    notes?: string;
+    // آخر ميعاد للتقديم اللي الإعلان نفسه كاتبه (ISO) لو موجود.
+    deadline?: string;
     // الوظايف اللي مصدرها شيت الشركات نفسه: مفيش صفحة إعلان عامة نبعتها للناس،
     // فبنخفي لينك المصدر بدل ما نوديهم على شيت مش متاح لهم.
     sourceIsSheet?: boolean;
@@ -249,7 +253,67 @@ function monthLabel(date: string) {
     return `${Number(parts[2])} ${months[month]} ${parts[0]}`;
 }
 
-export function mapSheetJob(row: any): Job | null {
+// أرقام عربية/فارسية بتتحول لإنجليزي، والمسافات والشرط اللي بين أرقام الرقم
+// الواحد بتتشال، عشان «0101 234 5678» و«٠١٠١٢٣٤٥٦٧٨» يتقروا زي «01012345678».
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+export function toAsciiDigits(value: string) {
+    return String(value || '')
+        .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+        .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)));
+}
+
+// أول رقم موبايل مصري في نص. بيقبل الرقم من غير الصفر اللي في الأول
+// (١٠٢٨٢٣٧٤٣٩) ويرجّعه كامل بـ ٠١، وبيرجّع أول رقم لو فيه أكتر من رقم.
+export function findPhone(text: string) {
+    const flat = toAsciiDigits(text).replace(/(\d)[\s\u00A0\-–—]+(?=\d)/g, '$1');
+    const found = (flat.match(/0?1[0125]\d{8}/) || [''])[0];
+    if (!found) return '';
+    return found.length === 10 ? `0${found}` : found;
+}
+
+// ملاحظات داخلية بتتكتب في «الشروط» وقت المراجعة (تاريخ تقديري، المصدر،
+// مراجعات التحقق). المستخدم مالوش دعوة بيها: بتتشال من النص اللي بيتعرض
+// وبتتحفظ في خانة لوحدها للتقارير بس.
+const INTERNAL_NOTE = /^(تاريخ (الإعلان )?تقديري|المصدر\s*:|مراجعة\s|تنبيه\s*[:،]|محتاج تأكيد|مش متأكد|غير متأكد|إعلان قديم|ملاحظة\s*:|نفس الرقم|الرقم ده بيظهر|تاريخ المنشور)/i;
+
+export function splitInternalNotes(value: string) {
+    const parts = String(value || '').split(/\s+—\s+/);
+    const keep: string[] = [];
+    const notes: string[] = [];
+    for (const part of parts) {
+        const line = part.trim();
+        if (!line) continue;
+        if (INTERNAL_NOTE.test(line)) notes.push(line);
+        else keep.push(line);
+    }
+    return { text: keep.join(' — ').trim(), notes: notes.join(' — ').trim() };
+}
+
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const foldMonth = (value: string) => String(value || '').replace(/[أإآ]/g, 'ا').trim();
+
+// آخر ميعاد للتقديم لو الإعلان كاتبه («آخر ميعاد للتقديم: 27 ديسمبر 2026»).
+export function deadlineOf(value: string) {
+    const text = toAsciiDigits(value);
+    const match = text.match(/(?:آخر|اخر)\s*(?:ميعاد|موعد)\s*(?:للتقديم|للتقديم)?\s*[:\-–—]?\s*(\d{1,2})\s*([\u0600-\u06FF]+)\s*(\d{4})/);
+    if (!match) return '';
+    const day = Number(match[1]);
+    const wanted = foldMonth(match[2]);
+    const month = AR_MONTHS.findIndex((name) => wanted.startsWith(foldMonth(name).slice(0, 4)));
+    if (month < 0 || day < 1 || day > 31) return '';
+    return `${match[3]}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function todayIso(now = new Date()) {
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+}
+
+export function mapSheetJob(row: any, when?: Date): Job | null {
+    // بنتنادى من rows.map، فالوسيط التاني ممكن يكون رقم العنصر مش تاريخ.
+    const today = when instanceof Date ? when : new Date();
     const title = String(row.title || '').trim();
     const company = String(row.company || '').trim();
     if (!title || !company) return null;
@@ -268,9 +332,8 @@ export function mapSheetJob(row: any): Job | null {
     const reqText = String(row.req || '').trim();
     const haystack = [rowContact, rowPhone, rowEmail, reqText].join(' \n ');
     const emailFound = rowEmail || (haystack.match(/[\w.\-+]+@[\w.\-]+\.\w+/) || [''])[0];
-    const phoneFound = rowPhone
-        || (rowContact.match(/01\d{9}/) || [''])[0]
-        || (reqText.match(/01\d{9}/) || [''])[0];
+    // الرقم بيتقرا من كل خانة، وبيقبل الرقم من غير صفر أو مكتوب بمسافات/شرط.
+    const phoneFound = findPhone(rowPhone) || findPhone(rowContact) || findPhone(reqText);
     // اللينك ممكن يكون مدفون جوه خانة التواصل («لينك فرصنا: https://…»)،
     // فبنشيل علامات الترقيم اللي بتلزق في آخره.
     const urlFound = ((haystack.match(/https?:\/\/[^\s،]+/) || [''])[0] || '').replace(/[.,،؛;:)\]]+$/, '');
@@ -282,11 +345,18 @@ export function mapSheetJob(row: any): Job | null {
         : emailFound
             ? `ابعت السيرة على ${emailFound}`
             : contactText || applyInReq || 'من التطبيق';
-    // أي وظيفة مفيهاش أي طريقة تقديم (رقم/إيميل/لينك/نص واضح) مبتظهرش خالص،
-    // حتى لو حالتها «منشورة» في الشيت.
-    if (!phoneFound && !emailFound && !urlFound && applyLine === 'من التطبيق') return null;
+    // أي وظيفة مفيهاش أي وسيلة تواصل (رقم/إيميل/لينك) مبتظهرش خالص، حتى لو
+    // حالتها «منشورة» في الشيت: إعلان المستخدم مش قادر يقدّم عليه مش فايدة.
+    if (!phoneFound && !emailFound && !urlFound) return null;
     const iso = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
     if (!iso) return null;
+    // الإعلان بيتقفل لما ميعاد التقديم يعدّي، أو لما يعدّي عليه أكتر من شهر
+    // من غير أي جديد (قاعدة عمرو). المقفول بيختفي من القوايم والعدادات.
+    const deadline = deadlineOf(reqText);
+    const ageDays = Math.floor((today.getTime() - Date.parse(`${iso}T00:00:00`)) / 86400000);
+    const isClosed = (deadline !== '' && deadline < todayIso(today)) || ageDays > STALE_DAYS;
+    // نص الشروط اللي المستخدم بيشوفه من غير ملاحظاتنا الداخلية.
+    const cleaned = splitInternalNotes(reqText);
     const salary = String(row.salary || '').trim() || 'غير مذكور';
     return {
         id: 'emp-' + (String(row.ref || '').trim() || `${company}-${title}-${iso}`),
@@ -297,7 +367,9 @@ export function mapSheetJob(row: any): Job | null {
         category: String(row.category || '').trim() || 'غير محدد',
         salary,
         salaryKnown: /[0-9]/.test(salary),
-        req: String(row.req || '').trim() || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
+        req: cleaned.text || 'الشروط مش مكتوبة في الإعلان — اسأل الشركة في المقابلة.',
+        notes: cleaned.notes || undefined,
+        deadline: deadline || undefined,
         edu: 'غير محدد',
         apply: applyLine,
         // الواتساب أسهل على الموبايل، فلو الصف فيه رقم وإيميل مع بعض بنقدّم
@@ -309,7 +381,7 @@ export function mapSheetJob(row: any): Job | null {
         // لينك الإعلان لو موجود في الصف؛ وإلا الشيت نفسه (ومش بنعرضه للناس).
         sourceUrl: urlFound || undefined,
         cta: urlFound ? 'افتح الإعلان' : 'قدّم من التطبيق',
-        status: 'open',
+        status: isClosed ? 'closed' : 'open',
         sourceIsSheet: !urlFound,
     };
 }

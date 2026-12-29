@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, areaText, checkedOf, publicSource, useJobs, getJobs } from './jobs';
+import { CHECKED, CHECKED_ISO, areaText, checkedOf, findPhone, publicSource, useJobs, getJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
@@ -248,6 +248,9 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
     // الصفوف اللي طريقة تقديمها نص: بنعرف من النص إذا كانت فيسبوك/Inbox ولا فرع،
     // عشان نحط زرار حقيقي بدل ما نسيب المستخدم قدام نص بس.
     const applyText = String(job.apply || '');
+    // زراير التقديم الحقيقية: الرقم اللي في الإعلان (أو من غير صفر)، والإيميل لو موجود.
+    const applyPhone = findPhone(applyText) || findPhone(String(job.req || ''));
+    const applyEmailAddr = String(job.applyEmail || '').match(/[\w.\-+]+@[\w.\-]+\.\w+/)?.[0] || '';
     const applyIsFacebook = /فيسبوك|Inbox|انبوكس/i.test(applyText);
     const applyIsBranch = /فرع|مقابل|الإدارة|الادارة|الحضور|بالمقر/i.test(applyText);
     const cvIssues = cvProblems(profile);
@@ -367,7 +370,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 <p className="job-badges">
                     <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                         <span className="sj-dot" aria-hidden="true" />
-                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
+                        {appliedOn ? 'تم التسجيل' : job.status === 'closed' ? 'الإعلان مقفول' : 'الإعلان مفتوح'}
                     </span>
                     <span className="sj-tag">{job.category}</span>
                 </p>
@@ -376,6 +379,17 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 <div className="job-fact"><span>الراتب</span><b>{salaryLine(job)}</b></div>
                 <div className="job-fact"><span>تاريخ النشر</span><b>{job.postedLabel}</b></div>
             </div>
+            {job.status === 'closed' ? (
+                <Callout title="الإعلان مقفول" tone="warning">
+                    ميعاد التقديم على الإعلان ده عدّى، أو عدّى عليه أكتر من شهر من غير جديد. بنراجع الإعلان قبل ما نرجّعه، فلو عندك طريق تاني للشركة اسأل الأول.
+                </Callout>
+            ) : (
+                <div className="sj-actions job-apply">
+                    {applyPhone ? <ButtonLink href={`tel:${applyPhone}`} variant="primary" compact>كلّم الرقم</ButtonLink> : null}
+                    {applyPhone ? <ButtonLink href={waLink(applyPhone, `السلام عليكم، بقدم على وظيفة ${job.title}`)} variant="primary" compact>ابعتها واتساب</ButtonLink> : null}
+                    {applyEmailAddr ? <ButtonLink href={mailLink(applyEmailAddr, subject, cvReady ? message : '')} variant="secondary" compact>ابعت إيميل</ButtonLink> : null}
+                </div>
+            )}
             <div className="job-detail">
                 <h2 className="job-h2">تفاصيل الإعلان</h2>
                 <p className="job-text">{adDetails(job.req)}</p>
@@ -438,7 +452,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                                         <span className="sj-tag">{other.category}</span>
                                         <span className={other.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                                             <span className="sj-dot" aria-hidden="true" />
-                                            {other.status === 'closed' ? 'غير متاحة' : 'الإعلان مفتوح'}
+                                            {other.status === 'closed' ? 'الإعلان مقفول' : 'الإعلان مفتوح'}
                                         </span>
                                     </div>
                                     {reasons.length > 0 ? (
