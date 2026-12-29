@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { checkBuild, reloadNow } from './build';
 import { eduBucketOf, fitOf, rankJobs as rankJobsByFit } from './fit';
 import { FitScreen, useFit } from './Fit';
@@ -22,17 +22,10 @@ import {
 import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
-import { Cv } from './Cv';
-import { MyCv } from './MyCv';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
-import { Register } from './Register';
-import { Follow } from './Follow';
-import { Complaint } from './Complaint';
 import { Rating } from './Rating';
-import { Seekers, SeekersList } from './Seekers';
-import { SeekerPage } from './SeekerPage';
+import { SeekersList } from './Seekers';
 import { trackVisit } from './visits';
-import { Employer } from './Employer';
 import { canSuggest, channelFor, foldArabic, mailLink, rankJobs as rankJobsByProfile, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
@@ -42,7 +35,7 @@ import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
 import { InstallButton } from './pwa';
 import { Menu } from './Menu';
-import { AppStats, Contact, Faq, Install, Privacy } from './Info';
+import { LazyAppStats, LazyComplaint, LazyContact, LazyFaq, LazyFit, LazyFollow, LazyInstall, LazyMyCv, LazyPrivacy, LazyRegister, LazySeekerPage, LazySeekers, LazyEmployer } from './lazy';
 import { NotifBell, NotifSettings, NotifSheet, markJobsSeen, newJobsCount, readNotifs, seedJobNotifs, useNotifPrefs, useNotifs } from './Notifications';
 
 const ALL = 'الكل';
@@ -1307,7 +1300,7 @@ export function App() {
         return (
             <FileCard lang="ar" dir="rtl">
                 <ErrorBoundary title="صفحة الناشر دي حصلت فيها مشكلة" fallback={<BackBar onBack={closeSeekerPage} />}>
-                    <SeekerPage code={seekerCode} onBack={closeSeekerPage} />
+                    <LazySeekerPage code={seekerCode} onBack={closeSeekerPage} />
                 </ErrorBoundary>
                 <MadeBy />
             </FileCard>
@@ -1344,7 +1337,9 @@ export function App() {
 
             {qrOpen ? <QrCard link={link} onClose={() => setQrOpen(false)} /> : null}
             {tab !== '/' && tab !== '/jobs' ? <BackBar /> : null}
-            {tab === '/register' ? <Register /> : tab === '/cv' ? <MyCv /> : tab === '/follow' ? <Follow /> : tab === '/seekers' ? <Seekers /> : tab === '/fit' ? <FitScreen jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <Employer /> : tab === '/contact' ? <Contact /> : tab === '/privacy' ? <Privacy /> : tab === '/install' ? <Install /> : tab === '/faq' ? <Faq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <Complaint /> : tab === '/app-stats' ? <AppStats /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            <Suspense fallback={<p className="sj-loading">بنحمّل…</p>}>
+            {tab === '/register' ? <LazyRegister /> : tab === '/cv' ? <LazyMyCv /> : tab === '/follow' ? <LazyFollow /> : tab === '/seekers' ? <LazySeekers /> : tab === '/fit' ? <LazyFit jobs={allJobs} onOpen={(id) => { window.location.hash = '#/job/' + encodeURIComponent(id); go('/jobs'); }} /> : tab === '/employer' ? <LazyEmployer /> : tab === '/contact' ? <LazyContact /> : tab === '/privacy' ? <LazyPrivacy /> : tab === '/install' ? <LazyInstall /> : tab === '/faq' ? <LazyFaq /> : tab === '/notif-settings' ? <NotifSettings /> : tab === '/complaint' ? <LazyComplaint /> : tab === '/app-stats' ? <LazyAppStats /> : <JobsPage home={tab === '/'} onJobView={setJobView} onShownCount={setShownCount} />}
+            </Suspense>
             <Rating />
 
             <Menu

@@ -1,0 +1,14 @@
+import { lazy } from 'react';
+export const LazyFit = lazy(() => import('./Fit').then((m) => ({ default: m.FitScreen })));
+export const LazyEmployer = lazy(() => import('./Employer').then((m) => ({ default: m.Employer })));
+export const LazySeekers = lazy(() => import('./Seekers').then((m) => ({ default: m.Seekers })));
+export const LazyMyCv = lazy(() => import('./MyCv').then((m) => ({ default: m.MyCv })));
+export const LazyFollow = lazy(() => import('./Follow').then((m) => ({ default: m.Follow })));
+export const LazyComplaint = lazy(() => import('./Complaint').then((m) => ({ default: m.Complaint })));
+export const LazyRegister = lazy(() => import('./Register').then((m) => ({ default: m.Register })));
+export const LazySeekerPage = lazy(() => import('./SeekerPage').then((m) => ({ default: m.SeekerPage })));
+export const LazyContact = lazy(() => import('./Info').then((m) => ({ default: m.Contact })));
+export const LazyPrivacy = lazy(() => import('./Info').then((m) => ({ default: m.Privacy })));
+export const LazyInstall = lazy(() => import('./Info').then((m) => ({ default: m.Install })));
+export const LazyFaq = lazy(() => import('./Info').then((m) => ({ default: m.Faq })));
+export const LazyAppStats = lazy(() => import('./Info').then((m) => ({ default: m.AppStats })));

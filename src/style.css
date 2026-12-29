@@ -1,12 +1,8 @@
 /* الخطوط محمّلة مع التطبيق نفسه (مفيش تحميل من النت وقت الفتح) */
 @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('./fonts/cairo-400-arabic.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('./fonts/cairo-400-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21BB; }
 @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/cairo-700-arabic.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/cairo-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21BB; }
 @font-face { font-family: 'Tajawal'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/tajawal-500-arabic.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: 'Tajawal'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/tajawal-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21BB; }
 @font-face { font-family: 'Tajawal'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/tajawal-700-arabic.woff2') format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: 'Tajawal'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/tajawal-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21BB; }
 
 :root {
     --sj-body: 'Cairo', 'GT America', system-ui, -apple-system, 'Segoe UI', sans-serif;
