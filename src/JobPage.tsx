@@ -116,11 +116,20 @@ export function realApplyText(value: string) {
 }
 
 export function applyTextOnly(value: string) {
-    return String(value || '')
+    let text = String(value || '')
         .replace(/https?:\/\/\S+/g, ' ')
         .replace(/\s+/g, ' ')
         .replace(/[·—\-–,،]\s*$/, '')
         .trim();
+    // «لينك فرصنا: https://…» اللينك بيتحوّل لزرار، فبيفضل «لينك فرصنا:» معلّق
+    // في الآخر. بنكتب اسم الموقع بدل العلامة الفاضية عشان السطر يبقى مفهوم.
+    const linkOnly = text.match(/^(?:لينك|رابط|الموقع|موقع)\s*:?\s*(.+?)\s*[:：]\s*$/);
+    if (linkOnly && linkOnly[1]) {
+        text = `من موقع ${linkOnly[1].replace(/\s*(?:لينك|رابط|الموقع|موقع)$/, '').trim()}`;
+    } else {
+        text = text.replace(/\s*[:：]\s*$/, '').trim();
+    }
+    return text;
 }
 
 // لو صفحة الوظيفة وقعت لأي سبب، الشاشة دي بتعرض بيانات الوظيفة الأساسية
