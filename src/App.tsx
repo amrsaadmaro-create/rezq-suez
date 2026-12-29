@@ -1153,9 +1153,16 @@ export function App() {
         // بنجيب القايمة الكاملة في الخلفية (أو على طول لو الملف الصغير مش موجود).
         // البيانات جوه الـHTML: بنعرض على طول، وبنجيب التحديث في الخلفية.
         if (inlineSeeded) {
+            // البيانات جوه الصفحة نفسها: بنعرضها زي ما هي، والتحديث بيحصل في
+            // الخلفية من غير شريط «بيحدّث» عشان الشاشة ما تنزلش تحت المستخدم.
             setSheetReady(true);
             setFullReady(true);
-            window.setTimeout(() => void loadEverything(), 1200);
+            setRefreshedAt(new Date());
+            window.setTimeout(async () => {
+                const rows = await fetchStaticJobs();
+                if (rows && rows.length > 0) replaceSheetJobs(rows);
+                void loadApprovedJobs();
+            }, 1500);
         } else void loadFirstJobs().then((firstCount) => {
             if (firstCount > 0) {
                 setSheetReady(true);
