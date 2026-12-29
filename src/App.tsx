@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, CHECKED, CHECKED_ISO, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -199,7 +199,7 @@ function JobCard({ job, appliedOn, onOpen, reasons }: { job: Job; appliedOn?: st
                 'الوظيفة': job.title,
                 'الشركة': job.company,
                 'لينك الإعلان': publicSource(job),
-                'آخر تحقق': CHECKED_ISO,
+                'آخر تحقق': checkedOf(job).iso,
                 'التاريخ': `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`,
             },
             `تحديث وظيفة رزق السوايسة — ${verificationRef(job.id, at)}`,
@@ -921,7 +921,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
 
             <Group label="قبل ما تقدم">
                 <Callout title="إزاي اتأكدنا" tone="note">
-                    كل إعلان فتحناه على مصدره يوم {CHECKED} وتأكدنا إنه لسه شغال وفيه طريقة تقديم. الإعلانات اللي مش متأكدين منها 100% متحطتش. لو الإعلان اتقفل بعد كده، زر التقديم بيوديك على المصدر الأصلي.
+                    كل إعلان هنا جاي من إعلانه الأصلي وفيه طريقة تقديم (رقم، واتساب، أو إيميل). الإعلانات اللي ميعادها عدّى أو اللي مالهاش طريقة تقديم بتتشال من القايمة، واللي بقالها أكتر من شهر بنراجعها قبل ما تفضل. ولو إعلان اتقفل، زر التقديم بيوديك على المصدر الأصلي.
                 </Callout>
                 <Callout title="الراتب" tone="warning">
                     «غير مذكور» معناها إن الإعلان نفسه مفيهوش رقم. اسأل عن الراتب في المقابلة قبل أي التزام.
@@ -1195,7 +1195,7 @@ export function App() {
 
     // النص: فشل = أحمر، وأول فتح = تاريخ آخر تحديث حقيقي من البيانات، وبعد كده نسبي.
     function refreshLabel(): string {
-        if (!refreshedAt) return `آخر تحديث ${CHECKED}`;
+        if (!refreshedAt) return 'آخر تحديث: لسه';
         const mins = Math.floor((Date.now() - refreshedAt.getTime()) / 60000);
         if (mins < 1) return 'آخر تحديث: الآن';
         if (mins < 60) return `آخر تحديث ${String(refreshedAt.getHours()).padStart(2, '0')}:${String(refreshedAt.getMinutes()).padStart(2, '0')}`;

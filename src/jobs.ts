@@ -112,8 +112,8 @@ export type Job = {
     sourceIsSheet?: boolean;
 };
 
-export const CHECKED = '20 ديسمبر 2026';
-export const CHECKED_ISO = '2026-12-20';
+// مفيش تاريخ تحقق عام ثابت: كل وظيفة ليها تاريخها لو الشيت قاله، وإلا بنسيب
+// الخانة فاضية بدل ما نكتب تاريخ قديم كأنه لسه حقيقي.
 
 // اللينك اللي ينفع يتعرض للمستخدم: لينك الإعلان الأصلي بس. لو الصف مفيهوش
 // لينك، بنرجّع نص فاضي — لينك الشيت الخاص مش بيتعرض ولا بيتفتح للناس.
@@ -125,7 +125,7 @@ export function publicSource(job: { sourceUrl?: string; sourceIsSheet?: boolean 
 
 // تاريخ آخر تحقق لكل وظيفة: تاريخها الخاص لو موجود، وإلا تاريخ آخر مرة اتفتح فيها الكل.
 export function checkedOf(job: Job) {
-    return { label: job.checkedLabel || CHECKED, iso: job.checkedIso || CHECKED_ISO };
+    return { label: job.checkedLabel || '', iso: job.checkedIso || '' };
 }
 
 // القايمة اللي كانت مكتوبة في الكود (١٦ وظيفة) اتشالت خلاص: الشيت بقى المصدر

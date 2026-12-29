@@ -17,7 +17,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { CHECKED, CHECKED_ISO, areaText, checkedOf, findPhone, publicSource, useJobs, getJobs } from './jobs';
+import { areaText, checkedOf, findPhone, publicSource, useJobs, getJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
@@ -293,7 +293,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
                 'الوظيفة': job.title,
                 'الشركة': job.company,
                 'لينك الإعلان': sourceUrl,
-                'آخر تحقق': CHECKED_ISO,
+                'آخر تحقق': checkedOf(job).iso,
                 'التاريخ': dateTimeText(at),
             },
             `تحديث وظيفة رزق السوايسة — ${verificationRef(job.id, at)}`,
