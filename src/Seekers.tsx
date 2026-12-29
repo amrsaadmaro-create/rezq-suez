@@ -65,19 +65,27 @@ export function SeekerAdCard({ ad, onOpen }: { ad: SeekerAd; onOpen: () => void 
 
 // كل إعلانات «شغلني» اللي على الجهاز: إعلاني المنشور + اللي اتفتح من لينكات
 // + صفوف تاب «شغلني» القديمة لو الخدمة رجعت. الأحدث الأول.
-export function useSeekerAds(): SeekerAd[] {
+// النداء على الخدمة بيتأجل لحد ما المستخدم يفتح تاب «بيدوّروا على شغل»،
+// وبيبقى مرة واحدة في الجلسة. الرئيسية بتعرض اللي على الجهاز بس.
+let seekersPromise: Promise<SeekerRow[] | null> | null = null;
+let seekersCache: SeekerRow[] | null = null;
+
+export function useSeekerAds(live = false): SeekerAd[] {
     const [ad] = useLocalState<SeekerAd | null>('rezq.seekerad.v1', null);
     const [seen] = useLocalState<SeekerAd[]>('rezq.seekerads.v1', []);
-    const [sheetRows, setSheetRows] = useState<SeekerRow[]>([]);
+    const [sheetRows, setSheetRows] = useState<SeekerRow[]>(seekersCache || []);
     React.useEffect(() => {
+        if (!live || seekersCache) return;
         let alive = true;
-        void fetchSeekers().then((rows) => {
+        if (!seekersPromise) seekersPromise = fetchSeekers();
+        void seekersPromise.then((rows) => {
+            if (rows) seekersCache = rows;
             if (alive && rows) setSheetRows(rows);
         });
         return () => {
             alive = false;
         };
-    }, []);
+    }, [live]);
     const published = ad && ad.status === 'published' ? ad : null;
     const fromSheet: SeekerAd[] = sheetRows.map((row) => ({
         id: row.code,
@@ -105,8 +113,8 @@ export function openSeekerAd(target: SeekerAd) {
 }
 
 // قايمة «بيدوّروا على شغل»: نفس الكروت، بتتستخدم في «شغلني» وفي تبويب الوظايف.
-export function SeekersList({ limit, empty }: { limit?: number; empty?: string }) {
-    const list = useSeekerAds();
+export function SeekersList({ limit, empty, live }: { limit?: number; empty?: string; live?: boolean }) {
+    const list = useSeekerAds(live);
     const shown = limit ? list.slice(0, limit) : list;
     if (shown.length === 0) return <p className="seeker-empty">{empty || 'لسه محدش أظهر إعلانه. أول واحد يظهر هنا.'}</p>;
     return (
@@ -320,7 +328,7 @@ export function Seekers() {
             </Group>
 
             <Group label="بيدوّروا على شغل" heading>
-                <SeekersList />
+                <SeekersList live />
                 <Caption>الإعلانات بتظهر هنا من الجهاز ده ومن اللينكات اللي بتتفتح عليه. مفيش سيرفر بيجمعها.</Caption>
             </Group>
         </>

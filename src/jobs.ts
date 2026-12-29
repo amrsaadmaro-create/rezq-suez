@@ -177,7 +177,9 @@ export function isCompleteJob(value: any): value is Job {
     // الأساس اللي أي إعلان لازم يكون فيه: رقم، عنوان، شركة، تصنيف، مرتب (ولو
     // «غير مذكور»)، شروط، تاريخ نشر، واسم المصدر. «طريقة التقديم» و«الزرار»
     // مش إجباريين، ولينك الإعلان الأصلي اختياري كمان.
-    const text = ['id', 'title', 'company', 'category', 'salary', 'req', 'posted', 'postedLabel', 'sourceName'];
+    // نص الإعلان (req) مش من الأساسيات: بيتحمّل لوحده عند فتح الوظيفة، ومينفعش
+    // غيابه يخلي وظيفة كاملة تختفي من القايمة.
+    const text = ['id', 'title', 'company', 'category', 'salary', 'posted', 'postedLabel', 'sourceName'];
     for (const key of text) {
         if (typeof value[key] !== 'string' || !value[key].trim()) return false;
     }
@@ -414,6 +416,36 @@ export function mapSheetJob(row: any, when?: Date): Job | null {
 
 // بيعدّ الوظايف الجديدة اللي لسه مش في القايمة، من غير ما يعرضها. التحديث
 // التلقائي في الخلفية بيستخدمها عشان ما يقلبش القايمة تحت إيد المستخدم.
+// نص الإعلان الكامل مش في ملف القايمة: بيتحمّل مرة واحدة عند فتح وظيفة أو
+// أول بحث، وبيتدمج في الوظايف اللي عندنا. كده أول فتح للتطبيق بينزل نص الحجم.
+let detailsPromise: Promise<number> | null = null;
+
+export function loadJobDetails(): Promise<number> {
+    if (detailsPromise) return detailsPromise;
+    detailsPromise = (async () => {
+        if (typeof fetch !== 'function' || typeof document === 'undefined') return 0;
+        try {
+            const url = new URL('jobs-detail.json', document.baseURI).toString();
+            const response = await fetch(url);
+            if (!response.ok) return 0;
+            const data = await response.json();
+            const map = (data && data.jobs) || data || {};
+            let patched = 0;
+            const next = current.map((job) => {
+                const extra = map[job.id];
+                if (!extra || !extra.req || job.req) return job;
+                patched += 1;
+                return { ...job, req: String(extra.req) };
+            });
+            if (patched > 0) publish(next);
+            return patched;
+        } catch {
+            return 0;
+        }
+    })();
+    return detailsPromise;
+}
+
 export function previewSheetJobs(rows: any[]): number {
     const mapped = rows.map(mapSheetJob).filter((job): job is Job => !!job && isCompleteJob(job));
     const known = new Set(current.map((job) => job.id));

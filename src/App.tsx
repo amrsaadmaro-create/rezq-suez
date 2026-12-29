@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { Cv } from './Cv';
@@ -473,6 +473,11 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     }, [allJobs]);
     const total = openJobs.length;
 
+    // البحث بيدوّر في نص الإعلان كمان، والنص ده بيتجاب مع أول بحث.
+    useEffect(() => {
+        if (query.trim().length >= 2) void loadJobDetails();
+    }, [query]);
+
     const terms = useMemo(() => foldArabic(query).split(' ').filter(Boolean), [query]);
 
     // شرط واحد لكل وظيفة، وبنستخدمه في الفلترة وفي عدّ الوظايف جنب كل اختيار،
@@ -641,7 +646,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     </div>
                 </Group>
                 <Group label="بيدوّروا على شغل" heading>
-                    <SeekersList />
+                    <SeekersList live />
                 </Group>
             </>
         );
@@ -1322,7 +1327,8 @@ export function App() {
                 </button>
                 <div className="home-head-mid">
                     <h1 className="home-title">رزق السوايسة</h1>
-                    <p className="home-sub">{shownCount === null ? liveTotal : shownCount} وظيفة · {refreshedLabel}</p>
+                    {/* قبل ما البيانات توصل مبنكتبش «0 وظيفة»: بنحط «…» لحد ما العدد يبقى حقيقي. */}
+                    <p className="home-sub">{liveTotal > 0 ? `${shownCount === null ? liveTotal : shownCount} وظيفة · ${refreshedLabel}` : `… · ${refreshedLabel}`}</p>
                 </div>
                 <InstallButton label="ثبّت" variant="secondary" />
                 <NotifBell unread={unread} onClick={() => { setNotifs(readNotifs()); markJobsSeen(allJobs); setUnread(0); setNotifOpen(true); }} />

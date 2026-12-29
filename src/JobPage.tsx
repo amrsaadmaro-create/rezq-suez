@@ -18,7 +18,7 @@ import {
     TextField,
 } from './kit';
 import { trackTap } from './visits';
-import { areaText, checkedOf, findPhone, publicSource, useJobs, getJobs } from './jobs';
+import { areaText, checkedOf, loadJobDetails, findPhone, publicSource, useJobs, getJobs } from './jobs';
 import type { Job } from './jobs';
 import { saveApplication } from './lookup';
 import { postToInbox, stampRef, verificationRef } from './send';
@@ -240,6 +240,11 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
             </Group>
         );
     }
+
+    // نص الإعلان بيتجاب عند فتح الوظيفة، مش مع القايمة.
+    useEffect(() => {
+        if (job && !job.req) void loadJobDetails();
+    }, [job && job.id, job && job.req]);
 
     const age = verificationAgeDays(String(checkedOf(job).iso || ''));
     // لينك المصدر ممكن يكون فاضي في صف غريب: بنستخدم نص فاضي بدل ما `.replace` تقع.

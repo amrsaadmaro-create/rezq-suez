@@ -334,7 +334,20 @@ function saveSheetCache(rows: SheetJob[]) {
 // ملف ثابت على نفس الموقع (jobs.json) بيتولد وقت النشر: بينزل مضغوط ~16 كيلو
 // بدل 122 كيلو من Apps Script، فالتطبيق بيفتح أسرع بكتير. الشيت بيتقرا بعد كده
 // في الخلفية عشان البيانات تفضل آخر حاجة.
+// طلب واحد بس: التطبيق بينادي الملف من مكانين وقت الفتح (التحميل التلقائي
+// وزرار التحديث)، وكان بينزّل نفس الملف مرتين على نت ضعيف.
+let staticPromise: Promise<SheetJob[] | null> | null = null;
+let staticAt = 0;
+
 export async function fetchStaticJobs(): Promise<SheetJob[] | null> {
+    const now = Date.now();
+    if (staticPromise && now - staticAt < 60000) return staticPromise;
+    staticAt = now;
+    staticPromise = fetchStaticJobsOnce();
+    return staticPromise;
+}
+
+async function fetchStaticJobsOnce(): Promise<SheetJob[] | null> {
     if (typeof fetch !== 'function' || typeof document === 'undefined') return null;
     try {
         const url = new URL('jobs.json', document.baseURI).toString();
