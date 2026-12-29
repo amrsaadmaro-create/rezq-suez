@@ -83,7 +83,7 @@ export function eduBucketOf(job: Job): 'مؤهل عالي' | 'مؤهل متوس�
     return need;
 }
 
-export type FitResult = { score: number; reason: string; partial: boolean; matched: boolean };
+export type FitResult = { score: number; reason: string; partial: boolean; matched: boolean; field: boolean };
 
 export function fitOf(job: Job, fit: Fit): FitResult {
     const hay = [job.req, job.title].join(' ');
@@ -95,10 +95,13 @@ export function fitOf(job: Job, fit: Fit): FitResult {
     const yearsKnown = needYears !== null;
     let score = 0;
     let reason = '';
-    if (fieldOk) score += 40;
+    if (fieldOk) {
+        score += 40;
+        reason = `مجالك: ${job.category}`;
+    }
     if (yearsKnown && myYears >= (needYears as number)) {
         score += 35;
-        reason = (needYears as number) === 0 ? 'الإعلان مش طالب خبرة' : `خبرة ${yearsWord(needYears as number)} مطلوبة، عندك ${myYears}`;
+        if (!reason) reason = (needYears as number) === 0 ? 'الإعلان مش طالب خبرة' : `خبرة ${yearsWord(needYears as number)} مطلوبة، عندك ${myYears}`;
     } else if (yearsKnown) {
         score += 5;
     }
@@ -120,14 +123,20 @@ export function fitOf(job: Job, fit: Fit): FitResult {
         }
     }
     if (partial) score += 6;
-    return { score, reason, partial, matched: score >= 35 };
+    // المجال هو أول شرط: لو المستخدم اختار مجالات، الوظيفة اللي في مجال تاني
+    // مش «مناسبة ليه» حتى لو خبرتها ومؤهلها مظبوطين. المجال اللي الشيت ساكت عنه
+    // («غير محدد») بيفضل داخل بالخبرة والمؤهل، ومكتوب في السبب إن مجالها مش معروف.
+    const fieldUnknown = !job.category || job.category === 'غير محدد';
+    const fieldMatters = fit.fields.length > 0;
+    const matched = score >= 35 && (!fieldMatters || fieldOk || fieldUnknown);
+    return { score, reason, partial, matched, field: fieldOk };
 }
 
-// الوظايف مرتبة بالأقرب لمؤهلات المستخدم.
+// الوظايف مرتبة بالأقرب لمؤهلات المستخدم: مجاله الأول، وبعده الخبرة والمؤهل.
 export function rankJobs(list: Job[], fit: Fit) {
     return list
         .map((job) => ({ job, fit: fitOf(job, fit) }))
-        .sort((a, b) => b.fit.score - a.fit.score || a.job.title.localeCompare(b.job.title));
+        .sort((a, b) => Number(b.fit.field) - Number(a.fit.field) || b.fit.score - a.fit.score || a.job.title.localeCompare(b.job.title));
 }
 
 
