@@ -203,7 +203,25 @@ function mergeJobs(base: Job[], extra: Job[]): Job[] {
     return Array.from(byId.values());
 }
 
-let current: Job[] = mergeJobs(jobs, []);
+// أول ٤٠ وظيفة بتبقى مكتوبة جوه الـHTML نفسه (jobs-first-data)، عشان أول رسم
+// في رياكت يطلع زي الـHTML اللي المستخدم شافه بالظبط — مفيش قفزة ولا إعادة رسم.
+function inlineFirstJobs(): Job[] {
+    if (typeof document === 'undefined') return [];
+    try {
+        const el = document.getElementById('jobs-first-data');
+        if (!el || !el.textContent) return [];
+        const data = JSON.parse(el.textContent);
+        const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : [];
+        return rows.map((row: any) => mapSheetJob(row)).filter((job): job is Job => !!job && isCompleteJob(job));
+    } catch {
+        return [];
+    }
+}
+
+const seeded = inlineFirstJobs();
+// لو البيانات كانت جوه الـHTML، أول رسم بيبقى كامل من غير أي انتظار.
+export const inlineSeeded = seeded.length > 0;
+let current: Job[] = mergeJobs(jobs, seeded);
 let version = 0;
 const listeners = new Set<() => void>();
 

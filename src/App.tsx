@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, inlineSeeded, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
@@ -1151,7 +1151,12 @@ export function App() {
         // الملف الثابت بيتنزّل مضغوط وبسرعة، وبعد ما يظهر بنقرا الشيت في الخلفية.
         // أول حاجة: ملف صغير بأول ٤٠ وظيفة عشان الكروت تظهر بسرعة. بعد ما تظهر،
         // بنجيب القايمة الكاملة في الخلفية (أو على طول لو الملف الصغير مش موجود).
-        void loadFirstJobs().then((firstCount) => {
+        // البيانات جوه الـHTML: بنعرض على طول، وبنجيب التحديث في الخلفية.
+        if (inlineSeeded) {
+            setSheetReady(true);
+            setFullReady(true);
+            window.setTimeout(() => void loadEverything(), 1200);
+        } else void loadFirstJobs().then((firstCount) => {
             if (firstCount > 0) {
                 setSheetReady(true);
                 window.setTimeout(() => void loadEverything(), 900);
