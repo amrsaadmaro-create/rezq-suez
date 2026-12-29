@@ -95,16 +95,37 @@ export function seedJobNotifs(jobs: Job[], area: string, prefs: NotifPrefs, add:
         /* التخزين مقفول: منسجّلش حاجة والساعة تفضل ماشية */
     }
     if (firstTime) return;
+    // إشعار واحد مجمّع بدل إشعار لكل وظيفة: ١٠٠ وظيفة جديدة كانت بتعمل ١٠٠ سطر
+    // في القايمة، فالمستخدم ما كانش بيشوف حاجة. السطر بيقول العدد وأول ٣ أسماء.
     const items: Notif[] = [];
-    fresh.forEach((job) => {
-        const at = Date.now();
-        if (prefs.newJobs) {
-            items.push({ id: `job-${job.id}-${at}`, kind: 'job', title: 'وظيفة جديدة', body: `${job.title} — ${job.company}`, at, read: false });
+    const at = Date.now();
+    const brief = (list: Job[]) => {
+        const head = list.slice(0, 3).map((job) => `${job.title} — ${job.company}`).join(' · ');
+        return list.length > 3 ? `${head} · و${list.length - 3} كمان` : head;
+    };
+    if (prefs.newJobs && fresh.length > 0) {
+        items.push({
+            id: `jobs-${at}`,
+            kind: 'job',
+            title: fresh.length === 1 ? 'وظيفة جديدة' : `${fresh.length} وظيفة جديدة`,
+            body: brief(fresh),
+            at,
+            read: false,
+        });
+    }
+    if (prefs.areaJobs && area) {
+        const inArea = fresh.filter((job) => job.areas.includes(area as never));
+        if (inArea.length > 0) {
+            items.push({
+                id: `area-${at}`,
+                kind: 'area',
+                title: inArea.length === 1 ? `وظيفة جديدة في ${area}` : `${inArea.length} وظيفة جديدة في ${area}`,
+                body: brief(inArea),
+                at,
+                read: false,
+            });
         }
-        if (prefs.areaJobs && area && job.areas.includes(area as never)) {
-            items.push({ id: `area-${job.id}-${at}`, kind: 'area', title: `وظيفة في ${area}`, body: `${job.title} — ${job.company}`, at, read: false });
-        }
-    });
+    }
     if (items.length > 0) writeNotifs([...items, ...readNotifs()]);
 }
 
@@ -153,7 +174,8 @@ export function NotifBell({ unread, onClick }: { unread: number; onClick: () => 
                 <path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15L18 15.5Z" />
                 <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
             </svg>
-            {unread > 0 ? <span className="notif-dot" dir="ltr">{unread}</span> : null}
+            {/* سقف للرقم: ٩+ بدل ١٠٢، عشان الشارة تفضل شارة مش لوحة أرقام. */}
+            {unread > 0 ? <span className="notif-dot" dir="ltr">{unread > 9 ? '9+' : unread}</span> : null}
         </button>
     );
 }
