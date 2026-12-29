@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BUILD, checkBuild, reloadNow } from './build';
+import { checkBuild, reloadNow } from './build';
 import { eduBucketOf, fitOf, rankJobs as rankJobsByFit } from './fit';
 import { FitScreen, useFit } from './Fit';
 import {
@@ -989,7 +989,6 @@ function MadeBy() {
                 <span className="made-ai">AI</span>
             </span>
             <span className="made-text">من صنع أمروكس</span>
-            <span className="made-ver" aria-label="نسخة التطبيق">v{BUILD}</span>
         </div>
     );
 }

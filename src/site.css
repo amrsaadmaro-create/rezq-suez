@@ -1450,3 +1450,9 @@ html[data-theme='dark'] .filter-sheet-x { background: #14293D; color: #E8EEF5; b
 html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill { background: #14293D; border-color: #1E3A55; color: #E8EEF5; }
 html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill.is-on { background: #1E3A55; border-color: #6FB0FF; }
 html[data-theme='dark'] .sj-filter .sj-filterbar .sj-pill-all { background: #6FB0FF; border-color: #6FB0FF; color: #0B1B2B; }
+
+/* عناوين التابات السفلية: كانت نازلة على حرف الشاشة وذيول الحروف العربية
+   (ي، ج) بتتقص. زوّدنا ارتفاع السطر والحشو السفلي، والحروف بقت كاملة. */
+.bottom-nav { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.bn { padding: 4px 0 6px; }
+.bn-label { line-height: 17px; padding-bottom: 1px; display: block; }
