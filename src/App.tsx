@@ -29,7 +29,7 @@ import { trackVisit } from './visits';
 import { canSuggest, channelFor, foldArabic, mailLink, rankJobs as rankJobsByProfile, useApplications, useProfile, verificationAgeDays } from './store';
 import { useLocalState } from './kit';
 import { NAV_EVENT, go } from './nav';
-import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorBoundary, QuietBoundary } from './ErrorBoundary';
 import { appLink, inAppBrowser } from './webview';
 import { FieldIcon } from './icons';
 import { Onboarding } from './Onboarding';
@@ -650,8 +650,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     if (openJob) {
         // صفحة الوظيفة ليها حد أخطاء لوحدها: لو وقعت، التطبيق كله ما يقعش معاها.
         return (
-            <ErrorBoundary
-                title="صفحة الوظيفة دي حصلت فيها مشكلة"
+            <QuietBoundary
                 fallback={<JobCrashCard job={allJobs.find((item) => item.id === openJob)} onBack={closeJobPage} />}
             >
                 <BackBar onBack={closeJobPage} />
@@ -661,7 +660,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     apps={apps}
                     onApplied={(id) => setApps({ ...apps, [id]: new Date().toISOString() })}
                 />
-            </ErrorBoundary>
+            </QuietBoundary>
         );
     }
 

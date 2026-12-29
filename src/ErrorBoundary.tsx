@@ -103,3 +103,33 @@ export class ErrorBoundary extends React.Component<Props, State> {
         );
     }
 }
+
+// حد صامت: لو جزء من الصفحة وقع، بنحاول نعيد تركيبه مرتين من غير أي رسالة،
+// ولو فضل واقع بنعرض البديل الهادئ (بيانات الوظيفة الأساسية) من غير باند
+// خطأ ولا كلام يقلق المستخدم.
+export class QuietBoundary extends React.Component<{ children: React.ReactNode; fallback?: React.ReactNode }, { failed: boolean; attempt: number }> {
+    constructor(props: { children: React.ReactNode; fallback?: React.ReactNode }) {
+        super(props);
+        this.state = { failed: false, attempt: 0 };
+    }
+
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+
+    componentDidCatch(error: Error) {
+        console.warn('رزق السوايسة: خطأ صامت', error && error.message ? error.message : error);
+        if (this.state.attempt < 2) {
+            window.setTimeout(() => {
+                this.setState((prev) => ({ failed: false, attempt: prev.attempt + 1 }));
+            }, 250);
+        }
+    }
+
+    render() {
+        if (this.state.failed) {
+            return this.state.attempt >= 2 ? <React.Fragment>{this.props.fallback || null}</React.Fragment> : null;
+        }
+        return <React.Fragment key={this.state.attempt}>{this.props.children}</React.Fragment>;
+    }
+}
