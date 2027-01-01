@@ -11,11 +11,29 @@ export const AREA_FILTERS: string[] = [...AREA_LIST, PLACE_UNKNOWN];
 
 // اسم المنطقة بقى «العين السخنة». أي صف قديم مكتوب فيه «السخنة» بيتحسب عليها،
 // عشان الوظايف القديمة ما تضيعش والعدد الكلي ما يقلّش.
-export function normalizeArea(value: string): string {
+// الشيت بيكتب المكان بأشكال مختلفة: «السويس» أو «السويس — الملاحة» أو
+// «عتاقة / الأدبية». قبل كده أي شكل مش مطابق حرفيًا كان بيتحسب «مكان غير مذكور»،
+// فكانت وظايف كتير بتغيب عن فلتر منطقتها وهي مكانها معروف في الإعلان.
+// دلوقتي بنطلّع من النص كل منطقة معروفة، والوظيفة بتظهر تحت كل منطقة اتذكرت.
+export function normalizeAreas(value: string): string[] {
     const text = String(value || '').trim();
-    if (!text) return PLACE_UNKNOWN;
-    if (/السخنة/.test(text)) return 'العين السخنة';
-    return (AREA_LIST as readonly string[]).includes(text) ? text : PLACE_UNKNOWN;
+    if (!text) return [PLACE_UNKNOWN];
+    const hits: { area: string; at: number }[] = [];
+    for (const area of AREA_LIST) {
+        const at = text.indexOf(area);
+        if (at >= 0) hits.push({ area, at });
+    }
+    if (hits.length > 0) {
+        hits.sort((a, b) => a.at - b.at);
+        return hits.map((hit) => hit.area);
+    }
+    // الاسم القديم «السخنة» لوحده (من غير «العين»).
+    if (/السخنة/.test(text)) return ['العين السخنة'];
+    return [PLACE_UNKNOWN];
+}
+
+export function normalizeArea(value: string): string {
+    return normalizeAreas(value)[0] || PLACE_UNKNOWN;
 }
 
 // مجالات الشغل اللي الشركة بتختار منها وقت النشر، والفلتر بيعرضها كلها
@@ -212,6 +230,9 @@ export type BootMeta = {
     fields: Record<string, number>;
     areas: Record<string, number>;
     lastUpdate?: string;
+    // وقت آخر تحديث حقيقي للبيانات (من ملف الوظايف نفسه)، عشان التطبيق
+    // يقول «آخر تحديث من ساعة» بدل ما يدّعي إن البيانات لسه طالعة دلوقتي.
+    savedAt?: string;
 };
 
 let bootMeta: BootMeta | null = null;
@@ -237,7 +258,8 @@ function readBootMeta(data: any): BootMeta | null {
         const count = Number(value);
         if (Number.isFinite(count) && count > 0) areas[key] = count;
     }
-    return { total, fields, areas, lastUpdate: typeof meta.lastUpdate === 'string' ? meta.lastUpdate : undefined };
+    const savedAt = typeof (data && data.savedAt) === 'string' ? String(data.savedAt) : undefined;
+    return { total, fields, areas, lastUpdate: typeof meta.lastUpdate === 'string' ? meta.lastUpdate : undefined, savedAt };
 }
 
 function inlineFirstJobs(): Job[] {
@@ -480,7 +502,7 @@ export function mapSheetJob(row: any, when?: Date): Job | null {
         id: 'emp-' + (String(row.ref || '').trim() || `${company}-${title}-${iso}`),
         title,
         company,
-        areas: [place as Area],
+        areas: normalizeAreas(rawPlace) as Area[],
         placeText: rawPlace && !/^(غير مذكور|مفيش|-|—|لا يوجد|\.)$/i.test(rawPlace) ? rawPlace : undefined,
         category: normalizeField(row.category),
         salary,
