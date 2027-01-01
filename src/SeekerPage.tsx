@@ -8,16 +8,6 @@ import { waLink } from './store';
 
 const SHARE_TEXT = 'إعلان على رزق السوايسة — شغلني';
 
-function chips(ad: SeekerAd) {
-    const list: string[] = [];
-    if (ad.p.edu) list.push(ad.p.edu);
-    if (ad.p.years) list.push(`خبرة ${ad.p.years} سنة`);
-    if (ad.p.area) list.push(ad.p.area);
-    if (ad.p.field) list.push(ad.p.field);
-    if (ad.p.salary.trim()) list.push(`مطلوب ${ad.p.salary.trim()}`);
-    return list;
-}
-
 export function SeekerPage({ code, onBack }: { code: string; onBack: () => void }) {
     const ad = React.useMemo(() => decodeAd(code), [code]);
     const [revealed, setRevealed] = useState(false);
@@ -44,7 +34,6 @@ export function SeekerPage({ code, onBack }: { code: string; onBack: () => void 
 
     const link = adLink(code);
     const phone = ad.p.phone;
-    const skills = ad.p.skills.split(/[،,\/]+/).map((item) => item.trim()).filter(Boolean);
     const canWhatsApp = Boolean(phone);
     const wa = canWhatsApp ? waLink(phone, `السلام عليكم، شفت إعلانك على رزق السوايسة (شغلني) وكنت عايز أستفسر.`) : '';
 
@@ -56,17 +45,6 @@ export function SeekerPage({ code, onBack }: { code: string; onBack: () => void 
                     <span className="seeker-badge">طالب شغل</span>
                     <h2 className="seeker-page-name">{ad.p.name}</h2>
                     {ad.p.role ? <p className="seeker-page-role">{ad.p.role}</p> : null}
-                    {chips(ad).length ? (
-                        <div className="seeker-facts">
-                            {chips(ad).map((item) => <span key={item} className="seeker-fact">{item}</span>)}
-                        </div>
-                    ) : null}
-                    {skills.length ? (
-                        <div className="seeker-skills">
-                            {skills.map((item) => <span key={item} className="seeker-skill">{item}</span>)}
-                        </div>
-                    ) : null}
-                    {ad.p.bio.trim() ? <p className="seeker-page-bio">{ad.p.bio.trim()}</p> : null}
                     {ad.at ? <Caption>اتنشر {postedLabel(ad.at)}</Caption> : null}
                 </article>
 
