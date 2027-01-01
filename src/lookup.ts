@@ -338,6 +338,14 @@ function saveSheetCache(rows: SheetJob[]) {
 // وزرار التحديث)، وكان بينزّل نفس الملف مرتين على نت ضعيف.
 let staticPromise: Promise<SheetJob[] | null> | null = null;
 let staticAt = 0;
+// وقت آخر تحديث حقيقي لملف الوظايف (savedAt جوّا jobs.json). التطبيق بيعرض
+// الوقت ده بدل «آخر تحديث: الآن» بعد كل قراءة، عشان السطر يقول عمر البيانات
+// الحقيقي مش وقت ما الصفحة فتحت.
+let staticSavedAt: Date | null = null;
+
+export function lastStaticSavedAt(): Date | null {
+    return staticSavedAt;
+}
 
 export async function fetchStaticJobs(): Promise<SheetJob[] | null> {
     const now = Date.now();
@@ -357,7 +365,11 @@ async function fetchStaticJobsOnce(): Promise<SheetJob[] | null> {
                 if (response.ok) {
                     const data = await response.json();
                     const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
-                    if (rows && rows.length > 0) return rows as SheetJob[];
+                    if (rows && rows.length > 0) {
+                        const stamp = data && typeof data.savedAt === 'string' ? new Date(data.savedAt) : null;
+                        if (stamp && !Number.isNaN(stamp.getTime())) staticSavedAt = stamp;
+                        return rows as SheetJob[];
+                    }
                 }
             } catch {
                 /* بنجرب المحاولة التانية */
