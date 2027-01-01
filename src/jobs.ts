@@ -203,8 +203,43 @@ function mergeJobs(base: Job[], extra: Job[]): Job[] {
     return Array.from(byId.values());
 }
 
-// أول ٤٠ وظيفة بتبقى مكتوبة جوه الـHTML نفسه (jobs-first-data)، عشان أول رسم
-// في رياكت يطلع زي الـHTML اللي المستخدم شافه بالظبط — مفيش قفزة ولا إعادة رسم.
+// أول ٢٠ وظيفة بتبقى مكتوبة جوه الـHTML نفسه (jobs-first-data) ومعاها أرقام
+// الشاشة الأولى (إجمالي الوظايف وعدّ كل مجال ومنطقة)، عشان أول رسم في رياكت
+// يطلع زي الـHTML اللي المستخدم شافه بالظبط — مفيش قفزة ولا إعادة رسم — من
+// غير ما القايمة الكاملة (٢٤٠ كيلو) تنزل الأول.
+export type BootMeta = {
+    total: number;
+    fields: Record<string, number>;
+    areas: Record<string, number>;
+    lastUpdate?: string;
+};
+
+let bootMeta: BootMeta | null = null;
+
+// الأرقام دي بتتحسب من القايمة الكاملة وقت البناء وبتتكتب مع أول ٢٠ وظيفة.
+// التطبيق بيستخدمها لحد ما القايمة الكاملة توصل، وبعدها بيحسب بنفسه.
+export function getBootMeta(): BootMeta | null {
+    return bootMeta;
+}
+
+function readBootMeta(data: any): BootMeta | null {
+    const meta = data && data.meta;
+    if (!meta || typeof meta !== 'object') return null;
+    const total = Number(meta.total);
+    if (!Number.isFinite(total) || total <= 0) return null;
+    const fields: Record<string, number> = {};
+    const areas: Record<string, number> = {};
+    for (const [key, value] of Object.entries(meta.fields || {})) {
+        const count = Number(value);
+        if (Number.isFinite(count) && count > 0) fields[key] = count;
+    }
+    for (const [key, value] of Object.entries(meta.areas || {})) {
+        const count = Number(value);
+        if (Number.isFinite(count) && count > 0) areas[key] = count;
+    }
+    return { total, fields, areas, lastUpdate: typeof meta.lastUpdate === 'string' ? meta.lastUpdate : undefined };
+}
+
 function inlineFirstJobs(): Job[] {
     if (typeof document === 'undefined') return [];
     try {
@@ -212,7 +247,10 @@ function inlineFirstJobs(): Job[] {
         if (!el || !el.textContent) return [];
         const data = JSON.parse(el.textContent);
         const rows = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : [];
-        return rows.map((row: any) => mapSheetJob(row)).filter((job): job is Job => !!job && isCompleteJob(job));
+        const mapped = rows.map((row: any) => mapSheetJob(row)).filter((job): job is Job => !!job && isCompleteJob(job));
+        // الأرقام بتتقرا بس لو فيه وظايف فعلًا اتقرأت من نفس البلوك.
+        if (mapped.length > 0) bootMeta = readBootMeta(data);
+        return mapped;
     } catch {
         return [];
     }
@@ -530,4 +568,40 @@ export function replaceSheetJobs(rows: any[]): number {
     sheetJobIds = new Set(fresh.keys());
     publish(mergeJobs(kept, Array.from(fresh.values())));
     return mapped.length;
+}
+
+
+// خط البناء بياخد من التطبيق نفسه أول ٢٠ وظيفة والأرقام اللي بتتعرض، بدل ما
+// سكربت تاني يكرّر منطق الترتيب والعدّ ويطلع أرقام مختلفة عن الشاشة. بيتفعّل
+// ببارامتر في اللينك وقت التوليد بس، ومش بيعمل أي حاجة في الاستخدام العادي.
+if (typeof window !== 'undefined' && typeof window.location !== 'undefined' && /[?&]rezq-boot=1(?:&|$)/.test(window.location.search)) {
+    (window as unknown as { __rezqBoot?: () => unknown }).__rezqBoot = () => {
+        const open = current.filter((job) => job.status !== 'closed');
+        const ordered = [...open].sort((a, b) => (a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0));
+        const fields: Record<string, number> = {};
+        const areas: Record<string, number> = {};
+        for (const job of open) {
+            fields[job.category] = (fields[job.category] || 0) + 1;
+            for (const name of job.areas) areas[name] = (areas[name] || 0) + 1;
+        }
+        return {
+            total: open.length,
+            fields,
+            areas,
+            jobs: ordered.slice(0, 20).map((job) => ({
+                ref: job.id.replace(/^emp-/, ''),
+                company: job.company,
+                title: job.title,
+                place: job.placeText || job.areas[0] || '',
+                salary: job.salary,
+                req: job.req,
+                date: job.posted,
+                posted: job.posted,
+                category: job.category,
+                contact: job.apply,
+                phone: '',
+                email: job.applyEmail || '',
+            })),
+        };
+    };
 }

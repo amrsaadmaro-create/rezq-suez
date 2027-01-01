@@ -19,7 +19,7 @@ import {
     Text,
     TextField,
 } from './kit';
-import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, inlineSeeded, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
+import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, getBootMeta, inlineSeeded, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
 import { fetchStaticJobs } from './lookup';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
@@ -450,6 +450,15 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     );
 
     const allJobs = useJobs();
+    // الأرقام اللي جت مع أول ٢٠ وظيفة: بتفضل هي المعروضة لحد ما القايمة الكاملة
+    // توصل، عشان الشاشة ما تتغيّرش أرقامها بعد الرسم. مع أي فلتر أو بحث بنحسب
+    // من اللي عندنا، لأن الأرقام المخزّنة للقايمة الكاملة من غير فلتر.
+    const boot = useMemo(() => {
+        const meta = getBootMeta();
+        return meta && allJobs.length < meta.total ? meta : null;
+    }, [allJobs.length]);
+    const noFilters = query.trim() === '' && area === ALL && category === ALL && edu === ALL && salaryOnly === ALL;
+    const bootMeta = boot && noFilters ? boot : null;
     const numbered = useMemo(() => newestFirst(allJobs), [allJobs]);
     // الإعلانات المقفولة بتتشال من القوايم والعدادات كلها، وبيفضل بس اللي شغال.
     const openJobs = useMemo(() => numbered.filter((job) => job.status !== 'closed'), [numbered]);
@@ -464,7 +473,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
         base.sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
         return [ALL, ...base];
     }, [allJobs]);
-    const total = openJobs.length;
+    const total = bootMeta ? bootMeta.total : openJobs.length;
 
     // البحث بيدوّر في نص الإعلان كمان، والنص ده بيتجاب مع أول بحث.
     useEffect(() => {
@@ -501,6 +510,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     }, [numbered, query, area, category, edu, salaryOnly, fitOnly, fitProfile]);
 
     const areaCounts = useMemo(() => {
+        if (bootMeta) return { ...bootMeta.areas, [ALL]: bootMeta.total };
         const out: Record<string, number> = {};
         for (const option of [ALL, ...AREA_FILTERS]) out[option] = 0;
         for (const job of numbered) {
@@ -526,6 +536,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     }, [openJobs]);
 
     const categoryCounts = useMemo(() => {
+        if (bootMeta) return { ...bootMeta.fields, [ALL]: bootMeta.total };
         const out: Record<string, number> = {};
         for (const option of categories) out[option] = 0;
         for (const job of numbered) {
@@ -592,6 +603,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
     // سطر «آخر تحديث» بيقول حقيقة من البيانات نفسها: أحدث وظيفة نزلت إمتى،
     // ولو بقالها أكتر من يوم بيقول إن مفيش جديد.
     const lastUpdateLine = useMemo(() => {
+        if (bootMeta && bootMeta.lastUpdate) return bootMeta.lastUpdate;
         const newest = numbered.reduce((best, job) => (job.posted > best ? job.posted : best), '');
         if (!newest) return 'مفيش وظايف متاحة دلوقتي';
         const job = numbered.find((item) => item.posted === newest);
@@ -1001,9 +1013,15 @@ function seekerCodeFromHash() {
 
 export function App() {
     const allJobs = useJobs();
-    // لحد ما القايمة الكاملة توصل، العدّاد بيعرض «…» بدل رقم ناقص.
+    // لحد ما القايمة الكاملة توصل، العدّاد بيعرض «…» بدل رقم ناقص. لو معانا
+    // أرقام أول شاشة من الـHTML، بنعرض إجماليها بدل «…» من أول لحظة.
     const [fullReady, setFullReady] = useState(false);
-    const liveTotal = fullReady ? allJobs.filter((job) => job.status !== 'closed').length : 0;
+    const bootMeta = getBootMeta();
+    const liveTotal = fullReady
+        ? bootMeta && allJobs.length < bootMeta.total
+            ? bootMeta.total
+            : allJobs.filter((job) => job.status !== 'closed').length
+        : 0;
     // عدد بعد الفلتر (لو المستخدم مفلتر)، وإلا إجمالي المتاح.
     const [shownCount, setShownCount] = useState<number | null>(null);
     const [notifs, setNotifs] = useNotifs();
