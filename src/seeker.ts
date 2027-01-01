@@ -61,9 +61,8 @@ export function missingForAd(p: SeekerProfile): string[] {
     if (words.length < 2) missing.push('الاسم');
     if (!/^01\d{9}$/.test(cleanPhone(p.phone))) missing.push('الموبايل');
     if (!String(p.role || '').trim()) missing.push('المهنة');
-    if (!p.edu) missing.push('المؤهل');
-    if (!p.field) missing.push('المجال');
-    if (!p.area) missing.push('المنطقة');
+    // المؤهل والمجال والمنطقة بقت اختيارية: الإعلان اللي بيظهر للناس فيه الاسم
+    // والمهنة والرقم بس، فمفيش داعي نجبر حد يكتب بيانات مش هتتعرض.
     return missing;
 }
 
