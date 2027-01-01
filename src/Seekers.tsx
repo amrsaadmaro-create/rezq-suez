@@ -6,7 +6,7 @@
 // على الجهاز ده + صفوف تاب «شغلني» القديمة لو الخدمة رجعت.
 import React, { useState } from 'react';
 import { Callout, Caption, ChoiceRow, CopyButton, FileButton, Group, Paragraph, TextField, useLocalState } from './kit';
-import { fetchSeekers, SeekerRow } from './lookup';
+import { fetchSeekers, publishSeeker, removeSeeker, SeekerRow } from './lookup';
 import { InstallCard } from './pwa';
 import { AREA_LIST, FIELD_LIST, normalizeArea } from './jobs';
 import { qualifications, toEnglishDigits, useProfile, waLink } from './store';
@@ -44,22 +44,35 @@ function yearsFromProfile(experience: string, years: string) {
     return '';
 }
 
-// كارت مختصر في القايمة: الاسم والمهنة والبيانات الأساسية بس — من غير رقم،
-// وبشارة «طالب شغل» عشان يبان إنه مش إعلان وظيفة.
+// كارت مختصر في القايمة: الاسم والمهنة بس، والرقم مخفي ورا زرار «إظهار الرقم».
+// لو صاحب الإعلان مختار «مخفي» مفيش زرار خالص، ولو مختار «رسالة» بيتبعت واتساب
+// من غير ما الرقم يبان.
 export function SeekerAdCard({ ad, onOpen }: { ad: SeekerAd; onOpen: () => void }) {
-    const facts = [ad.p.edu, ad.p.years ? `خبرة ${ad.p.years} سنة` : '', ad.p.area].filter(Boolean) as string[];
+    const [revealed, setRevealed] = useState(false);
+    const phone = cleanPhone(ad.p.phone);
+    const wa = phone ? waLink(phone, 'السلام عليكم، شفت إعلانك على رزق السوايسة (شغلني) وكنت عايز أستفسر.') : '';
     return (
-        <button type="button" className="seeker-card is-link" onClick={onOpen}>
+        <div className="seeker-card">
             <span className="seeker-badge">طالب شغل</span>
             <h3 className="seeker-name">{ad.p.name}</h3>
             {ad.p.role ? <p className="seeker-role">{ad.p.role}</p> : null}
-            {facts.length ? (
-                <div className="seeker-facts">
-                    {facts.map((item) => <span key={item} className="seeker-fact">{item}</span>)}
-                </div>
-            ) : null}
-            <span className="seeker-open">افتح صفحة الناشر</span>
-        </button>
+            <div className="sj-actions">
+                {!phone || ad.p.contact === 'hide' ? (
+                    <span className="seeker-hidden">الرقم مخفي</span>
+                ) : ad.p.contact === 'message' ? (
+                    <ButtonLink href={wa} variant="primary" compact>أرسل رسالة</ButtonLink>
+                ) : revealed ? (
+                    <>
+                        <span className="seeker-phone" dir="ltr">{phone}</span>
+                        <ButtonLink href={`tel:+2${phone}`} variant="primary" compact>اتصل</ButtonLink>
+                        <ButtonLink href={wa} variant="secondary" compact>واتساب</ButtonLink>
+                    </>
+                ) : (
+                    <FileButton variant="primary" compact onClick={() => setRevealed(true)}>إظهار الرقم</FileButton>
+                )}
+                <button type="button" className="seeker-open" onClick={onOpen}>صفحة الإعلان</button>
+            </div>
+        </div>
     );
 }
 
@@ -89,7 +102,7 @@ export function useSeekerAds(live = false): SeekerAd[] {
     const published = ad && ad.status === 'published' ? ad : null;
     const fromSheet: SeekerAd[] = sheetRows.map((row) => ({
         id: row.code,
-        at: row.at,
+        at: /^\d{4}-\d{2}-\d{2}/.test(String(row.at || '')) ? String(row.at).slice(0, 10) : (Number.isFinite(Date.parse(String(row.at))) ? new Date(Date.parse(String(row.at))).toISOString().slice(0, 10) : ''),
         status: 'published' as const,
         p: {
             ...emptySeekerProfile,
@@ -115,14 +128,36 @@ export function openSeekerAd(target: SeekerAd) {
 // قايمة «بيدوّروا على شغل»: نفس الكروت، بتتستخدم في «شغلني» وفي تبويب الوظايف.
 export function SeekersList({ limit, empty, live }: { limit?: number; empty?: string; live?: boolean }) {
     const list = useSeekerAds(live);
-    const shown = limit ? list.slice(0, limit) : list;
-    if (shown.length === 0) return <p className="seeker-empty">{empty || 'لسه محدش أظهر إعلانه. أول واحد يظهر هنا.'}</p>;
+    const [q, setQ] = useState('');
+    const fold = (value: string) => String(value || '').replace(/[أإآ]/g, 'ا').toLowerCase();
+    const needle = fold(q.trim());
+    const filtered = needle
+        ? list.filter((item) => fold(`${item.p.name} ${item.p.role}`).includes(needle))
+        : list;
+    const shown = limit ? filtered.slice(0, limit) : filtered;
+    if (shown.length === 0) {
+        return (
+            <>
+                {limit ? null : (
+                    <TextField label="دوّر بالاسم أو المهنة" value={q} onChange={(value) => setQ(String(value))} />
+                )}
+                <p className="seeker-empty">
+                    {needle ? 'مفيش حد بالمهنة دي. جرّب كلمة تانية زي «محاسب» أو «سواق».' : empty || 'لسه محدش أظهر إعلانه. أول واحد يظهر هنا.'}
+                </p>
+            </>
+        );
+    }
     return (
-        <div className="seeker-list">
-            {shown.map((item) => (
-                <SeekerAdCard key={item.id} ad={item} onOpen={() => openSeekerAd(item)} />
-            ))}
-        </div>
+        <>
+            {limit ? null : (
+                <TextField label="دوّر بالاسم أو المهنة" value={q} onChange={(value) => setQ(String(value))} />
+            )}
+            <div className="seeker-list">
+                {shown.map((item) => (
+                    <SeekerAdCard key={item.id} ad={item} onOpen={() => openSeekerAd(item)} />
+                ))}
+            </div>
+        </>
     );
 }
 
@@ -173,11 +208,25 @@ export function Seekers() {
         setAd(next);
         setSeen([next, ...seen.filter((item) => item.id !== next.id)].slice(0, 50));
         setEditing(false);
+        // النشر على السيرفر: الاسم والمهنة والرقم بس — من غير إيميل ولا عنوان ولا
+        // أي تفاصيل تانية — عشان اللي بيدوّر على مهنة يلاقي حد.
+        void publishSeeker({
+            code: next.id,
+            name: String(card.name || '').trim(),
+            role: String(card.role || '').trim(),
+            phone: cleanPhone(card.phone),
+            edu: '',
+            years: '',
+            area: '',
+            at: new Date().toISOString().slice(0, 10),
+        });
     }
 
     function pause() {
         if (!ad) return;
         setAd({ ...ad, status: 'paused' });
+        // الإعلان الموقوف بيتشال من السيرفر على طول.
+        void removeSeeker(ad.id);
     }
 
     return (
@@ -329,7 +378,7 @@ export function Seekers() {
 
             <Group label="بيدوّروا على شغل" heading>
                 <SeekersList live />
-                <Caption>الإعلانات بتظهر هنا من الجهاز ده ومن اللينكات اللي بتتفتح عليه. مفيش سيرفر بيجمعها.</Caption>
+                <Caption>اللي بيظهر من أي إعلان: الاسم والمهنة ورقم الموبايل (والرقم مخفي لحد ما الزائر يدوس «إظهار الرقم»). مفيش إيميل ولا عنوان ولا أي بيانات تانية، والإعلان بيتشال أول ما توقفه.</Caption>
             </Group>
         </>
     );
