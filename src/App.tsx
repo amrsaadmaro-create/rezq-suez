@@ -21,7 +21,7 @@ import {
 } from './kit';
 import { AREA_LIST, AREA_FILTERS, PLACE_UNKNOWN, FIELD_LIST, normalizeField, postedAgeDays, areaText, checkedOf, getLastLoadedAt, getBootMeta, inlineSeeded, loadApprovedJobs, loadFirstJobs, loadJobDetails, replaceSheetJobs, previewSheetJobs, publicSource, shortSalary, useJobs, Job } from './jobs';
 import { verificationRef, postToInbox } from './send';
-import { fetchStaticJobs } from './lookup';
+import { fetchStaticJobs, lastStaticSavedAt } from './lookup';
 import { JobCrashCard, JobPage, shortDate } from './JobPage';
 import { Rating } from './Rating';
 import { SeekersList } from './Seekers';
@@ -783,7 +783,7 @@ function JobsPage({ home, onJobView, onShownCount }: { home?: boolean; onJobView
                     </Group>
 
                     <Group label="بيدوّروا على شغل" heading>
-                        <SeekersList limit={3} empty="لسه محدش أظهر إعلانه. تقدر تكون أول واحد." />
+                        <SeekersList limit={3} live empty="لسه محدش أظهر إعلانه. تقدر تكون أول واحد." />
                         <button type="button" className="btn-outline-wide" onClick={() => { setBrowse('seekers'); go('/jobs'); }}>شوف كل اللي بيدوّروا على شغل</button>
                     </Group>
 
@@ -1070,9 +1070,15 @@ export function App() {
     const [refreshing, setRefreshing] = useState(false);
     // آخر تحديث ناجح: من الذاكرة لو فيه، وإلا وقت تحميل البيانات من الشيت.
     const [refreshedAt, setRefreshedAt] = useState<Date | null>(() => {
-        // البيانات جوه الصفحة نفسها معناها إن آخر تحديث = دلوقتي، فشريط
-        // «بيحدّث» ما يظهرش في أول فتح (كان بينزّل الشاشة تحت المستخدم).
-        if (inlineSeeded) return new Date();
+        // البيانات جوه الصفحة نفسها معناها إن القايمة محمّلة، لكن «آخر تحديث»
+        // لازم يقول وقتها الحقيقي (savedAt من ملف الوظايف) مش وقت فتح الصفحة،
+        // عشان ما نقولش للمستخدم إن البيانات طالعة دلوقتي وهي بقالها ساعات.
+        if (inlineSeeded) {
+            const stamp = getBootMeta()?.savedAt;
+            const at = stamp ? new Date(stamp) : null;
+            if (at && !Number.isNaN(at.getTime())) return at;
+            return new Date();
+        }
         const fromData = getLastLoadedAt();
         try {
             const raw = window.localStorage.getItem('rezq.lastrefresh.v1');
@@ -1091,11 +1097,15 @@ export function App() {
     // جديدة بتتعدّ. كده مفيش رقم ثابت، ومفيش 138 وظيفة «جديدة» لأول مرة.
     const [unread, setUnread] = useState(0);
     useEffect(() => {
-        // بنستنى قراية الشيت تخلص، عشان ما نعدّش الـ138 وظيفة كلها «جديدة»
-        // أول ما الصفحة تفتح. newJobsCount بتسجّل الأساس أول مرة لوحدها.
-        if (!sheetReady) return;
+        // بنستنى القايمة الكاملة توصل، عشان ما نعدّش الوظايف اللي في بلوك أول
+        // شاشة (٢٠) ولا الـ٢٠٨ كلهم «جديدين» أول ما الصفحة تفتح. أول قراية
+        // كاملة هي اللي بتسجّل الأساس، وبعدها بس أي وظيفة جديدة بتتعدّ.
+        if (!fullReady) return;
+        const openCount = allJobs.filter((job) => job.status !== 'closed').length;
+        const expected = getBootMeta()?.total || 0;
+        if (expected > 0 && openCount < expected) return;
         setUnread(newJobsCount(allJobs));
-    }, [allJobs.length, sheetReady]);
+    }, [allJobs.length, fullReady]);
 
     // تحديث الكلام النسبي («من 5 دقايق») من غير ما نعمل ريلود.
     const [, setClockTick] = useState(0);
@@ -1114,7 +1124,7 @@ export function App() {
             const [fileCount, rows] = await Promise.all([loadApprovedJobs(), fetchStaticJobs()]);
             const fileJobs = rows ? replaceSheetJobs(rows) : 0;
             if (fileJobs > 0 || fileCount > 0) {
-                const now = new Date();
+                const now = lastStaticSavedAt() || new Date();
                 setRefreshedAt(now);
                 setSheetReady(true);
                 lastLoadedRef.current = now;
@@ -1138,7 +1148,7 @@ export function App() {
             const [, rows] = await Promise.all([loadApprovedJobs(), fetchStaticJobs()]);
             if (!rows || rows.length === 0) return;
             const fresh = previewSheetJobs(rows);
-            const now = new Date();
+            const now = lastStaticSavedAt() || new Date();
             lastLoadedRef.current = now;
             setRefreshedAt(now);
             try {
@@ -1178,7 +1188,11 @@ export function App() {
             // الخلفية من غير شريط «بيحدّث» عشان الشاشة ما تنزلش تحت المستخدم.
             setSheetReady(true);
             setFullReady(true);
-            setRefreshedAt(new Date());
+            // وقت التحديث الحقيقي هو وقت ملف الوظايف (savedAt) اللي البيانات
+            // اتولدت منه، مش وقت فتح الصفحة.
+            const stamp = getBootMeta()?.savedAt;
+            const stampDate = stamp ? new Date(stamp) : null;
+            setRefreshedAt(stampDate && !Number.isNaN(stampDate.getTime()) ? stampDate : new Date());
             window.setTimeout(async () => {
                 const rows = await fetchStaticJobs();
                 if (rows && rows.length > 0) replaceSheetJobs(rows);
