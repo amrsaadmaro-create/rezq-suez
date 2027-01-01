@@ -15,7 +15,6 @@ const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './jobs.json',
   './build.json',
   './icon-48.png',
   './icon-96.png',
