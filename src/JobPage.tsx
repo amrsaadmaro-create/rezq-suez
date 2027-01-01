@@ -64,11 +64,38 @@ function mapsSearch(job: { company: string; areas: string[] }) {
 }
 
 
+// اسم الشركة في رأس صفحة الوظيفة: كتير من الإعلانات بتحط العنوان جوه اسم
+// الشركة («غير مذكور (كافيه — شارع المحافظة، السويس)»)، وسطر المكان تحتيه
+// بيكرر نفس العنوان. بنسيب نوع المكان بس («كافيه») ونشيل تفاصيل العنوان.
+export function companyLine(company: string, placeText?: string) {
+    const text = String(company || '').trim();
+    const match = text.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    if (!match) return text;
+    const base = match[1].trim();
+    const inside = match[2].trim();
+    if (!inside) return base;
+    const placeWords = /السويس|السخنة|الأدبية|عتاقة|الأربعين|رأس سدر|فيصل|الجناين|شارع|كورنيش|ميدان|مول|فرع|حي\s/;
+    const detail = String(placeText || '');
+    const kept = inside
+        .split(/\s*[—–]\s*|\s*،\s*/)
+        .map((part) => part.trim())
+        .filter((part) => part && !placeWords.test(part) && !(detail && detail.includes(part)));
+    if (!kept.length) return base || 'غير مذكور';
+    return `${base} (${kept.join(' · ')})`;
+}
+
 // سطر المكان: المنطقة + التفصيل اللي في الإعلان لو موجود ومختلف عنها.
+// التفصيل بيتشال منه اسم المنطقة اللي فوقه، عشان ما يتكتبش مرتين
+// («السويس — السويس — شارع المحافظة»).
 export function placeLine(job: { areas?: string[]; placeText?: string }) {
-    const area = Array.isArray(job.areas) && job.areas.length ? job.areas.join(' · ') : 'مكان غير مذكور';
-    const detail = String(job.placeText || '').trim();
+    const list = Array.isArray(job.areas) && job.areas.length ? job.areas : [];
+    const area = list.length ? list.join(' · ') : 'مكان غير مذكور';
+    let detail = String(job.placeText || '').trim();
     if (!detail || detail === area) return area;
+    // بنشيل أي اسم منطقة معروفة من أول التفصيل (مع الفاصل اللي بعده).
+    const stripped = detail.replace(/^\s*(?:السويس|العين السخنة|السخنة|الأدبية|رأس سدر|الأربعين|عتاقة|فيصل|الجناين)\s*[—–\-/،,]?\s*/, '').trim();
+    if (stripped) detail = stripped;
+    if (!detail || detail === area || list.includes(detail)) return area;
     return `${area} — ${detail}`;
 }
 
@@ -129,7 +156,11 @@ export function applyTextOnly(value: string) {
     } else {
         text = text.replace(/\s*[:：]\s*$/, '').trim();
     }
-    return text;
+    // اللينك لما بيتشال من وسط الجملة بيسيب قوس فاضي: «LinkedIn ( أو من…».
+    // بنشيل الأقواس اللي مالقيتش ليها قفلة، ونلمّ المسافات اللي بعدها.
+    if (text.includes('(') && !text.includes(')')) text = text.replace(/[（(]\s*/g, '');
+    if (text.includes(')') && !text.includes('(')) text = text.replace(/\s*[)）]/g, '');
+    return text.replace(/\s{2,}/g, ' ').trim();
 }
 
 // لو صفحة الوظيفة وقعت لأي سبب، الشاشة دي بتعرض بيانات الوظيفة الأساسية
@@ -382,7 +413,7 @@ export function JobPage({ jobId, onBack, apps, onApplied }: {
         <>
             <section className="job-head">
                 <h1 className="job-h1">{job.title}</h1>
-                <p className="job-sub">{job.company} · {placeLine(job)}</p>
+                <p className="job-sub">{companyLine(job.company, job.placeText)} · {placeLine(job)}</p>
                 <p className="job-badges">
                     <span className={appliedOn ? 'sj-status is-done' : job.status === 'closed' ? 'sj-status is-closed' : 'sj-status is-open'}>
                         <span className="sj-dot" aria-hidden="true" />
